@@ -4,6 +4,7 @@ import { EXAMPLE } from "./edit";
 import { dayOf, formatDateTime, today } from "./dates";
 import { personLabel, type PersonRef } from "./members";
 import { DUPLICATE_ITEMS, LIST_WORDS, refusalIssues } from "./validate";
+import { kindNoun } from "./kinds";
 
 /**
  * The editing screen, as plain functions: which kind of draft a document has, what its state is
@@ -311,7 +312,7 @@ export function issueText(issue: Issue, kind?: TargetKind | "lists", doc?: unkno
   if (/^must be one of/.test(message)) return say(`Choose ${theField(field)} from the list.`);
   if (message === DUPLICATE_ITEMS) return say(`Name each entry once in ${theField(field)}: remove the one named twice.`);
   const extra = message.match(/^has a field "([^"]+)"/);
-  if (extra) return `“${extra[1]}” is not part of a ${kind ?? "document"}: remove it in the JSON (More › JSON).`;
+  if (extra) return `“${extra[1]}” is not part of a ${kind === "process" || kind === "standard" ? kindNoun(kind) : kind ?? "document"}: remove it in the JSON (More › JSON).`;
   const few = message.match(/^needs at least (\d+)/);
   if (few) return MIN_ITEMS[last.key] ?? say(`Add ${theField(field)}.`);
   const many = message.match(/^has too many items \(maximum (\d+)\)/);
@@ -879,7 +880,7 @@ export function issueField(path: string, kind?: TargetKind): { selectors: string
     case "actor": sel.push(".step-core [aria-pressed=true]", ".step-core .chips button"); break;
     case "type": sel.push(".kind-pick"); break;
     case "title": case "name": case "description": case "processId": case "url":
-      if (parts[0]?.key === "prerequisites") sel.push(`[aria-label="${last.key === "title" ? `Prerequisite ${(at("prerequisites") ?? 0) + 1}` : last.key === "description" ? `About prerequisite ${(at("prerequisites") ?? 0) + 1}` : `Process that provides prerequisite ${(at("prerequisites") ?? 0) + 1}`}"]`);
+      if (parts[0]?.key === "prerequisites") sel.push(`[aria-label="${last.key === "title" ? `Prerequisite ${(at("prerequisites") ?? 0) + 1}` : last.key === "description" ? `About prerequisite ${(at("prerequisites") ?? 0) + 1}` : `Pattern that provides prerequisite ${(at("prerequisites") ?? 0) + 1}`}"]`);
       else if (parts[0]?.key === "actors") sel.push(`[aria-label="${last.key === "description" ? "About" : "Name of"} participant ${(at("actors") ?? 0) + 1}"]`);
       else if (parts.some((p) => p.key === "resources")) sel.push(`[aria-label="${last.key === "url" ? "Address of" : last.key === "description" ? "What" : "Name of"} link ${(at("resources") ?? 0) + 1}${last.key === "description" ? " does for the reader" : ""}"]`);
       else if (context === "step" && last.key === "title") sel.push("input.step-title");
@@ -979,7 +980,7 @@ export const partsText = (parts: readonly SentencePart[]) => parts.map((p) => (t
  * publishes this. Your draft is saved for them."
  */
 export function whoPublishesParts(kind: TargetKind, need: { all: boolean; groups: PublishingGroup[] }, draft: "saved" | "unsaved" | "none", owners = true): SentencePart[] {
-  const editor = kind === "process" ? "a process editor" : "a standards editor";
+  const editor = kind === "process" ? "a pattern editor" : "a standards editor";
   const groups = need.groups;
   const names = (gs: PublishingGroup[], word: string) => listParts(gs.map((g) => g.name), gs.length, word).join("");
   const every = need.all && groups.length > 1;
@@ -1007,7 +1008,7 @@ export function whoPublishesParts(kind: TargetKind, need: { all: boolean; groups
 
 /** What pressing Publish… says to somebody who may not publish: the banner above says who does. */
 export const whoPublishesShort = (kind: TargetKind, need: { groups: PublishingGroup[] }) =>
-  need.groups.length ? "An owner publishes this: see above." : `${kind === "process" ? "A process editor" : "A standards editor"} publishes this: see above.`;
+  need.groups.length ? "An owner publishes this: see above." : `${kind === "process" ? "A pattern editor" : "A standards editor"} publishes this: see above.`;
 
 /** `whoPublishesParts` as plain text, for the checker's list and messages. */
 export const whoPublishesSentence = (kind: TargetKind, need: { all: boolean; groups: PublishingGroup[] }, draft: "saved" | "unsaved" | "none", owners = true): string =>

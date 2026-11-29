@@ -379,7 +379,7 @@ func TestReadContent(t *testing.T) {
 	c := e.as(sam)
 	status, body := c.do("GET", "/api/processes", nil)
 	if status != 200 || len(body["processes"].([]any)) != 7 {
-		t.Fatalf("%d %d processes", status, len(body["processes"].([]any)))
+		t.Fatalf("%d %d patterns", status, len(body["processes"].([]any)))
 	}
 	status, body = c.do("GET", "/api/standards", nil)
 	if status != 200 || len(body["standards"].([]any)) != 3 {
@@ -425,7 +425,7 @@ func TestProcessEditorsSaveProcesses(t *testing.T) {
 	}
 	sk, _ := e.deps.Skills.Get(bg, "process-"+repoP)
 	content, _ := e.deps.Skills.Content(bg, sk.ID, 0)
-	if sk.Version != 2 || !strings.Contains(content, "# Process: Request a repo\n") {
+	if sk.Version != 2 || !strings.Contains(content, "# Pattern: Request a repo\n") {
 		t.Fatalf("skill v%d", sk.Version)
 	}
 	// saving the same again is not a new revision and leaves no audit entry
@@ -465,7 +465,7 @@ func TestDeletingAProcessRemovesItsFeedbackAndWithdrawsItsSkill(t *testing.T) {
 	wantStatus(t, status, 404, body)
 	c := e.as(sam)
 	if len(c.items(docs.Process, repoP)) != 0 || c.items(docs.Process, gcp)[0]["id"] != keep["id"] {
-		t.Fatal("feedback of the deleted process must go, other feedback must stay")
+		t.Fatal("feedback of the deleted pattern must go, other feedback must stay")
 	}
 	if sk, _ := e.deps.Skills.Get(bg, "process-"+repoP); sk.Active {
 		t.Fatal("the skill must be withdrawn")
@@ -601,7 +601,7 @@ func TestHistoryIsForThoseWhoCanSeeTheDocument(t *testing.T) {
 	}
 	e.as(alex).do("PUT", "/api/processes/"+repoP, e.body(docs.Process, repoP, `"status": "draft"`, `"status": "active"`))
 	if status, _ := e.as(sam).do("GET", "/api/history/process/"+repoP+"/3", nil); status != 404 {
-		t.Errorf("the draft version of a process that is published now: %d", status)
+		t.Errorf("the draft version of a pattern that is published now: %d", status)
 	}
 	if status, _ := e.as(sam).do("GET", "/api/history/process/"+repoP+"/4", nil); status != 200 {
 		t.Errorf("the published version: %d", status)
@@ -666,7 +666,7 @@ func TestReportFeedbackRejects(t *testing.T) {
 	e := setup(t, nil)
 	c := e.as(sam)
 	cases := map[string]any{
-		"That process does not exist":   map[string]string{"targetId": "nope", "kind": "broken", "text": "Something"},
+		"That pattern does not exist":   map[string]string{"targetId": "nope", "kind": "broken", "text": "Something"},
 		"That standard does not exist":  map[string]string{"targetKind": "standard", "targetId": gcp, "kind": "broken", "text": "Something"},
 		"step does not exist":           map[string]string{"targetId": gcp, "itemId": "nope", "kind": "broken", "text": "Something"},
 		"requirement does not exist":    map[string]string{"targetKind": "standard", "targetId": logging, "itemId": "SEC-LOG-99", "kind": "broken", "text": "Something"},
@@ -674,8 +674,8 @@ func TestReportFeedbackRejects(t *testing.T) {
 		"in a sentence":                 map[string]string{"targetId": gcp, "kind": "broken", "text": "  a "},
 		"under 2000":                    map[string]string{"targetId": gcp, "kind": "broken", "text": strings.Repeat("ü", 2001)},
 		"not valid JSON":                "{nope",
-		"That process does not exist.":  map[string]string{"targetId": "../" + gcp, "kind": "broken", "text": "Something"},
-		"That process does not exist. ": map[string]string{"targetKind": "catalog", "targetId": "catalog", "kind": "broken", "text": "Something"},
+		"That pattern does not exist.":  map[string]string{"targetId": "../" + gcp, "kind": "broken", "text": "Something"},
+		"That pattern does not exist. ": map[string]string{"targetKind": "catalog", "targetId": "catalog", "kind": "broken", "text": "Something"},
 	}
 	for want, body := range cases {
 		status, got := c.do("POST", "/api/feedback", body)
@@ -725,7 +725,7 @@ func TestWhoMayMarkAsFixed(t *testing.T) {
 		t.Fatalf("casey's view: %v", it)
 	}
 	if it := e.as(casey).items(docs.Process, repoP)[0]; it["canManage"] != false {
-		t.Fatalf("casey on another team's process: %v", it)
+		t.Fatalf("casey on another team's pattern: %v", it)
 	}
 	if it := e.as(riley).items(docs.Standard, logging)[0]; it["canManage"] != true {
 		t.Fatalf("riley's view: %v", it)
@@ -1010,7 +1010,7 @@ func TestExtraGuidanceIsForThoseWhoEditTheSource(t *testing.T) {
 		t.Fatal("guidance lost on regeneration")
 	}
 	if status, _ := e.as(alex).do("PUT", "/api/skills/process-"+gcp+"/extra", guidance); status != 200 {
-		t.Fatalf("a process editor and a process skill: %d", status)
+		t.Fatalf("a pattern editor and a pattern skill: %d", status)
 	}
 	status, body = sec.do("PUT", "/api/skills/review-"+logging+"/extra", map[string]string{"extra": strings.Repeat("x", 8001)})
 	wantStatus(t, status, 400, body)

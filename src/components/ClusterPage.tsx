@@ -92,7 +92,7 @@ export function ClusterPage({ kind, id, processes, standards, feedback, meta }: 
         </section>
 
         <GroupDocs filters={clusterFilter(contents.teams)} heading={OWN[kind]}
-          empty={contents.teams.length ? "Its teams do not look after any process or standard yet." : empty}
+          empty={contents.teams.length ? "Its teams do not look after any pattern or standard yet." : empty}
           processes={processes} standards={standards} feedback={feedback} meta={meta} />
       </div>
     </div>

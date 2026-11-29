@@ -163,7 +163,7 @@ export const look: CodeCategory = {
       path: "src/components/marks.tsx",
       role: "The shared parts that say the same thing the same way on every page: `KindTag`, `LevelMark`, `LevelBars`, `NoLevelMark`, `Fact`, and the paths' pictures (`PathSymbolIcon`, `PathMark`, `PathMarks`, `PathRoad`, `PathAny`).",
       requirements: [
-        { text: "The icon-only kind tag keeps the word as screen-reader text, so a row of a list still says Process or Standard.", at: "<Icon size={13} aria-hidden=\"true\" /><span className=\"card-kind sr-only\">{word}</span>" },
+        { text: "The icon-only kind tag keeps the word as screen-reader text, so a row of a list still says Pattern or Standard.", at: "<Icon size={13} aria-hidden=\"true\" /><span className=\"card-kind sr-only\">{word}</span>" },
         { text: "The word of a level comes from `levelWord` (`search.ts`), the same that names the filter options.", at: "const word = levelWord(level);" },
         { text: "A path is told apart by its picture, never by colour alone, and its name is always there for a screen reader (and as the tooltip): a page never draws a path mark of its own. An unknown or missing picture is the neutral signpost.", at: "{named ? <span className=\"path-name\">{entry.name}</span> : <span className=\"sr-only\">{entry.name}</span>}" },
         { text: "A document that names no path (the usual case) gets one quiet fact, “Any path”, not a road: a road with every lane lit would look like a document made for all paths.", at: "if (!mine.length) return <PathAny kind={kind} className={className} />;" },
@@ -187,7 +187,7 @@ export const look: CodeCategory = {
     },
     {
       path: "src/lists.css",
-      role: "The lists of processes and standards and the search results: the filter panel, the cards and rows, the pages, the search box.",
+      role: "The lists of patterns and standards and the search results: the filter panel, the cards and rows, the pages, the search box.",
       requirements: [
         { text: "A found word is marked on `--search-mark` (worked out from the highlight in `theme.ts`) with its text in the ordinary `--text`, never in a tint or the brand: a brand-coloured highlight would look like a link.", at: ".search-mark { background: var(--search-mark); color: var(--text);" },
       ],
@@ -201,7 +201,7 @@ export const look: CodeCategory = {
     },
     {
       path: "src/detail.css",
-      role: "The reader's pages of processes and standards: the use and feedback line, sharing, the map's extras.",
+      role: "The reader's pages of patterns and standards: the use and feedback line, sharing, the map's extras.",
       requirements: [
         { text: "An upvote or bookmark that is on uses the brand's soft tint, not a state colour.", at: ".engage-btn.on {" },
       ],
@@ -243,7 +243,7 @@ export const look: CodeCategory = {
     },
     {
       path: "src/picture.css",
-      role: "What a process drawn as a picture in a text adds to the map's look: its caption, its compact tools, the Enlarge dialog and printing it whole.",
+      role: "What a pattern drawn as a picture in a text adds to the map's look: its caption, its compact tools, the Enlarge dialog and printing it whole.",
       requirements: [
         { text: "A picture inline has no height limit: it never scrolls up and down, so the page scrolls on over it.", at: ".flow-wrap.picture-inline .flow-scroll, .flow-wrap.picture-print .flow-scroll { max-height: none; }" },
       ],

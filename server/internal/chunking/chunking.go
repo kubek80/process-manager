@@ -113,8 +113,9 @@ func (o Options) resolve() (map[string]bool, int, error) {
 }
 
 // Version changes whenever the text of the chunks is put together differently, so that an
-// index can tell that every stored chunk has to be embedded again.
-const Version = 2
+// index can tell that every stored chunk has to be embedded again. 3: a process's chunks start
+// "Pattern:" and the tag's line says "Architectures" (the words people use now).
+const Version = 3
 
 // The shapes below read only what the chunks need; every field is optional here, so a body
 // that lacks one never panics. The format itself is checked elsewhere (docs.Check).
@@ -219,9 +220,9 @@ func Chunks(kind string, body []byte, lists docs.Lists, o Options) ([]Chunk, err
 	case docs.Process:
 		var p process
 		if err := json.Unmarshal(body, &p); err != nil {
-			return nil, fmt.Errorf("not a process: %v", err)
+			return nil, fmt.Errorf("not a pattern: %v", err)
 		}
-		b.id, b.head = p.ID, "Process: "+clean(p.Title)
+		b.id, b.head = p.ID, "Pattern: "+clean(p.Title)
 		b.add(Summary, "", "Summary", append([]section{
 			{text: line("", p.Summary)},
 			{text: line("How binding", rigour(p.Rigour))},
@@ -232,7 +233,7 @@ func Chunks(kind string, body []byte, lists docs.Lists, o Options) ([]Chunk, err
 		for i, q := range p.Prerequisites {
 			b.add(Prerequisite, strconv.Itoa(i), "Before you start: "+clean(q.Title),
 				section{text: line("Before you start", q.Title)}, section{text: line("", q.Description)},
-				section{text: line("Comes from the process", q.ProcessID)})
+				section{text: line("Comes from the pattern", q.ProcessID)})
 		}
 		type lane struct{ name, about string }
 		lanes := map[string]lane{}
@@ -277,7 +278,7 @@ func Chunks(kind string, body []byte, lists docs.Lists, o Options) ([]Chunk, err
 				section{text: list("Instructions", s.Instructions)},
 				section{text: line("Outcome", s.Outcome)},
 				section{text: line("Takes", s.Duration), drop: 1},
-				section{text: line("Uses the process", s.SubProcessID)},
+				section{text: line("Uses the pattern", s.SubProcessID)},
 				section{text: line("Requests the service", service)},
 				section{text: line("Link", s.URLLabel), drop: 2},
 				section{text: line("Resources", joined(titles)), drop: 2})
@@ -305,7 +306,7 @@ func Chunks(kind string, body []byte, lists docs.Lists, o Options) ([]Chunk, err
 				{text: line("", r.Statement)},
 				{text: line("Why", r.Rationale)},
 				{text: list("How to comply", r.Guidance)},
-				{text: line("A process that helps", r.ProcessID)},
+				{text: line("A pattern that helps", r.ProcessID)},
 				{text: line("How it is checked", checked(r.Verification.Method, r.Verification.Description))},
 			}
 			// When the size limit bites, the examples go first, then the review hints.
@@ -321,7 +322,7 @@ func Chunks(kind string, body []byte, lists docs.Lists, o Options) ([]Chunk, err
 			b.add(Requirement, r.ID, label, secs...)
 		}
 	default:
-		return nil, fmt.Errorf("%q is neither a process nor a standard", kind)
+		return nil, fmt.Errorf("%q is neither a pattern nor a standard", kind)
 	}
 	return b.out, nil
 }
@@ -443,7 +444,7 @@ func (b *builder) belongs(c common) []section {
 		{text: line("Practice", b.name(l.Practices, c.Practice))},
 		{text: line("Owned by", b.name(l.Teams, c.Owner))},
 		{text: line("Meant for the paths", docs.PathNames(l.Paths, c.Paths))},
-		{text: line("Architecture patterns", docs.PatternNames(l.Patterns, c.Patterns))},
+		{text: line("Architectures", docs.PatternNames(l.Patterns, c.Patterns))},
 	}
 }
 

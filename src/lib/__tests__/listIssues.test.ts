@@ -212,9 +212,9 @@ describe("a save of the lists the server refused", () => {
   });
 });
 
-describe("the JSON of a process or a standard", () => {
+describe("the JSON of a pattern or a standard", () => {
   it("a problem keeps the editing screen's words", () => {
-    const i: Issue = { level: "error", path: "id", message: "The id must stay “request-gcp-project”: the process is known by it." };
+    const i: Issue = { level: "error", path: "id", message: "The id must stay “request-gcp-project”: the pattern is known by it." };
     expect(issueText(i, "process")).toBe(i.message);
   });
 });

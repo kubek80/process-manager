@@ -49,7 +49,7 @@ func TestPathsMustBeInTheLists(t *testing.T) {
 func TestPathsAreUsesAndCanBeRemoved(t *testing.T) {
 	process := strings.Replace(vpn, `"owner":"network-team"`, `"paths":["greenfield"],"owner":"network-team"`, 1)
 	if u := docs.UsesOf(docs.Process, []byte(process)); !u.Lists["paths"]["greenfield"] || len(u.Lists["paths"]) != 1 {
-		t.Fatalf("process uses: %+v", u.Lists)
+		t.Fatalf("pattern uses: %+v", u.Lists)
 	}
 	std := strings.Replace(logging, `"owner":"security"`, `"paths":["paved-path","brownfield"],"owner":"security"`, 1)
 	if u := docs.UsesOf(docs.Standard, []byte(std)); !u.Lists["paths"]["paved-path"] || !u.Lists["paths"]["brownfield"] {

@@ -1,5 +1,6 @@
 import type { TargetKind } from "../types";
 import { portalName } from "./theme";
+import { kindNoun } from "./kinds";
 
 // Sharing a process or standard: its link, the link with its title, an e-mail, or the device's
 // own share sheet. Nothing is posted anywhere from the app.
@@ -29,7 +30,7 @@ export function oneLine(text: string | undefined, max = 240): string {
   return `${head.replace(/[\s,;:.\-–—]+$/, "")}…`;
 }
 
-const noun = (kind: TargetKind) => (kind === "process" ? "process" : "standard");
+const noun = (kind: TargetKind) => kindNoun(kind);
 
 /** A mailto: link that opens the person's mail program with subject and text filled in. `app`: the portal's name (Admin › Theming). */
 export function mailtoLink(s: ShareInfo, url: string, app = portalName()): string {

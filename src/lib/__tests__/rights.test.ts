@@ -7,7 +7,7 @@ const gcp = { owner: "cloud-platform-team", platform: "google-cloud" };
 const azure = { owner: "azure-platform-team", platform: "azure" };
 const engineering = { owner: "developer-experience-team", practice: "engineering" };
 
-describe("who may change a process or standard", () => {
+describe("who may change a pattern or standard", () => {
   it("a reader may change nothing and gets no editing at all", () => {
     for (const kind of ["process", "standard"] as const) {
       expect(canEdit(NO_PERMS, kind, gcp)).toBe(false);
@@ -26,7 +26,7 @@ describe("who may change a process or standard", () => {
     expect(roleLabel(admin)).toBe("Admin");
   });
 
-  it("a process editor changes every process and no standard; a standards editor the other way round", () => {
+  it("a pattern editor changes every pattern and no standard; a standards editor the other way round", () => {
     const p = perms({ processes: true });
     expect(canEdit(p, "process", azure)).toBe(true);
     expect(canEdit(p, "process")).toBe(true);
@@ -37,11 +37,11 @@ describe("who may change a process or standard", () => {
     expect(canEdit(s, "standard", engineering)).toBe(true);
     expect(canEdit(s, "process", engineering)).toBe(false);
     expect(editsAll(s, "standard")).toBe(true);
-    expect(roleLabel(perms({ processes: true, catalog: true }))).toBe("Process editor · Manages the lists");
+    expect(roleLabel(perms({ processes: true, catalog: true }))).toBe("Pattern editor · Manages the lists");
     expect(canOpenAdmin(perms({ catalog: true }))).toBe(true);
   });
 
-  it("a platform or practice owner changes processes and standards of theirs only", () => {
+  it("a platform or practice owner changes patterns and standards of theirs only", () => {
     const jordan = perms({ platforms: ["google-cloud"], practices: ["engineering"], owns: ["cloud-platform-team"] });
     for (const kind of ["process", "standard"] as const) {
       expect(canEdit(jordan, kind, gcp)).toBe(true);
@@ -233,7 +233,7 @@ describe("what the lists show a member about drafts", () => {
     expect(canManage(morgan, "process", gcp)).toBe(false);
   });
   it("says who sees a draft in one wording", () => {
-    expect(draftAudience("process")).toBe("the process editors, the owners and members of its platform or practice, and the Owners of its team");
+    expect(draftAudience("process")).toBe("the pattern editors, the owners and members of its platform or practice, and the Owners of its team");
     expect(draftAudience("standard")).toMatch(/^the standards editors, /);
   });
 });

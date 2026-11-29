@@ -37,7 +37,7 @@ const COLOR_TEXT: Record<ColorPart, { label: string; hint: string }> = {
   brand: { label: "Brand colour", hint: "Links, focus rings, what is selected, and the main buttons unless they have a colour of their own. Its tints colour soft backgrounds" },
   secondary: { label: "Second colour", hint: "The page ground and the light tints of tables, rows and toned-down areas; never text" },
   ink: { label: "Ink", hint: "Text, the editing bar, and the ground of the dark look" },
-  process: { label: "Processes", hint: "The mark and tag of every process" },
+  process: { label: "Patterns", hint: "The mark and tag of every pattern" },
   standard: { label: "Standards", hint: "The mark and tag of every standard" },
   mainButton: { label: "Main buttons", hint: "The one main action of a view, such as Publish, Save or Search" },
   otherButtons: { label: "Other buttons", hint: "The outlined buttons beside it, such as Cancel, Discard or Give feedback. Quiet buttons without an outline stay grey" },
@@ -157,7 +157,7 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
 
           <section className="theme-group" aria-labelledby="theme-palette">
             <h3 id="theme-palette">The designer's palette</h3>
-            <p className="muted small">The default look. Every colour below starts from it; change any of them, or go back to it with “Back to the default”. Two colours are the portal's own: a teal for processes, so that people who cannot tell red from green still tell them from standards in Berry, and a red for problems, which the palette does not have.</p>
+            <p className="muted small">The default look. Every colour below starts from it; change any of them, or go back to it with “Back to the default”. Two colours are the portal's own: a teal for patterns, so that people who cannot tell red from green still tell them from standards in Berry, and a red for problems, which the palette does not have.</p>
             <ul className="designer-palette" aria-label="The designer's palette">
               {DESIGNER_JOBS.map(({ name, job }) => (
                 <li key={name}><i style={{ background: DESIGNER[name] }} aria-hidden="true" /><b>{name[0].toUpperCase() + name.slice(1)}</b><code>{DESIGNER[name]}</code><span className="muted">{job}</span></li>
@@ -186,7 +186,7 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
                 const c = (k: ColorPart) => p.colors[k] ?? DEFAULT_COLOR[k];
                 return (
                   <button key={p.name} type="button" className={`palette ${on ? "on" : ""}`} aria-pressed={on}
-                    title={`${p.name}: brand ${c("brand")}, processes ${c("process")}, standards ${c("standard")}`}
+                    title={`${p.name}: brand ${c("brand")}, patterns ${c("process")}, standards ${c("standard")}`}
                     onClick={() => set({ brand: p.colors.brand, process: p.colors.process, standard: p.colors.standard })}>
                     <span className="palette-swatches" aria-hidden="true">
                       {(["brand", "process", "standard"] as const).map((k) => <i key={k} style={{ background: c(k) }} />)}
@@ -483,7 +483,7 @@ function LookPreview({ look, processes, standards }: { look: Look; processes: Pr
               </span>
               <nav className="nav pv-nav">
                 <span className="nav-link on"><Search size={15} /><span>Home</span></span>
-                <span className="nav-link"><LayoutGrid size={15} /><span>Processes</span></span>
+                <span className="nav-link"><LayoutGrid size={15} /><span>Patterns</span></span>
               </nav>
               <span className="spacer" />
               <span className="icon-btn">{mode === "light" ? <Moon size={16} /> : <Sun size={16} />}</span>

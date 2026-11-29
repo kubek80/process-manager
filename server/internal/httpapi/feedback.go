@@ -144,7 +144,7 @@ func (a *api) createFeedback(w http.ResponseWriter, r *http.Request) {
 	if docs.ValidID(in.TargetID) {
 		t = v.target(in.TargetKind, in.TargetID)
 	}
-	what, part := "process", "step"
+	what, part := "pattern", "step"
 	if in.TargetKind == docs.Standard {
 		what, part = "standard", "requirement"
 	}

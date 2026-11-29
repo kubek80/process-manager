@@ -87,7 +87,7 @@ func TestListGetDeleteAndHistory(t *testing.T) {
 		t.Fatal("kinds must be kept apart")
 	}
 	if _, err := s.Get(ctx, docs.Process, "secure-logging"); !errors.Is(err, docs.ErrNotFound) {
-		t.Fatalf("a standard is not a process: %v", err)
+		t.Fatalf("a standard is not a pattern: %v", err)
 	}
 
 	s.Put(ctx, docs.Process, "request-vpn", []byte(strings.Replace(vpn, "Raise it", "Raise the request", 1)), "casey")
@@ -213,7 +213,7 @@ func TestTargetAndFingerprints(t *testing.T) {
 	d, _, _ := s.Put(ctx, docs.Process, "request-vpn", []byte(vpn), "alex")
 	target, ok := docs.TargetOf(d)
 	if !ok || target.Title != "Request VPN" || target.Owner != "network-team" || len(target.Items) != 2 || target.Titles["raise"] != "Raise it" {
-		t.Fatalf("process target: %+v", target)
+		t.Fatalf("pattern target: %+v", target)
 	}
 	before := target.Items["raise"]
 

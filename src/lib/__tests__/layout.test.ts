@@ -103,7 +103,7 @@ describe("labels on the map", () => {
   const step = (id: string, actor: string, next: Step["next"], type: Step["type"] = "task"): Step => ({ id, title: id, actor, type, next });
   const flow = (steps: Step[], actors = ["me", "boss"]): Process => ({ ...base(), actors: actors.map((id) => ({ id, name: id })), steps });
 
-  it("do not lie on each other in any sample process or guide chart, in both sizes", () => {
+  it("do not lie on each other in any sample pattern or guide chart, in both sizes", () => {
     const all: [string, Process][] = [...processes.map((p): [string, Process] => [p.id, p]), ...Object.entries(guideFlows as Record<string, Process>), ["base", base()]];
     expect(all.some(([, p]) => p.steps.some((s) => s.next.some((n) => n.label)))).toBe(true);
     for (const [name, p] of all) {
@@ -216,7 +216,7 @@ describe("a decision drawn as a diamond", () => {
     expect(outTop[1]).toBeLessThan(0);
   });
 
-  it("is met by every arrow at a corner, in every sample process and guide chart, in both sizes", () => {
+  it("is met by every arrow at a corner, in every sample pattern and guide chart, in both sizes", () => {
     let checked = 0;
     for (const [name, p] of all) for (const dims of [L, L_COMPACT]) {
       const l = layoutProcess(p, dims);

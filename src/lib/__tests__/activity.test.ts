@@ -28,7 +28,7 @@ describe("the activity list", () => {
   });
   it("names a document by its title, with its id as the hint", () => {
     expect(describeEntry(entry("process.save", "request-gcp-project", { detail: "version 2" }), titles)).toEqual({
-      who: "Jordan Platform", person: true, words: "saved the process", detail: "version 2",
+      who: "Jordan Platform", person: true, words: "saved the pattern", detail: "version 2",
       target: { text: "“Request a GCP project”", hint: "request-gcp-project", quoted: true },
     });
     expect(describeEntry(entry("feedback.fixed", "standard secure-logging"), titles)).toMatchObject({
@@ -36,7 +36,7 @@ describe("the activity list", () => {
     });
   });
   it("says a discard in words that fit a published and a never-published document alike", () => {
-    expect(ACTION["process.discard"]).toBe("threw away the changes kept in the draft of the process");
+    expect(ACTION["process.discard"]).toBe("threw away the changes kept in the draft of the pattern");
     expect(ACTION["standard.discard"]).toBe("threw away the changes kept in the draft of the standard");
   });
   it("keeps the id of a document the page cannot name (deleted, or not visible)", () => {
@@ -56,8 +56,8 @@ describe("the activity list", () => {
 
 describe("the activity list in words a reader knows", () => {
   it("names a request by its title, its number as the hint", () => {
-    const asked = describeEntry(entry("request.create", "request 6", { detail: "Asked for a process: “Order a TLS certificate”" }), titles);
-    expect(asked).toMatchObject({ words: "asked for a new process:", target: { text: "“Order a TLS certificate”", hint: "request 6", quoted: true } });
+    const asked = describeEntry(entry("request.create", "request 6", { detail: "Asked for a pattern: “Order a TLS certificate”" }), titles);
+    expect(asked).toMatchObject({ words: "asked for a new pattern:", target: { text: "“Order a TLS certificate”", hint: "request 6", quoted: true } });
     expect(asked.detail).toBeUndefined();
     const planned = describeEntry(entry("request.state", "request 6", { detail: "“Order a TLS certificate”: planned. Note: next month" }), titles);
     expect(planned).toMatchObject({ words: "changed the state of the request", target: { text: "“Order a TLS certificate”", hint: "request 6" }, detail: "planned. Note: next month" });
@@ -89,8 +89,8 @@ describe("the activity list in words a reader knows", () => {
     const names = { "sam@example.com": "Sam Consumer" };
     expect(describeEntry(entry("access.change", "sam@example.com", { detail: "Sam Consumer: removed Practice member for the practice Engineering" }), titles, names))
       .toMatchObject({ words: "changed the roles of", target: { text: "Sam Consumer", hint: "sam@example.com" }, detail: "removed Practice member for Engineering" });
-    expect(describeEntry(entry("access.change", "kim@example.com", { detail: "kim@example.com: added Owner for the team Network team; removed Process editor" }), titles).detail)
-      .toBe("added Owner for Network team; removed Process editor");
+    expect(describeEntry(entry("access.change", "kim@example.com", { detail: "kim@example.com: added Owner for the team Network team; removed Pattern editor" }), titles).detail)
+      .toBe("added Owner for Network team; removed Pattern editor");
     expect(describeEntry(entry("access.grant", "alex@example.com", { detail: "Platform member for the platform Google Cloud" }), titles, { "alex@example.com": "Alex Editor" }))
       .toMatchObject({ words: "added", target: { text: "Alex Editor" }, after: "to the members of the platform Google Cloud" });
   });

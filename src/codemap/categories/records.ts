@@ -50,7 +50,7 @@ export const records: CodeCategory = {
         ]),
     },
     {
-      caption: "Counting a view when somebody opens a process or standard (`recordView`, `engagement.RecordView`).",
+      caption: "Counting a view when somebody opens a pattern or standard (`recordView`, `engagement.RecordView`).",
       process: flow("code-records-view", "Counting a view", "One view, from the page to the numbers the page shows.",
         [["browser", "Browser"], ["server", "Server"], ["pg", "Postgres"]],
         [
@@ -73,7 +73,7 @@ export const records: CodeCategory = {
         { name: "at", type: "timestamptz" },
         { name: "actor_email", type: "text", note: "\"import\" or \"system\" for the portal itself" },
         { name: "actor_name", type: "text" },
-        { name: "action", type: "text", note: "e.g. process.save, access.grant, theme.change" },
+        { name: "action", type: "text", note: "e.g. pattern.save, access.grant, theme.change" },
         { name: "target", type: "text", note: "an id, an email, \"request 12\", \"process gcp\"" },
         { name: "detail", type: "text", note: "e.g. \"version 4: note\"" },
       ],
@@ -85,7 +85,7 @@ export const records: CodeCategory = {
     },
     {
       name: "feedback",
-      purpose: "One problem or idea somebody reported about a process or standard, or one step or requirement of it.",
+      purpose: "One problem or idea somebody reported about a pattern or standard, or one step or requirement of it.",
       columns: [
         { name: "id", type: "uuid" },
         { name: "target_kind", type: "text", note: "'process' or 'standard' (migration 002)" },
@@ -121,7 +121,7 @@ export const records: CodeCategory = {
     },
     {
       name: "document_views",
-      purpose: "That one person looked at one process or standard on one day; kept only to count.",
+      purpose: "That one person looked at one pattern or standard on one day; kept only to count.",
       columns: [
         { name: "kind", type: "text" },
         { name: "id", type: "text", note: "\"<id>@deleted-<ns>\" after the document is deleted" },
@@ -135,7 +135,7 @@ export const records: CodeCategory = {
     },
     {
       name: "document_counts",
-      purpose: "The all-time views, people and downloads of each existing process or standard, kept so reading them never scans every view.",
+      purpose: "The all-time views, people and downloads of each existing pattern or standard, kept so reading them never scans every view.",
       columns: [
         { name: "kind", type: "text" },
         { name: "id", type: "text" },
@@ -150,7 +150,7 @@ export const records: CodeCategory = {
     },
     {
       name: "bookmarks",
-      purpose: "A process or standard one person keeps.",
+      purpose: "A pattern or standard one person keeps.",
       columns: [
         { name: "email", type: "text" },
         { name: "kind", type: "text" },
@@ -163,7 +163,7 @@ export const records: CodeCategory = {
     },
     {
       name: "upvotes",
-      purpose: "One person's \"this is useful\" for one process or standard.",
+      purpose: "One person's \"this is useful\" for one pattern or standard.",
       columns: [
         { name: "email", type: "text" },
         { name: "kind", type: "text" },
@@ -193,7 +193,7 @@ export const records: CodeCategory = {
     },
     {
       name: "requests",
-      purpose: "Somebody asks for a process or standard that does not exist yet.",
+      purpose: "Somebody asks for a pattern or standard that does not exist yet.",
       columns: [
         { name: "id", type: "bigserial" },
         { name: "kind", type: "text" },
@@ -244,7 +244,7 @@ export const records: CodeCategory = {
   examples: [
     {
       title: "Sam opens “Request a GCP project”",
-      caption: "One view of the sample process, from the request to the numbers the page and the statistics show.",
+      caption: "One view of the sample pattern, from the request to the numbers the page and the statistics show.",
       stages: [
         {
           label: "The request",
@@ -291,7 +291,7 @@ insert into document_counts (kind, id, views, people) values ('process', 'reques
       path: "src/lib/activity.ts",
       role: "Admin › Activity in words: what each action the server writes means.",
       requirements: [
-        { text: "Every action the server writes needs words here and in the list of its unit test (`process.*`, `standard.*`, `lists.save`, `access.*`, `feedback.*`, `skill.guidance`, `icon.upload`, `theme.change`, `request.*`, `content.import`, `content.convert`, `viewas.start`, `viewas.stop`, `viewas.end`); a missing one shows as its raw code. Written in `server/internal/httpapi` and `server/internal/upgrade`; here only worded.", at: "export const ACTION: Record<string, string> = {" },
+        { text: "Every action the server writes needs words here and in the list of its unit test (`pattern.*`, `standard.*`, `lists.save`, `access.*`, `feedback.*`, `skill.guidance`, `icon.upload`, `theme.change`, `request.*`, `content.import`, `content.convert`, `viewas.start`, `viewas.stop`, `viewas.end`); a missing one shows as its raw code. Written in `server/internal/httpapi` and `server/internal/upgrade`; here only worded.", at: "export const ACTION: Record<string, string> = {" },
       ],
       tests: ["src/lib/__tests__/activity.test.ts"],
     },

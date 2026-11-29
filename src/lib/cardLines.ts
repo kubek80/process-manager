@@ -101,7 +101,7 @@ export function cardLines(f: CardFacts): CardLine[] {
     add("lead", "Lead time", typeof p.estimatedDuration === "string" ? p.estimatedDuration.trim() : "");
     const steps = Array.isArray(p.steps) ? p.steps.filter((s) => s && typeof s === "object") : [];
     if (steps.length) add("steps", "Steps", `${steps.filter((s) => s.actor === "me").length} of ${steps.length} are yours`);
-    if (f.usedBy) add("usedBy", "Used by", plural(f.usedBy, "process", "processes"));
+    if (f.usedBy) add("usedBy", "Used by", plural(f.usedBy, "pattern", "patterns"));
   } else {
     const total = Array.isArray((doc as Standard).requirements) ? (doc as Standard).requirements.filter((r) => r && typeof r === "object").length : 0;
     add("rules", "Requirements", f.rules === total ? String(total) : `${f.rules} of ${total} apply to your application`);

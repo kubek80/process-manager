@@ -30,7 +30,7 @@ describe("the card: groups of facts", () => {
     expect(shortFact(line("rules", "5"), "standard")).toBe("5 requirements");
     expect(shortFact(line("rules", "1"), "standard")).toBe("1 requirement");
     expect(shortFact(line("rules", "2 of 5 apply to your application"), "standard")).toBe("2 of 5 requirements apply");
-    expect(shortFact(line("usedBy", "2 processes"), "process")).toBe("Used by 2 processes");
+    expect(shortFact(line("usedBy", "2 patterns"), "process")).toBe("Used by 2 patterns");
     expect(shortFact(line("lead", "2-3 weeks"), "process")).toBe("2-3 weeks");
   });
 });
@@ -115,7 +115,7 @@ import { viewOf } from "../paging";
 import { parseRoute, href } from "../store";
 
 describe("pass 2: the words of levels", () => {
-  it("a process is Mandatory, a requirement Must; mixed lists say both", () => {
+  it("a pattern is Mandatory, a requirement Must; mixed lists say both", () => {
     expect(levelWord("mandatory")).toBe("Mandatory");
     expect(levelWord("must")).toBe("Must");
     expect(levelWord("may")).toBe("May");
@@ -158,7 +158,7 @@ describe("pass 2: the lists carry their filters in the address", () => {
     expect(parseRoute("#/standards?type=process&mode=meaning&owner=sec")).toEqual({ page: "standards", owner: ["sec"] });
     expect(parseRoute("#/processes")).toEqual({ page: "library" });
     expect(href({ page: "standards", q: "log", category: ["security"], size: 12 })).toBe("#/standards?q=log&category=security&size=12");
-    expect(href({ page: "library" })).toBe("#/processes");
+    expect(href({ page: "library" })).toBe("#/patterns");
   });
   it("cards or rows", () => {
     expect(viewOf("rows")).toBe("rows");

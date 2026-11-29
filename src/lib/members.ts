@@ -41,13 +41,13 @@ export const GROUP: Record<GroupKind, { noun: string; owner: string; ownersMay: 
   team: { noun: "team", owner: "Owner", ownersMay: "confirm the reviews of what the team maintains and answer its feedback" },
   platform: {
     noun: "platform",
-    owner: "Platform owner", ownersMay: "change and publish the processes and standards that belong to the platform, confirm their reviews, answer their feedback and add its members",
-    member: "Platform member", membersMay: "create drafts of processes and standards on the platform and suggest changes to what belongs to it, which an owner publishes",
+    owner: "Platform owner", ownersMay: "change and publish the patterns and standards that belong to the platform, confirm their reviews, answer their feedback and add its members",
+    member: "Platform member", membersMay: "create drafts of patterns and standards on the platform and suggest changes to what belongs to it, which an owner publishes",
   },
   practice: {
     noun: "practice",
-    owner: "Practice owner", ownersMay: "change and publish the processes and standards that belong to the practice, confirm their reviews, answer their feedback and add its members",
-    member: "Practice member", membersMay: "create drafts of processes and standards in the practice and suggest changes to what belongs to it, which an owner publishes",
+    owner: "Practice owner", ownersMay: "change and publish the patterns and standards that belong to the practice, confirm their reviews, answer their feedback and add its members",
+    member: "Practice member", membersMay: "create drafts of patterns and standards in the practice and suggest changes to what belongs to it, which an owner publishes",
   },
 };
 

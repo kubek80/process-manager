@@ -68,7 +68,7 @@ export const frame: CodeCategory = {
   examples: [
     {
       title: "An address and the route it stands for",
-      caption: "The open step of a process is part of the address, so a link can point at it; the same route gives the address back and names the browser tab.",
+      caption: "The open step of a pattern is part of the address, so a link can point at it; the same route gives the address back and names the browser tab.",
       stages: [
         { label: "The address", shape: "#/p/request-gcp-project/flow/raise-request", note: "Typed, followed from a link, or written by `go()`." },
         { label: "Read by parseRoute", where: "src/lib/store.ts", shape: "{ \"page\": \"process\", \"id\": \"request-gcp-project\", \"tab\": \"flow\", \"item\": \"raise-request\" }", note: "An address it does not know is { \"page\": \"home\" }; the old #/p/request-gcp-project/json is { \"page\": \"edit-process\", \"id\": \"request-gcp-project\" }." },
@@ -86,12 +86,12 @@ export const frame: CodeCategory = {
       requirements: [
         { text: "`startLook()` runs when the module loads, before `createRoot` renders: moving it into a component would draw one frame in the default colours.", at: "startLook();" },
         { text: "The lists are two places, Teams and Tools; a list's page, and the page of a team, platform, practice, pillar, tribe or domain, is marked as the place of its list (`placeOfView`).", at: "const here = route.page === \"catalog\" ? `catalog:${placeOfView(route)}` : route.page;" },
-        { text: "An address of the lists that is not the right one (a list under the other place, an unknown list, the older `#/catalog…` and `#/admin/lists…`) is replaced by the right one (`correctedListsAddress` in `store.ts`), in place and never as a new step of the history; the corrected address is right, so it is never replaced again, and Admin's unsaved changes stay (one page, no remount). Tests: `groups.test.ts`, `e2e/places.spec.ts`.", at: "if (correctedListsAddress(window.location.hash)) go(route, { replace: true });" },
+        { text: "An address of the lists that is not the right one (a list under the other place, an unknown list, the older `#/catalog…` and `#/admin/lists…`) is replaced by the right one (`correctedListsAddress` in `store.ts`), in place and never as a new step of the history; the corrected address is right, so it is never replaced again, and Admin's unsaved changes stay (one page, no remount). Tests: `groups.test.ts`, `e2e/places.spec.ts`.", at: "if (correctedAddress(window.location.hash)) go(route, { replace: true });" },
         { text: "Admin appears among the places only for `canOpenAdmin`; hiding it is a courtesy, `/api/admin/…` is refused by the server for everybody else.", at: "...(canOpenAdmin(perms) ? [{ key: \"admin\"" },
         { text: "A refresh that overlaps one of this tab's own saves is thrown away; without it the old version would come back on screen and the next save would be refused as made from an outdated version.", at: "if (writes.current !== started) return { p, s, c };" },
         { text: "Coming back to the tab refetches only after 20 seconds and only while visible, so switching windows quickly does not flood the server.", at: "if (document.visibilityState !== \"visible\" || Date.now() - loadedAt.current < REFRESH_AFTER_MS) return;" },
         { text: "The error boundary is keyed on the address: a crash on one page is cleared by going anywhere else, and the top bar outside it stays usable.", at: "<ErrorBoundary resetKey={href(route)}>" },
-        { text: "The editing screen takes over the top bar only for whoever may draft the document (`canDraft`); anybody else gets the ordinary page saying they may not change it.", at: "const editing = (route.page === \"edit-process\" && !!process && canDraft(perms, \"process\", process))" },
+        { text: "The editing screen takes over the top bar only for whoever may draft the document (`canDraft`); anybody else gets the ordinary page saying they may not change it.", at: "const editing = (route.page === \"edit-process\" && !!pattern && canDraft(perms, \"process\", pattern))" },
       ],
       tests: ["src/lib/__tests__/routes.test.ts", "e2e/frame.spec.ts", "e2e/layout.spec.ts", "e2e/auth.spec.ts"],
     },
@@ -103,7 +103,8 @@ export const frame: CodeCategory = {
         { text: "`/api/me` is excluded so that the sign-in page can ask who is signed in without opening the \"You are signed out\" dialog.", at: "if (res.status === 401 && path !== \"/api/me\") {" },
         { text: "Only a 409 that carries `conflict` becomes a conflict; the editing screen and Theming read `conflict.updatedBy` to say who saved first.", at: "if (res.status === 409 && data?.conflict) err.conflict = data.conflict as Conflict;" },
         { text: "Every save names `base` (the version the changes were made from), which is how the server refuses a save from an outdated version; `draft` is added only when replacing a never-published document's working draft.", at: "const saveQuery = (base: number, note = \"\", draft?: number) =>" },
-        { text: "An unknown key in a search address is skipped and allowed values are checked, so an edited link cannot put an unknown filter or a page size of 1000 into the state.", at: "if (!(SEARCH_LISTS as readonly string[]).includes(key)) continue;" },
+        { text: "An unknown key in a search address is skipped and allowed values are checked, so an edited link cannot put an unknown filter or a page size of 1000 into the state.", at: "const k = KEY_OF_ADDRESS[key];" },
+        { text: "The address has words of its own where the data keeps older ones: the kind `pattern` is `type=pattern`, the tag the data calls `patterns` is `architecture=` and `#/tools/architectures`, the list of patterns `#/patterns`. Mapped in both directions only here; the older words are still read (`pattern=` is always the tag, `type=pattern` always the kind) and `correctedAddress` replaces them once. Tests: `addresses.test.ts`, `e2e/addresses.spec.ts`.", at: "const ADDRESS_KEY: Partial<Record<(typeof SEARCH_LISTS)[number], string>> = { pattern: \"architecture\" };" },
         { text: "Page 1 is never written, so the same list has one address.", at: "if (r.pageNo && Number.isInteger(r.pageNo) && r.pageNo > 1) parts.push(`page=${r.pageNo}`);" },
         { text: "Unsaved changes live only on the editing screens (the document and its JSON text), Admin › Teams / Tools (`catalog`) and Admin › Theming (`theme`); a new place that edits must be added here or its changes are lost without a question.", at: "const placesOf = (r: Route): string[] => {" },
         { text: "\"Save draft and leave\" is offered only when every place that would lose changes can save them; text with problems in the JSON cannot, and then only Leave or Stay are offered.", at: "if (!lost.length || !lost.every((k) => savers.has(k))) return null;" },
@@ -136,7 +137,7 @@ export const frame: CodeCategory = {
     },
     {
       path: "src/print.css",
-      role: "Printing: a process or standard prints as a document on light paper; every other page prints without the top bar and its controls.",
+      role: "Printing: a pattern or standard prints as a document on light paper; every other page prints without the top bar and its controls.",
       requirements: [
         { text: "Somebody with a dark screen still prints dark text on white: the light tokens are set again with a selector that outweighs `[data-theme=\"dark\"]`, and they read `--theme-light-…`, so a chosen brand and kind colours stay.", at: "html:root, html:root[data-theme=\"dark\"] {" },
       ],
@@ -176,7 +177,7 @@ export const frame: CodeCategory = {
     },
     {
       path: "src/types.ts",
-      role: "The TypeScript types of the app: processes, standards, the lists, feedback, rights and what the server says about each document.",
+      role: "The TypeScript types of the app: patterns, standards, the lists, feedback, rights and what the server says about each document.",
       requirements: [
         { text: "These types mirror `schema/*.schema.json`; a format changes in the schema first (`npm run validators`), and a value allowed only here is refused by the server's schema check when it is saved." },
         { text: "`DocMeta.draft` (unpublished changes) is filled by the server only for people with `CanDraft` on that document, in `listDocs` (`server/internal/httpapi/content.go`); here it is only typed, and pages only show it." },

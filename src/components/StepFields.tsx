@@ -22,7 +22,7 @@ const DETAILS: { id: Detail; label: string }[] = [
   { id: "outcome", label: "Result" },
   { id: "url", label: "Link" },
   { id: "resources", label: "Skills and links" },
-  { id: "subProcessId", label: "Sub-process" },
+  { id: "subProcessId", label: "Sub-pattern" },
 ];
 const hasValue = (s: Step, d: Detail) => (d === "url" ? !!(s.url || s.urlLabel) : d === "resources" ? !!s.resources?.length : !!s[d]);
 
@@ -310,7 +310,7 @@ function PathsField({ process, step, onChange }: { process: Process; step: Step;
   return (
     <div className="field paths">
       <span className="field-label">
-        {step.next.length === 0 ? "The process ends here" : decision ? "One branch per answer" : step.next.length > 1 ? "Several ways on" : "Then"}
+        {step.next.length === 0 ? "The pattern ends here" : decision ? "One branch per answer" : step.next.length > 1 ? "Several ways on" : "Then"}
         <em>{decision ? "Name each answer, for example Approved and Rejected." : step.next.length === 0 ? "Nothing follows this step." : "The arrow on the map."}</em>
       </span>
       {step.next.length > 0 && (
@@ -393,7 +393,7 @@ function DetailField({ d, process, all, step, onChange, autoFocus }: {
       </div>
     );
     case "subProcessId": return (
-      <Field label="Explained by sub-process" hint={step.type === "subprocess" ? "A sub-process step needs the process it stands for" : undefined}>
+      <Field label="Explained by sub-pattern" hint={step.type === "subprocess" ? "A sub-pattern step needs the pattern it stands for" : undefined}>
         <select value={step.subProcessId ?? ""} autoFocus={autoFocus} onChange={(e) => onChange({ subProcessId: e.target.value || undefined })}>
           <option value="">None</option>
           {all.filter((p) => p.id !== process.id).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}

@@ -10,7 +10,7 @@ import { otherNameClashes, pathsOf, pathTitle, pathWords } from "./paths";
  */
 
 /** "Architecture pattern" for one, "Architecture patterns" for the list: the words readers see. */
-export const PATTERN_WORDS = { one: "architecture pattern", many: "architecture patterns" } as const;
+export const PATTERN_WORDS = { one: "architecture", many: "architectures" } as const;
 
 /** The words a pattern is found by: its name and its other names ("EDA" finds what is tagged Event-driven). */
 export const patternWords = (entry: Pick<PatternEntry, "name" | "alsoCalled">): string[] => pathWords(entry);

@@ -25,7 +25,7 @@ export const baseStandard = (): Standard => ({
 
 /** A small valid process to bend in tests. */
 export const base = (): Process => ({
-  schemaVersion: "1.0", id: "demo", title: "Demo process", summary: "A process used in tests only.",
+  schemaVersion: "1.0", id: "demo", title: "Demo pattern", summary: "A pattern used in tests only.",
   status: "active", owner: "cloud-platform-team", review: { intervalMonths: 6, lastReviewedAt: "2026-06-01" },
   prerequisites: [],
   actors: [{ id: "me", name: "You" }, { id: "boss", name: "Line manager" }],

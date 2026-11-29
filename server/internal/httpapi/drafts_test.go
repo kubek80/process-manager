@@ -166,7 +166,7 @@ func TestWhoMayWorkOnAWorkingDraft(t *testing.T) {
 	wantError(t, status, body, 403, notYoursFor("process"))
 	// ... nor put it into a practice that is not theirs while keeping their platform
 	status, body = j.do("PUT", drafts+"?rev=1", e.body(docs.Process, gcp, `"platform": "google-cloud",`, `"platform": "google-cloud", "practice": "security",`))
-	wantError(t, status, body, 403, fmt.Sprintf(practiceMsg, "Cyber security", "process", "process"))
+	wantError(t, status, body, 403, fmt.Sprintf(practiceMsg, "Cyber security", "pattern", "pattern"))
 	// ... and a general editor can; the platform owner then no longer may edit it at all
 	status, body = e.as(alex).do("PUT", drafts+"?rev=1", e.body(docs.Process, gcp, `"platform": "google-cloud"`, `"platform": "github"`))
 	wantStatus(t, status, 200, body)
@@ -192,7 +192,7 @@ func TestWhatADraftNeedsAndWhatPublishingNeeds(t *testing.T) {
 		t.Fatalf("a refused publish lost the draft: %v", err)
 	}
 	for _, c := range []struct{ body, want string }{
-		{`[]`, "The draft must be a whole process or standard in JSON."},
+		{`[]`, "The draft must be a whole pattern or standard in JSON."},
 		{`{"id": "request-github-repository"}`, "The id in the draft must stay “request-gcp-project”."},
 		{`{"id": "request-gcp-project", "title": "a\u0000b"}`, "The draft contains characters that cannot be stored. Remove them and try again."},
 		{`{"id": "request-gcp-project", "x": ` + strings.Repeat("[", 5000) + strings.Repeat("]", 5000) + `}`, "The draft has too many parts inside one another (more than 32 levels) to be saved."},
@@ -340,11 +340,11 @@ func TestAReviewIsOnlyForWhatReadersUse(t *testing.T) {
 	status, body := a.do("PUT", "/api/processes/"+repoP, e.asDraft(docs.Process, repoP, "Hidden"))
 	wantStatus(t, status, 200, body)
 	status, body = a.do("POST", "/api/processes/"+repoP+"/review", nil)
-	wantError(t, status, body, 400, "Only a published process is reviewed. Publish it first.")
+	wantError(t, status, body, 400, "Only a published pattern is reviewed. Publish it first.")
 	status, body = a.do("PUT", "/api/processes/"+gcp, e.body(docs.Process, gcp, `"status": "active"`, `"status": "deprecated", "replacedBy": "`+library+`"`))
 	wantStatus(t, status, 200, body)
 	status, body = a.do("POST", "/api/processes/"+gcp+"/review", nil)
-	wantError(t, status, body, 400, "A retired process is not reviewed any more.")
+	wantError(t, status, body, 400, "A retired pattern is not reviewed any more.")
 }
 
 func TestARecreatedDraftKeepsTheVersionItsWorkCameFrom(t *testing.T) {
@@ -377,7 +377,7 @@ func TestARecreatedDraftKeepsTheVersionItsWorkCameFrom(t *testing.T) {
 	a.startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "", ""))
 	must(t, e.deps.Docs.DiscardDraft(bg, docs.Process, gcp, 1, nil, nil))
 	status, body = a.do("PUT", drafts+"?rev=0&base=0", e.body(docs.Process, gcp, "", ""))
-	wantError(t, status, body, 400, "The version the draft was started from is not a version of this process.")
+	wantError(t, status, body, 400, "The version the draft was started from is not a version of this pattern.")
 	status, body = a.do("PUT", drafts+fmt.Sprintf("?rev=0&base=%d", v+9), e.body(docs.Process, gcp, "", ""))
 	wantStatus(t, status, 409, body)
 }
@@ -408,9 +408,9 @@ func TestOrdinarySavesWhileThereAreUnpublishedChanges(t *testing.T) {
 	a.startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "Request a GCP project", "Changed"))
 	path := "/api/processes/" + gcp
 	for _, c := range []struct{ body, want string }{
-		{e.body(docs.Process, gcp, `"status": "active"`, `"status": "draft"`), "This process has unpublished changes by Alex Editor. Publish or discard them before you hide the process from readers again."},
-		{e.body(docs.Process, gcp, `"status": "active"`, `"status": "deprecated", "replacedBy": "`+repoP+`"`), "This process has unpublished changes by Alex Editor. Publish or discard them before you retire the process."},
-		{e.body(docs.Process, gcp, "Request a GCP project", "Changed directly"), "This process has unpublished changes by Alex Editor. Publish or discard them first, then make this change."},
+		{e.body(docs.Process, gcp, `"status": "active"`, `"status": "draft"`), "This pattern has unpublished changes by Alex Editor. Publish or discard them before you hide the pattern from readers again."},
+		{e.body(docs.Process, gcp, `"status": "active"`, `"status": "deprecated", "replacedBy": "`+repoP+`"`), "This pattern has unpublished changes by Alex Editor. Publish or discard them before you retire the pattern."},
+		{e.body(docs.Process, gcp, "Request a GCP project", "Changed directly"), "This pattern has unpublished changes by Alex Editor. Publish or discard them first, then make this change."},
 	} {
 		status, body := e.as(jordan).do("PUT", path, c.body)
 		wantError(t, status, body, 409, c.want)
@@ -498,7 +498,7 @@ func TestListsSayWhenADocumentWasAddedAndWhoHasUnpublishedChanges(t *testing.T) 
 	}
 	// a team owner sees the drafts of what their team owns, but has no right to edit: no draft
 	if _, ok := meta(casey)[gcp]; !ok {
-		t.Fatal("casey does not see the process")
+		t.Fatal("casey does not see the pattern")
 	}
 	if st, raw, _ := e.as(sam).raw("GET", "/api/standards", nil, false); st != 200 || !strings.Contains(string(raw), `"createdAt"`) || !strings.Contains(string(raw), `"publishedAt"`) {
 		t.Fatalf("standards: %d %s", st, raw)
@@ -511,10 +511,10 @@ func TestListsSayWhenADocumentWasAddedAndWhoHasUnpublishedChanges(t *testing.T) 
 	wantStatus(t, status, 200, body)
 	m := meta(alex)
 	if _, has := m[fresh]["publishedAt"]; has || m[fresh]["createdAt"] == nil {
-		t.Fatalf("a never-published process: %v", m[fresh])
+		t.Fatalf("a never-published pattern: %v", m[fresh])
 	}
 	if m[gcp]["publishedAt"] == nil {
-		t.Fatalf("a published process: %v", m[gcp])
+		t.Fatalf("a published pattern: %v", m[gcp])
 	}
 	status, body = e.as(alex).do("PUT", "/api/processes/"+fresh+"?rev=1", strings.Replace(draft, `"status": "draft"`, `"status": "active"`, 1))
 	wantStatus(t, status, 200, body)

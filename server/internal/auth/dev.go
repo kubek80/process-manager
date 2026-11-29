@@ -10,8 +10,8 @@ type DevUser struct {
 // does ("Owner for Cloud Platform team"). DevRoles gives them their roles the
 // first time a local database is started; Dana is admin through the server settings.
 var DevUsers = []DevUser{
-	{User{"sam@example.com", "Sam Consumer"}, "Reader: follows processes and reports problems"},
-	{User{"alex@example.com", "Alex Editor"}, "Process editor and Lists manager: edits every process and the lists"},
+	{User{"sam@example.com", "Sam Consumer"}, "Reader: follows patterns and reports problems"},
+	{User{"alex@example.com", "Alex Editor"}, "Pattern editor and Lists manager: edits every pattern and the lists"},
 	{User{"casey@example.com", "Casey Owner"}, "Owner for Cloud Platform team: confirms the reviews and answers the feedback of what the team maintains"},
 	{User{"riley@example.com", "Riley Security"}, "Practice owner for Cyber security and Owner for Cyber Security: edits what belongs to the practice"},
 	{User{"jordan@example.com", "Jordan Platform"}, "Platform owner for Google Cloud, Practice owner for Engineering and Owner for Cloud Platform team"},

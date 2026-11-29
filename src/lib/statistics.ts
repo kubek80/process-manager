@@ -144,5 +144,5 @@ export function deletedNote(t: Pick<StatTotals, "deletedViews" | "deletedDownloa
   const v = t.deletedViews ?? 0, d = t.deletedDownloads ?? 0;
   if (!v && !d) return "";
   const parts = [v ? `${v.toLocaleString("en-GB")} ${v === 1 ? "view" : "views"}` : "", d ? `${d.toLocaleString("en-GB")} skill ${d === 1 ? "download" : "downloads"}` : ""].filter(Boolean);
-  return `The totals include ${parts.join(" and ")} of processes and standards that were deleted since; the table below shows only those that still exist.`;
+  return `The totals include ${parts.join(" and ")} of patterns and standards that were deleted since; the table below shows only those that still exist.`;
 }

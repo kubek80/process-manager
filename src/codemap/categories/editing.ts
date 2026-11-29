@@ -5,7 +5,7 @@ export const editing: CodeCategory = {
   id: "editing",
   area: "app",
   title: "The editing screen",
-  summary: "The screen where a process or standard is changed, and the calls behind its Save draft and Publish… buttons. `useDraft` keeps the person's work with Undo and Redo and never overwrites a newer save silently; `EditSession` decides which call Save draft and Publish… make: an ordinary save of a never-published document, or its working draft (`PUT …/draft`, `POST …/publish`, `PUT …?draft=R`). The checker, the example texts, moving and deleting steps, the AI dialog and the JSON editor all change the same draft.",
+  summary: "The screen where a pattern or standard is changed, and the calls behind its Save draft and Publish… buttons. `useDraft` keeps the person's work with Undo and Redo and never overwrites a newer save silently; `EditSession` decides which call Save draft and Publish… make: an ordinary save of a never-published document, or its working draft (`PUT …/draft`, `POST …/publish`, `PUT …?draft=R`). The checker, the example texts, moving and deleting steps, the AI dialog and the JSON editor all change the same draft.",
   requirements: [
     "Which call Save draft makes is decided only by `saveCallOf` (`src/lib/editing.ts`): a published document always saves its working draft (`PUT …/draft?rev=R`); a never-published one is stored as itself (`PUT …?base=N`) while the checker finds no error, kept in its working draft while it does, and stored as itself in place of an existing working draft (`PUT …?base=N&draft=R`) once nothing is to fix; one deleted meanwhile comes back with `PUT …?base=0` and `status: \"draft\"`.",
     "A save of the working draft sends the revision the changes on screen were made from (`draftRevisionToSend` for a never-published document, the `base` of `useDraft` for a published one), never a newer revision heard of meanwhile: somebody else's newer draft comes back as a `409` with `draft: true` and is replaced only after \"Save mine over theirs\". The refusal itself is the server's (`server/internal/docs/drafts.go`).",
@@ -68,7 +68,7 @@ export const editing: CodeCategory = {
   examples: [
     {
       title: "One change to “Request a GCP project”, from Save draft to Publish",
-      caption: "The published sample process (here at version 3) gets a shorter summary on the editing screen; the same change as the app holds it, sends it and hears back.",
+      caption: "The published sample pattern (here at version 3) gets a shorter summary on the editing screen; the same change as the app holds it, sends it and hears back.",
       stages: [
         {
           label: "On the screen: the draft in useDraft",
@@ -127,7 +127,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
   files: [
     {
       path: "src/components/EditSession.tsx",
-      role: "The draft behind the editing screen of a process or standard: loads the working draft, wires `useDraft` to the server's calls, and decides what Save draft, Publish…, Discard draft and the More menu do.",
+      role: "The draft behind the editing screen of a pattern or standard: loads the working draft, wires `useDraft` to the server's calls, and decides what Save draft, Publish…, Discard draft and the More menu do.",
       requirements: [
         { text: "`toFix` counts the checker's errors only, not the example texts (those come from `exampleIssues` separately): a never-published document with example texts left is still stored as itself, and only Publish… waits for them.", at: 'const toFix = unpublished && opts.current.check(doc).some((i) => i.level === "error");' },
         { text: "The revision sent is the one the changes on screen were made from (`editedFrom`, kept per document object in `revOfDoc`), not `working.revision`: with the newest revision a second tab would overwrite a draft it never saw.", at: "const rev = unpublished ? draftRevisionToSend(editedFrom(), over) : base;" },
@@ -175,7 +175,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
     },
     {
       path: "src/lib/draft.ts",
-      role: "`useDraft`: editing with a safety net, shared by processes, standards and the lists (Admin › Teams / Tools).",
+      role: "`useDraft`: editing with a safety net, shared by patterns, standards and the lists (Admin › Teams / Tools).",
       requirements: [
         { text: "A save is always made on top of the base the edits started from, never on the newest version the page has heard of: that is what lets the server refuse it with a conflict instead of overwriting.", at: "return send(latest.current.base, note);" },
         { text: "\"Save mine over theirs\" goes on top of the version (or revision) the conflict names, or 0 when it was deleted or the draft is gone; the finishing touch of the refused save (e.g. `status: \"active\"`) is applied again.", at: "send(conflict?.exists ? (conflict.version ?? 0) : 0, note, conflict ?? undefined)" },
@@ -221,9 +221,9 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
     },
     {
       path: "src/components/EditProcessPage.tsx",
-      role: "The editing screen of a process (`#/p/:id/edit[/:stepId]`): its outline, the fields of what is selected next to it and the editable map after them.",
+      role: "The editing screen of a pattern (`#/p/:id/edit[/:stepId]`): its outline, the fields of what is selected next to it and the editable map after them.",
       requirements: [
-        { text: "Whoever may not draft the process gets no screen (`canDraft`). This only hides it: the server refuses their saves and answers `404` to their working-draft calls (`rbac.Perms.CanDraft`, `server/internal/httpapi/drafts.go`).", at: 'if (!canDraft(perms, "process", process)) return <NoRight' },
+        { text: "Whoever may not draft the pattern gets no screen (`canDraft`). This only hides it: the server refuses their saves and answers `404` to their working-draft calls (`rbac.Perms.CanDraft`, `server/internal/httpapi/drafts.go`).", at: 'if (!canDraft(perms, "process", pattern)) return <NoRight' },
         { text: "A delete or a move says what it did to the flow with Undo (`restructureNotice`); a change that did nothing says nothing.", at: 'if (said) editNotice.info(said.title, { label: "Undo", run: () => d.undo() }, said.detail);' },
         { text: "Deleting a step asks nothing: the step goes at once through `deleteStep`, the neighbour is selected and the keyboard goes to it in the outline.", at: "const next = deleteStep(draft, step.id);" },
       ],
@@ -240,9 +240,9 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
     },
     {
       path: "src/lib/edit.ts",
-      role: "Changes to a process or standard as plain functions: tidying, adding, inserting, moving and deleting steps and requirements, the example texts of something new, and the words for what a change did to the flow.",
+      role: "Changes to a pattern or standard as plain functions: tidying, adding, inserting, moving and deleting steps and requirements, the example texts of something new, and the words for what a change did to the flow.",
       requirements: [
-        { text: "The only step of a process is never deleted: a process without steps fails the schema and could no longer be drawn.", at: "if (!gone || p.steps.length === 1) return p;" },
+        { text: "The only step of a pattern is never deleted: a pattern without steps fails the schema and could no longer be drawn.", at: "if (!gone || p.steps.length === 1) return p;" },
         { text: "A named answer of a decision that led to the deleted step keeps its name and now leads where the flow went on; with nowhere to go it is removed (and `restructureNotice` says so), never renamed.", at: "if (decides && n.label) return onward ? [{ to: onward.to, label: n.label }] : [];" },
         { text: "A move first cuts the step out exactly as a delete would, then puts it on every arrow into its new place: the flow changes with the numbering.", at: "const rest = deleteStep(cutFrom, id).steps;" },
         { text: "Moving down one place is a move before the step after the next (or to the end), so the keys and the drag go through the same `moveStepInFlow`.", at: "return moveStepInFlow(p, id, i + 2 < p.steps.length ? p.steps[i + 2].id : null);" },
@@ -276,7 +276,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       path: "src/components/StepFields.tsx",
       role: "The fields of one step on the editing screen: what happens, who does it and its kind, what to do, what comes next, and the less used fields offered as \"+ Tool\", \"+ Result\"….",
       requirements: [
-        { text: "\"Move…\" and \"Delete step\" hand the change to the page, which makes it through `src/lib/edit.ts`; the delete button of the only step is off (as `deleteStep` refuses it).", at: '<DeleteButton label="Delete step" disabled={process.steps.length === 1} onDelete={onDelete} />' },
+        { text: "\"Move…\" and \"Delete step\" hand the change to the page, which makes it through `src/lib/edit.ts`; the delete button of the only step is off (as `deleteStep` refuses it).", at: '<DeleteButton label="Delete step" disabled={pattern.steps.length === 1} onDelete={onDelete} />' },
       ],
       tests: ["e2e/editscreen.spec.ts", "e2e/editor.spec.ts"],
     },

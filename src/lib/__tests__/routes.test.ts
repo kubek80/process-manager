@@ -83,16 +83,16 @@ describe("addresses", () => {
 describe("unsaved work", () => {
   it("is only lost by leaving the place where it is edited", () => {
     expect(unsavedWork()).toBeNull();
-    const release = guardLeaving("process/demo", "this process");
+    const release = guardLeaving("process/demo", "this pattern");
     // other steps on the editing screen of the same process keep the edits
     expect(unsavedWork({ page: "edit-process", id: "demo" })).toBeNull();
     expect(unsavedWork({ page: "edit-process", id: "demo", item: "ask" })).toBeNull();
     // everything else loses them: the reader's page, another process, a list, the guide, signing out
-    expect(unsavedWork({ page: "process", id: "demo", tab: "flow" })).toBe("this process");
-    expect(unsavedWork({ page: "edit-process", id: "other" })).toBe("this process");
-    expect(unsavedWork({ page: "library" })).toBe("this process");
-    expect(unsavedWork({ page: "guide" })).toBe("this process");
-    expect(unsavedWork()).toBe("this process");
+    expect(unsavedWork({ page: "process", id: "demo", tab: "flow" })).toBe("this pattern");
+    expect(unsavedWork({ page: "edit-process", id: "other" })).toBe("this pattern");
+    expect(unsavedWork({ page: "library" })).toBe("this pattern");
+    expect(unsavedWork({ page: "guide" })).toBe("this pattern");
+    expect(unsavedWork()).toBe("this pattern");
     release();
     expect(unsavedWork({ page: "library" })).toBeNull();
   });
@@ -102,8 +102,8 @@ describe("unsaved work", () => {
     expect(unsavedWork({ page: "admin", section: "access" })).toBe("the lists");
     lists();
     // leaving the JSON tab drops text that has problems, even within the same process
-    const json = guardLeaving("process/demo#json", "the JSON of this process");
-    expect(unsavedWork({ page: "process", id: "demo", tab: "flow" })).toBe("the JSON of this process");
+    const json = guardLeaving("process/demo#json", "the JSON of this pattern");
+    expect(unsavedWork({ page: "process", id: "demo", tab: "flow" })).toBe("the JSON of this pattern");
     json();
     expect(unsavedWork()).toBeNull();
   });
@@ -111,7 +111,7 @@ describe("unsaved work", () => {
 
 describe("saving before leaving", () => {
   it("is offered when the editing screen can save everything that would be lost", async () => {
-    const release = guardLeaving("process/demo", "this process");
+    const release = guardLeaving("process/demo", "this pattern");
     expect(unsavedSaver({ page: "library" })).toBeNull(); // nothing offers to save it
     const calls: string[] = [];
     const withdraw = offerSaving("process/demo", async () => { calls.push("saved"); return true; });
@@ -122,7 +122,7 @@ describe("saving before leaving", () => {
     expect(calls).toEqual(["saved"]);
     expect(unsavedSaver()).not.toBeNull(); // signing out
     // text with problems in the JSON cannot be saved: only the two plain choices
-    const json = guardLeaving("process/demo#json", "the JSON of this process");
+    const json = guardLeaving("process/demo#json", "the JSON of this pattern");
     expect(unsavedSaver({ page: "library" })).toBeNull();
     json();
     withdraw();
@@ -138,7 +138,7 @@ describe("saving before leaving", () => {
 });
 
 describe("something new takes its address from its name", () => {
-  it("for a process", () => {
+  it("for a pattern", () => {
     const p = blankProcess(["request-a-database"], "  Request a database ");
     expect(p.id).toBe("request-a-database-2");
     expect(p.title).toBe("Request a database");
@@ -156,12 +156,12 @@ describe("something new takes its address from its name", () => {
 });
 
 describe("the guard knows where edits live", () => {
-  it("staying on the editing screen loses nothing; the reader's page of the same process does", () => {
-    const json = guardLeaving("process/demo#json", "the JSON of this process");
-    const doc = guardLeaving("process/demo", "this process");
+  it("staying on the editing screen loses nothing; the reader's page of the same pattern does", () => {
+    const json = guardLeaving("process/demo#json", "the JSON of this pattern");
+    const doc = guardLeaving("process/demo", "this pattern");
     expect(unsavedWork({ page: "edit-process", id: "demo" })).toBeNull();
     expect(unsavedWork({ page: "edit-process", id: "demo", item: "a-step" })).toBeNull();
-    expect(unsavedWork({ page: "process", id: "demo", tab: "flow" })).toBe("the JSON of this process");
+    expect(unsavedWork({ page: "process", id: "demo", tab: "flow" })).toBe("the JSON of this pattern");
     expect(unsavedWork({ page: "edit-process", id: "other" })).not.toBeNull();
     doc();
     expect(hasUnsaved("process/demo#json")).toBe(true);
@@ -169,13 +169,13 @@ describe("the guard knows where edits live", () => {
     expect(hasUnsaved("process/demo#json")).toBe(false);
   });
   it("forgets everything about something that was deleted", () => {
-    guardLeaving("process/gone", "this process");
-    guardLeaving("process/gone#json", "the JSON of this process");
-    guardLeaving("process/gone-too", "this process");
+    guardLeaving("process/gone", "this pattern");
+    guardLeaving("process/gone#json", "the JSON of this pattern");
+    guardLeaving("process/gone-too", "this pattern");
     forgetUnsaved("process/gone");
     expect(hasUnsaved("process/gone")).toBe(false);
     expect(hasUnsaved("process/gone#json")).toBe(false);
-    expect(unsavedWork()).toBe("this process"); // the other one is still there
+    expect(unsavedWork()).toBe("this pattern"); // the other one is still there
     forgetUnsaved("process/gone-too");
     expect(unsavedWork()).toBeNull();
   });

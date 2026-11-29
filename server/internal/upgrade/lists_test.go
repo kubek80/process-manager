@@ -385,7 +385,7 @@ func TestAnOlderDatabaseIsConvertedOnce(t *testing.T) {
 		t.Fatalf("lists converted twice: v%d", again.Version)
 	}
 	if _, again := f.body(t, docs.Process, "request-gcp-project"); again.Version != 4 {
-		t.Fatalf("process converted twice: v%d", again.Version)
+		t.Fatalf("pattern converted twice: v%d", again.Version)
 	}
 	if later, _ := f.audit.Recent(ctx, 20); len(later) != len(entries) {
 		t.Fatal("a second start wrote to the activity log")

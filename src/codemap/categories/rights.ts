@@ -16,7 +16,7 @@ export const rights: CodeCategory = {
     "Every `/api/admin/…` route is wrapped in `admin(…)`: a signed-in person who is not an admin gets 403 \"Only admins can do that.\" The two exceptions are starting and stopping viewing as somebody else (`POST` / `DELETE /api/admin/view-as`, `user(…)`): starting checks the admin's own roles itself, because while viewing `who(r)` is the viewed person.",
     "While an admin views the portal as somebody else, every route sees that person's rights and nothing more (`signedIn` → `viewedAs`, see Signing in); no rule here needs to know about it.",
     "When the roles cannot be read from the database, the person is treated as a reader (`rbac.PermsFrom(nil, false)`), never given more.",
-    "An admin has every right: `PermsFrom` sets the lists, every process and every standard for an admin; an admin named in `PM_ADMINS` is an admin without any stored role and cannot be removed in the portal.",
+    "An admin has every right: `PermsFrom` sets the lists, every pattern and every standard for an admin; an admin named in `PM_ADMINS` is an admin without any stored role and cannot be removed in the portal.",
     "A save that stays a never-published draft needs `CanDraft` (editors of the kind, owners and members of its platform or practice); anything readers would see - a save of a published document, publishing, retiring, unpublishing, bringing back, deleting - needs `CanEdit`; a member gets 403 naming who can.",
     "A first publication needs an owner of the whole placement - both the platform and the practice when it has both - or an editor of the kind; somebody who edits only through a platform or practice can neither take a document from another platform or practice nor move theirs away (`Misplaced`, `MisplacedDraft`).",
     "The rights of a save are checked inside the save's transaction, under the document's lock, against the stored version and the new content (`docs.Change.Check`).",
@@ -26,7 +26,7 @@ export const rights: CodeCategory = {
   ],
   charts: [
     {
-      caption: "The checks of a save of a process or standard before its transaction (`save` in `content.go`). They depend on the body alone, so the answer is the same whether the id exists or not.",
+      caption: "The checks of a save of a pattern or standard before its transaction (`save` in `content.go`). They depend on the body alone, so the answer is the same whether the id exists or not.",
       process: flow("code-rights-before", "A save reaches the server", "Session, the right to draft the new content, the format.",
         [["browser", "Browser"], ["server", "Server"], ["pg", "Postgres"]],
         [
@@ -111,7 +111,7 @@ export const rights: CodeCategory = {
   examples: [
     {
       title: "A member tries to publish a change directly",
-      caption: "Morgan (platform member for Google Cloud) saves the published process `request-gcp-project` with an ordinary save instead of Save draft.",
+      caption: "Morgan (platform member for Google Cloud) saves the published pattern `request-gcp-project` with an ordinary save instead of Save draft.",
       stages: [
         {
           label: "What the server knows about Morgan",
@@ -140,7 +140,7 @@ CanDraft("process", stored) = true   → notPublisher{first: false}`,
         },
         {
           label: "The answer",
-          shape: `403 {"error": "Only an owner of the platform “Google Cloud”, or a process editor, can change this process as readers see it. Save your changes as a draft for them."}`,
+          shape: `403 {"error": "Only an owner of the platform “Google Cloud”, or a pattern editor, can change this pattern as readers see it. Save your changes as a draft for them."}`,
           note: "Worded by `notPublisher` and `publishWords`: who can, and what Morgan can do instead.",
         },
       ],
@@ -153,7 +153,7 @@ CanDraft("process", stored) = true   → notPublisher{first: false}`,
       role: "The roles, the rights worked out from them (`Perms`), the questions every handler asks, and the store of role assignments.",
       requirements: [
         { text: "A role that covers everything but carries a scope (left by an earlier version) gives nothing: otherwise a \"standards editor for security\" would edit every standard. Test: `TestALimitedRoleThatCoversEverythingGivesNothing`.", at: "if a.Scope != \"\" && ScopeList(a.Role) == \"\" {" },
-        { text: "An admin is also lists manager, process editor and standards editor: `CanEdit` and `EditsAll` never test `Admin` themselves, so without this line an admin could not edit.", at: "p.Catalog, p.Processes, p.Standards = true, true, true" },
+        { text: "An admin is also lists manager, pattern editor and standards editor: `CanEdit` and `EditsAll` never test `Admin` themselves, so without this line an admin could not edit.", at: "p.Catalog, p.Processes, p.Standards = true, true, true" },
         { text: "The owning team (`Owns`) is not in this expression: a team's Owners confirm reviews and answer feedback but never change content. An empty platform or practice matches nobody (`in` refuses \"\"), so a document on neither is for the editors of its kind only.", at: "return p.Processes || in(p.Platforms, b.Platform) || in(p.Practices, b.Practice)" },
         { text: "Members only ever reach drafts: every save readers would see asks `CanEdit` in `save`; a handler that asked `CanDraft` there would let members publish. Test: `TestMembersWorkOnDraftsAndPublishNothing`.", at: "return p.CanEdit(kind, b) || p.MemberFor(b)" },
         { text: "Wider than `CanDraft`: a team's Owners see a never-published document of their team but not its working draft (`editable` asks `CanDraft`). Every place that lists, counts or names documents must go through this (`canSee`, `hiddenFor`), or a draft leaks.", at: "return p.CanManageFeedback(kind, b) || ((kind == \"process\" || kind == \"standard\") && p.MemberFor(b))" },
@@ -176,7 +176,7 @@ CanDraft("process", stored) = true   → notPublisher{first: false}`,
     },
     {
       path: "server/internal/httpapi/content.go",
-      role: "Listing, saving, reviewing and deleting processes, standards and the lists; where drafting versus publishing is enforced.",
+      role: "Listing, saving, reviewing and deleting patterns, standards and the lists; where drafting versus publishing is enforced.",
       requirements: [
         { text: "Decided by the stored body's `status` alone: a document is a draft exactly when its status is `draft`. The lists, history, single versions, review, delete, a save, skills (`skillSource`, `listSkills`), views and bookmarks (`visibleDoc`) and a request's answer all call this; feedback (`viewer.hidden` in `feedback.go`) and counts, bookmark lists and request links (`hiddenFor` in `engagement.go`) apply the same `CanSeeDraft` themselves, so a change of the rule must be made in all three places.", at: "return status != \"draft\" || s.CanSeeDraft(kind, b)" },
         { text: "`meta[id].draft` (unpublished changes) is sent only to whoever may draft the document; a team's Owner sees the document but not that it has unpublished changes. Test: `TestListsSayWhenADocumentWasAddedAndWhoHasUnpublishedChanges`.", at: "if info, ok := drafts[d.ID]; ok && s.CanDraft(kind, belongsOf(d.Body)) {" },
@@ -195,7 +195,7 @@ CanDraft("process", stored) = true   → notPublisher{first: false}`,
     },
     {
       path: "server/internal/httpapi/drafts.go",
-      role: "The working draft of a process or standard: read, save, discard and publish it.",
+      role: "The working draft of a pattern or standard: read, save, discard and publish it.",
       requirements: [
         { text: "`GET …/draft` and `POST …/publish` start here: without `CanDraft` on the stored document the answer is 404, also for a team's Owner who can see the document itself. Saving and discarding check the same inside their transaction. Test: `TestWhoMayWorkOnAWorkingDraft`.", at: "case !who(r).CanDraft(kind, belongsOf(cur.Body)):" },
         { text: "The new content must stay where the person may draft: without it a member could move a document to a platform they do not belong to and so lose it, or hand it to someone else.", at: "if field, place := s.MisplacedDraft(kind, &stored, next); field != \"\" {" },
@@ -246,7 +246,7 @@ CanDraft("process", stored) = true   → notPublisher{first: false}`,
     },
     {
       path: "server/internal/httpapi/feedback.go",
-      role: "Feedback on processes and standards, as each person may see and handle it.",
+      role: "Feedback on patterns and standards, as each person may see and handle it.",
       requirements: [
         { text: "Feedback on a draft is listed for, and accepted from, only those who can see the draft.", at: "return t != nil && t.Status == \"draft\" && !v.s.CanSeeDraft(kind, belongsTo(t))" },
         { text: "Marking fixed or reopening feedback on a draft the caller cannot see answers 404 before the right is checked, so a 403 cannot reveal the draft. Test: `TestFeedbackOnADraftDoesNotExistForWhoCannotSeeIt`.", at: "if err == nil && v.hidden(it.TargetKind, it.TargetID) {" },
@@ -257,7 +257,7 @@ CanDraft("process", stored) = true   → notPublisher{first: false}`,
     },
     {
       path: "server/internal/httpapi/requests.go",
-      role: "Requests for a process or standard that does not exist yet.",
+      role: "Requests for a pattern or standard that does not exist yet.",
       requirements: [
         { text: "The state of a request is changed by whoever could create what it asks for: `CanEdit` of its kind for the platform and practice it names; a team's Owners and members may not. Test: `TestWhoMayChangeTheStateOfARequest`.", at: "return s.CanEdit(q.Kind, rbac.Belongs{Platform: q.Platform, Practice: q.Practice})" },
         { text: "Somebody else's request is removed by an admin only; the requester's own only while it is open (checked again in the delete). Test: `TestWithdrawingARequest`.", at: "if !mine && !s.Admin {" },

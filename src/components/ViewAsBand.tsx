@@ -4,7 +4,7 @@ import type { Me } from "../types";
 import { changeBlocked, mayViewAs, opensChange, readerOf } from "../lib/rights";
 import { personLabel } from "../lib/members";
 import { useMe } from "../lib/session";
-import { loadMe, loadPeople, startViewAs, stopViewAs } from "../lib/store";
+import { correctedAddress, loadMe, loadPeople, startViewAs, stopViewAs } from "../lib/store";
 import {
   msUntilEnd, NO_ROLES_READER, NO_ROLES_READER_NAME, personChanged, personOption, returnPlace, VIEW_AS_BUTTON, viewAsHint, viewAsName, viewAsProblem, viewingEnds, type KnownPerson,
 } from "../lib/users";
@@ -17,7 +17,8 @@ const RETURN_KEY = "pm:viewAsReturn";
 export const EDIT_CLOSED = "The editing screen does not open while you view the portal as somebody else.";
 
 const remember = (hash: string) => { try { sessionStorage.setItem(RETURN_KEY, hash); } catch { /* storage off: back to Admin › Access */ } };
-const recall = () => { try { const v = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); return v; } catch { return null; } };
+// an address kept by an earlier version (`#/processes`, `pattern=…`) comes back in today's words
+const recall = () => { try { const v = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); return v && (correctedAddress(v) ?? v); } catch { return null; } };
 
 /** Opens `hash` with everything loaded afresh: nothing the admin's own view had loaded stays on the page of the other person, or back. */
 function reopenAt(hash: string) {

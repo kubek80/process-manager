@@ -553,7 +553,7 @@ export function derive(look: Look): Derived {
     const k = STATE_TOKEN[state] as Semantic;
     if (!look.brand && alike(eff.brand, eff[state])) c.warnings.push(`This looks like the brand colour: ${STATE_PLURAL[state]} will look like buttons and links, and will no longer stand out.`);
     for (const kind of ["process", "standard"] as const) {
-      if (!look[kind] && alike(eff[kind], eff[state])) c.warnings.push(`This looks like the colour of ${kind === "process" ? "processes" : "standards"}: ${KIND_EFFECT[kind][k]}`);
+      if (!look[kind] && alike(eff[kind], eff[state])) c.warnings.push(`This looks like the colour of ${kind === "process" ? "patterns" : "standards"}: ${KIND_EFFECT[kind][k]}`);
     }
   }
   const ink = byPart("ink");
@@ -649,9 +649,9 @@ function alikeToColourBlind(a: InUse, b: InUse): boolean {
 const STATE_PLURAL: Record<StatePart, string> = { success: "confirmations", warning: "warnings", info: "notices", problem: "problems" };
 const KIND_EFFECT: Record<"process" | "standard", Record<Semantic, string>> = {
   process: {
-    bad: "every process will look as if something were wrong with it.",
-    warn: "every process will look as if its review were due.",
-    good: "processes will look like confirmations, and good news will no longer stand out.",
+    bad: "every pattern will look as if something were wrong with it.",
+    warn: "every pattern will look as if its review were due.",
+    good: "patterns will look like confirmations, and good news will no longer stand out.",
   },
   standard: {
     bad: "every standard will look as if something were wrong with it.",
@@ -662,7 +662,7 @@ const KIND_EFFECT: Record<"process" | "standard", Record<Semantic, string>> = {
 const GREY_TEXT: Record<ColorPart, string> = {
   brand: "This colour is nearly grey: buttons and what is selected hardly stand out, so links are underlined to tell them from text.",
   secondary: "", ink: "", highlight: "", quiet: "",
-  process: "This colour is nearly grey: the mark of processes hardly stands out from ordinary text.",
+  process: "This colour is nearly grey: the mark of patterns hardly stands out from ordinary text.",
   standard: "This colour is nearly grey: the mark of standards hardly stands out from ordinary text.",
   mainButton: "This colour is nearly grey: the main button of a view hardly stands out from the other buttons.",
   otherButtons: "",
@@ -696,11 +696,11 @@ export const warningsText = (n: number) => `${n} warning${n === 1 ? "" : "s"}`;
 /** The sentence for processes and standards that people who cannot tell red from green will mistake for each other. */
 export function kindsAlikeToColourBlindText(modes: Mode[]): string {
   const where = modes.length === 2 ? "" : modes[0] === "light" ? " in the light look" : " in the dark look";
-  return `People who cannot tell red from green will hardly tell processes from standards${where}: their colours differ almost only in hue. The round and square marks still tell them apart; making one clearly lighter or darker helps more.`;
+  return `People who cannot tell red from green will hardly tell patterns from standards${where}: their colours differ almost only in hue. The round and square marks still tell them apart; making one clearly lighter or darker helps more.`;
 }
 export function kindsAlikeText(modes: Mode[]): string {
   const where = modes.length === 2 ? "" : modes[0] === "light" ? " in the light look" : " in the dark look";
-  return `Processes and standards will be hard to tell apart${where}: their marks and tags have nearly the same colour. Choose colours further apart.`;
+  return `Patterns and standards will be hard to tell apart${where}: their marks and tags have nearly the same colour. Choose colours further apart.`;
 }
 
 /** The custom property that carries the chosen font (styles.css puts the fallbacks after it). */
@@ -753,7 +753,7 @@ export function tidyLook(l: Look): Look {
 
 /** Each colour in a sentence, as the server says it. */
 export const COLOR_WHAT: Record<ColorPart, string> = {
-  brand: "The brand colour", secondary: "The second colour", ink: "The ink", process: "The colour of processes", standard: "The colour of standards", mainButton: "The colour of main buttons", otherButtons: "The colour of other buttons",
+  brand: "The brand colour", secondary: "The second colour", ink: "The ink", process: "The colour of patterns", standard: "The colour of standards", mainButton: "The colour of main buttons", otherButtons: "The colour of other buttons",
   success: "The colour of success", warning: "The colour of warnings", info: "The colour of information", problem: "The colour of problems",
   highlight: "The highlight", quiet: "The quiet surface",
 };

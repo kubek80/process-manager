@@ -494,7 +494,7 @@ export function FlowView({ process, selectedId, done, feedback, onSelect, onInse
                     <span className="block-meta">
                       {s.tool && <span className="meta-tool">{toolIcon(s.tool) ? <EntryIcon icon={toolIcon(s.tool)} size={12} /> : <Wrench size={11} />}{toolName(catalog, s.tool)}</span>}
                       {s.duration && <span className="meta-time"><Clock size={11} />{s.duration}</span>}
-                      {s.subProcessId && !s.tool && <span><Workflow size={11} />opens a sub-process</span>}
+                      {s.subProcessId && !s.tool && <span><Workflow size={11} />opens a sub-pattern</span>}
                       {s.service && !s.tool && <span className="meta-service"><ConciergeBell size={11} aria-hidden="true" />{serviceLine(catalog, s.service)}</span>}
                     </span>
                   </span>

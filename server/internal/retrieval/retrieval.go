@@ -809,7 +809,7 @@ func (ix *Index) CatchUp(ctx context.Context) (Report, error) {
 		return Report{}, nil
 	}
 	if ix.switching.Load() {
-		if _, err := ix.embed(ctx, []string{"Process: probe"}, embedding.Document); err != nil {
+		if _, err := ix.embed(ctx, []string{"Pattern: probe"}, embedding.Document); err != nil {
 			ix.log.Warn("search by meaning: the new provider cannot be reached, so the search index is not switched to the new settings. The old index stays as it was; it is tried again in a few minutes and at the next start",
 				"provider", ix.emb.Name(), "error", err)
 			return Report{}, err

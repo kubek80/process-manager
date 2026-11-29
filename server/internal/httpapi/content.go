@@ -26,6 +26,10 @@ import (
 // nouns for messages and the audit trail
 var noun = map[string]string{docs.Process: "process", docs.Standard: "standard", docs.Catalog: "lists"}
 
+// word is what a kind is called in a sentence for people: a process is a pattern (noun stays the
+// kind's name in the activity log's actions, such as "process.save").
+var word = map[string]string{docs.Process: "pattern", docs.Standard: "standard", docs.Catalog: "lists"}
+
 // VersionHeader carries the version of the lists, which are served as one bare document.
 const VersionHeader = "X-Document-Version"
 
@@ -165,7 +169,7 @@ func denied(w http.ResponseWriter, kind string) {
 	case docs.Catalog:
 		writeError(w, 403, "Only people who manage the lists can change them.")
 	default:
-		writeError(w, 403, "Only process editors and the owners of its platform or practice can change this process.")
+		writeError(w, 403, "Only pattern editors and the owners of its platform or practice can change this pattern.")
 	}
 }
 
@@ -184,9 +188,9 @@ func (m *misplaced) Error() string {
 		who = "an owner or member"
 	}
 	if m.field == "practice" {
-		return fmt.Sprintf("Only %s of the practice “%s”, or %s, can put this %s in that practice or take it out of it.", who, m.name, editorOf(m.kind), noun[m.kind])
+		return fmt.Sprintf("Only %s of the practice “%s”, or %s, can put this %s in that practice or take it out of it.", who, m.name, editorOf(m.kind), word[m.kind])
 	}
-	return fmt.Sprintf("Only %s of the platform “%s”, or %s, can put this %s on that platform or take it off it.", who, m.name, editorOf(m.kind), noun[m.kind])
+	return fmt.Sprintf("Only %s of the platform “%s”, or %s, can put this %s on that platform or take it off it.", who, m.name, editorOf(m.kind), word[m.kind])
 }
 
 // editorOf is the role that edits every document of the kind, in words.
@@ -194,7 +198,7 @@ func editorOf(kind string) string {
 	if kind == docs.Standard {
 		return "a standards editor"
 	}
-	return "a process editor"
+	return "a pattern editor"
 }
 
 // notPublisher refuses a member of a platform or practice what only its owners and the
@@ -241,7 +245,7 @@ func (e *notPublisher) Error() string {
 // status (storedDraft: never published, or new) to the new one. kept: the person's draft stays
 // stored (publishing a working draft, or storing a never-published document from it).
 func publishWords(kind string, storedDraft bool, stored, next string, kept bool) (does, after string) {
-	n := noun[kind]
+	n := word[kind]
 	switch {
 	case storedDraft && next == "deprecated":
 		return "retire this " + n, ""
@@ -273,13 +277,13 @@ func deniedFor(w http.ResponseWriter, kind string, s session) {
 	switch {
 	case kind == docs.Catalog:
 	case s.EditsSome() && s.MemberOfSome():
-		writeError(w, 403, "You can only save a "+noun[kind]+" that belongs to a platform or practice you own or are a member of.")
+		writeError(w, 403, "You can only save a "+word[kind]+" that belongs to a platform or practice you own or are a member of.")
 		return
 	case s.EditsSome():
-		writeError(w, 403, "You can only save a "+noun[kind]+" that belongs to a platform or practice you own.")
+		writeError(w, 403, "You can only save a "+word[kind]+" that belongs to a platform or practice you own.")
 		return
 	case s.MemberOfSome():
-		writeError(w, 403, "You can only save a draft of a "+noun[kind]+" that belongs to a platform or practice you are a member of.")
+		writeError(w, 403, "You can only save a draft of a "+word[kind]+" that belongs to a platform or practice you are a member of.")
 		return
 	}
 	denied(w, kind)
@@ -300,7 +304,7 @@ func (a *api) conflict(w http.ResponseWriter, r *http.Request, kind, id string, 
 			} else {
 				name = del.By
 			}
-			msg = fmt.Sprintf("%s deleted this %s while you were working on it.", name, noun[kind])
+			msg = fmt.Sprintf("%s deleted this %s while you were working on it.", name, word[kind])
 		}
 		writeJSON(w, 409, map[string]any{"error": msg, "conflict": info})
 		return
@@ -773,7 +777,7 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {
 				// (something new or deleted is saved as for the first time: see the format)
 				unseen := current == nil || hidden || docs.StatusOf(current.Body) == "draft"
 				if current != nil && !hidden && unseen && docs.StatusOf(body) == "deprecated" {
-					return fmt.Errorf("%w: A %s that readers do not see cannot be retired. Publish it first, or delete it.", docs.ErrInvalid, noun[kind])
+					return fmt.Errorf("%w: A %s that readers do not see cannot be retired. Publish it first, or delete it.", docs.ErrInvalid, word[kind])
 				}
 				// the first publication is logged as one, whichever call made it
 				if unseen && !hidden && docs.StatusOf(body) != "draft" {
@@ -804,7 +808,7 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {
 		},
 		// a working draft that went without a new version is not lost without a trace
 		DraftDropped: func(ctx context.Context, tx pgx.Tx, d docs.WorkingDraft) error {
-			detail := fmt.Sprintf("the changes kept in its draft, last saved by %s, were replaced by the %s as it is stored (version %d): nothing changed", d.UpdatedBy, noun[kind], d.Base)
+			detail := fmt.Sprintf("the changes kept in its draft, last saved by %s, were replaced by the %s as it is stored (version %d): nothing changed", d.UpdatedBy, word[kind], d.Base)
 			if sv.drafts == docs.PublishDraft {
 				detail = fmt.Sprintf("the unpublished changes, last saved by %s, were the same as the published version: nothing was published", d.UpdatedBy)
 			}
@@ -829,7 +833,7 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {
 		if sv.drafts == docs.PublishDraft || sv.drafts == docs.ReplaceDraft || (sv.base != nil && *sv.base > 0) {
 			a.conflict(w, r, kind, id, &docs.Conflict{})
 		} else {
-			writeError(w, 409, fmt.Sprintf("Something else already has this id. Give the %s another name.", noun[kind]))
+			writeError(w, 409, fmt.Sprintf("Something else already has this id. Give the %s another name.", word[kind]))
 		}
 		return
 	case errors.As(err, &m):
@@ -845,7 +849,7 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {
 		draftConflict(w, dc)
 		return
 	case errors.Is(err, docs.ErrPublished):
-		writeError(w, 409, fmt.Sprintf("This %s is published: its unpublished changes are published with Publish, not saved over it.", noun[kind]))
+		writeError(w, 409, fmt.Sprintf("This %s is published: its unpublished changes are published with Publish, not saved over it.", word[kind]))
 		return
 	case err != nil:
 		a.fail(w, r, err)
@@ -891,10 +895,10 @@ func (a *api) reviewDoc(kind string) http.HandlerFunc {
 			writeError(w, 403, "Only the team that owns this, and the people who can edit it, can confirm its review.")
 			return
 		case status == "draft":
-			writeError(w, 400, fmt.Sprintf("Only a published %s is reviewed. Publish it first.", noun[kind]))
+			writeError(w, 400, fmt.Sprintf("Only a published %s is reviewed. Publish it first.", word[kind]))
 			return
 		case status != "" && status != "active":
-			writeError(w, 400, fmt.Sprintf("A retired %s is not reviewed any more.", noun[kind]))
+			writeError(w, 400, fmt.Sprintf("A retired %s is not reviewed any more.", word[kind]))
 			return
 		}
 		base, ok := baseOf(r)
@@ -978,7 +982,7 @@ func (a *api) deleteDoc(kind string) http.HandlerFunc {
 				case !canSee(s, kind, current.Body):
 					return docs.ErrNotFound // a draft somebody cannot see does not exist for them
 				case s.CanDraft(kind, b):
-					return &notPublisher{kind: kind, b: b, lists: lists, does: "delete this " + noun[kind]}
+					return &notPublisher{kind: kind, b: b, lists: lists, does: "delete this " + word[kind]}
 				}
 				return errDenied
 			},

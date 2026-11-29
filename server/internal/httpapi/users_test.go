@@ -99,7 +99,7 @@ func TestAdminsListAndReplaceTheRolesOfAPerson(t *testing.T) {
 	}
 	entries, _ := e.deps.Audit.Recent(bg, 1)
 	if en := entries[0]; en.Action != "access.change" || en.Target != alex || en.Email != dana ||
-		en.Detail != "Alex Editor: added Platform owner for the platform Google Cloud; removed Process editor" {
+		en.Detail != "Alex Editor: added Platform owner for the platform Google Cloud; removed Pattern editor" {
 		t.Fatalf("audit: %+v", en)
 	}
 	// the new rights apply at once

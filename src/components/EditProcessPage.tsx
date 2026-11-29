@@ -26,7 +26,7 @@ const NONE = new Set<string>();
 
 /** What somebody who may not change a process or standard is told: who can, and that members can save drafts. */
 export const noRightText = (noun: string) =>
-  `You may not change this ${noun}. ${noun === "standard" ? "A standards editor" : "A process editor"} and the owners of its platform or practice can; the members of its platform or practice can save drafts of it for an owner to publish.`;
+  `You may not change this ${noun}. ${noun === "standard" ? "A standards editor" : "A pattern editor"} and the owners of its platform or practice can; the members of its platform or practice can save drafts of it for an owner to publish.`;
 
 export function NoRight({ noun, title, readHref }: { noun: string; title: string; readHref: string }) {
   return (
@@ -228,7 +228,7 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
       <EditFrame kind="process" title={draft.title} {...s.frame} issues={issues} selection={selectionKey(sel)} fieldIssues={drawable ? issuesFor("process", draft, issues, sel) : undefined}
         place={(i) => placeOf(draft, i.path)}
         onPickIssue={(i) => choose(issueTarget("process", draft, i.path))}
-        outline={<Outline label="Outline of the process" entries={outline} selected={selectionKey(sel)} issues={byPlace}
+        outline={<Outline label="Outline of the pattern" entries={outline} selected={selectionKey(sel)} issues={byPlace}
           feedback={(id) => openCount(feedback, id)}
           onSelect={(e) => choose({ section: e.section, item: e.item }, !!e.item || e.depth === 0)}
           onAdd={{ section: "steps", label: "Add a step", placeholder: "Name of the next step", run: (name) => { const r = appendStep(draft, name); setDraft(r.process); selectStep(r.id); } }}

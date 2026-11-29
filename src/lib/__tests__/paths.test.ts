@@ -67,25 +67,25 @@ describe("the lists", () => {
 });
 
 describe("the checker", () => {
-  it("refuses a path that is not in the list, on a process and on a standard", () => {
-    const p = validateProcess(proc("p-demo", "Demo process", ["greenfield", "golden-path"]), { catalog });
+  it("refuses a path that is not in the list, on a pattern and on a standard", () => {
+    const p = validateProcess(proc("p-demo", "Demo pattern", ["greenfield", "golden-path"]), { catalog });
     expect(p.filter((i) => i.path.startsWith("paths"))).toEqual([{ level: "error", path: "paths[1]", message: "“golden-path” is not one of the paths. Remove it under “Which path it is for”." }]);
     const s = validateStandard(std("s-demo", "Demo standard", ["unknown"]), { catalog });
     expect(s.filter((i) => i.path.startsWith("paths"))).toEqual([{ level: "error", path: "paths[0]", message: "“unknown” is not one of the paths. Remove it under “Which path it is for”." }]);
     // the words are the checker's own: a whole sentence, as it is
     expect(issueText(s.find((i) => i.path === "paths[0]")!, "standard")).toBe("“unknown” is not one of the paths. Remove it under “Which path it is for”.");
-    expect(validateProcess(proc("p-demo", "Demo process", ["greenfield", "paved-path"]), { catalog }).filter((i) => i.path.startsWith("paths"))).toEqual([]);
+    expect(validateProcess(proc("p-demo", "Demo pattern", ["greenfield", "paved-path"]), { catalog }).filter((i) => i.path.startsWith("paths"))).toEqual([]);
     // lists without paths: none can be named
-    expect(hasErrors(validateProcess(proc("p-demo", "Demo process", ["greenfield"]), { catalog: { ...catalog, paths: undefined } }))).toBe(true);
+    expect(hasErrors(validateProcess(proc("p-demo", "Demo pattern", ["greenfield"]), { catalog: { ...catalog, paths: undefined } }))).toBe(true);
   });
   it("takes the format from the schema: unique ids, slugs", () => {
-    expect(hasErrors(validateProcess(proc("p-demo", "Demo process", ["greenfield", "greenfield"]), { catalog }))).toBe(true);
+    expect(hasErrors(validateProcess(proc("p-demo", "Demo pattern", ["greenfield", "greenfield"]), { catalog }))).toBe(true);
     expect(hasErrors(validateStandard(std("s-demo", "Demo standard", ["Paved Path"]), { catalog }))).toBe(true);
   });
   it("leaves empty paths out of what is saved", () => {
-    expect("paths" in tidy(proc("p-demo", "Demo process", []))).toBe(false);
+    expect("paths" in tidy(proc("p-demo", "Demo pattern", []))).toBe(false);
     expect("paths" in tidyStandard(std("s-demo", "Demo standard", []))).toBe(false);
-    expect(tidy(proc("p-demo", "Demo process", ["brownfield"])).paths).toEqual(["brownfield"]);
+    expect(tidy(proc("p-demo", "Demo pattern", ["brownfield"])).paths).toEqual(["brownfield"]);
   });
 });
 
@@ -111,7 +111,7 @@ describe("the path filter and the search", () => {
   });
   it("has nothing to offer without paths", () => {
     expect(search(input({ catalog: { ...catalog, paths: [] }, processes: [proc("c", "Gamma")], standards: [] })).options.path).toEqual([]);
-    expect(emptyFilterText("path", "process", 3)).toBe("No process here is made for a particular path: everything is for any path.");
+    expect(emptyFilterText("path", "process", 3)).toBe("No pattern here is made for a particular path: everything is for any path.");
   });
   it("finds a path by its name and by what else it is called: the golden path is the paved path", () => {
     expect(ids({ q: "golden path" })).toEqual(["b", "s"]);
@@ -152,9 +152,9 @@ describe("My application: the path", () => {
 
 describe("the words of the pictures", () => {
   it("say which paths a document is for, or that it applies whatever the path", () => {
-    expect(pathsSentence("process", [])).toBe("This process applies whatever the path.");
+    expect(pathsSentence("process", [])).toBe("This pattern applies whatever the path.");
     expect(pathsSentence("standard", [{ name: "Paved path" }])).toBe("This standard is for Paved path.");
-    expect(pathsSentence("process", [{ name: "A" }, { name: "B" }, { name: "C" }])).toBe("This process is for A, B and C.");
+    expect(pathsSentence("process", [{ name: "A" }, { name: "B" }, { name: "C" }])).toBe("This pattern is for A, B and C.");
   });
   it("take the entries in the order of the list, and an id no longer in it by its id", () => {
     expect(pathsOf(PATHS, ["paved-path", "gone", "greenfield", "gone"]).map((e) => e.name)).toEqual(["Greenfield", "Paved path", "gone"]);
@@ -211,7 +211,7 @@ describe("a refusal of the server, in the app's words", () => {
     expect(issueText(server.issues[0], "process")).toBe("Name each entry once in the paths: remove the one named twice.");
     const tiers = refusalIssues("does not match the format: /tiers: items at 0 and 1 are equal")!;
     expect(issueText(tiers.issues[0], "process")).toBe("Name each entry once in the application tiers: remove the one named twice.");
-    const own = validateProcess(proc("p-demo", "Demo process", ["greenfield", "greenfield"]), { catalog });
+    const own = validateProcess(proc("p-demo", "Demo pattern", ["greenfield", "greenfield"]), { catalog });
     expect(own.map((i) => issueText(i, "process"))).toContain("Name each entry once in the paths: remove the one named twice.");
   });
 });

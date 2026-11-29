@@ -13,7 +13,7 @@ import { patternWords } from "./patterns";
 export type Filters = Omit<SearchState, "q" | "pageNo" | "size" | "mode" | "sort">;
 export type FilterKey = keyof Filters;
 export const FILTER_KEYS: FilterKey[] = ["type", "category", "platform", "practice", "rigour", "owner", "path", "pattern"];
-export const FILTER_LABEL: Record<FilterKey, string> = { type: "Type", rigour: "Rigour", category: "Category", practice: "Practice", platform: "Platform", owner: "Owner", path: "Path", pattern: "Architecture pattern" };
+export const FILTER_LABEL: Record<FilterKey, string> = { type: "Type", rigour: "Rigour", category: "Category", practice: "Practice", platform: "Platform", owner: "Owner", path: "Path", pattern: "Architecture" };
 /** The category value of what has no category: not a valid id, so it cannot clash with one. */
 export const NO_CATEGORY = "-";
 export const NO_CATEGORY_LABEL = "Other";
@@ -42,7 +42,7 @@ export const FILTER_HINT: Partial<Record<FilterKey, string>> = {
   path: "Shows what is made for the path you choose; what is for any path is left out. To see everything that applies to your application's path, choose it under My application.",
 };
 export const KINDS: TargetKind[] = ["process", "standard"];
-export const KIND_LABEL: Record<TargetKind, string> = { process: "Processes", standard: "Standards" };
+export const KIND_LABEL: Record<TargetKind, string> = { process: "Patterns", standard: "Standards" };
 export const RIGOURS: Rigour[] = ["mandatory", "recommended", "optional"];
 export const RIGOUR_LABEL: Record<Rigour, string> = { mandatory: "Mandatory", recommended: "Recommended", optional: "Optional" };
 /** What a level of a requirement means for the rigour of a standard. */
@@ -357,7 +357,7 @@ export function profileOptions(input: SearchInput): Record<ProfileKey, Option[]>
 // ---------- a filter that has nothing to offer
 
 type Subject = TargetKind | "any";
-const NOTHING: Record<Subject, string> = { process: "No process here", standard: "No standard here", any: "Nothing here" };
+const NOTHING: Record<Subject, string> = { process: "No pattern here", standard: "No standard here", any: "Nothing here" };
 
 /**
  * Why a filter has nothing to choose, when every one of its options would give nothing. `total`
@@ -375,7 +375,7 @@ export function emptyFilterText(key: FilterKey | ProfileKey, subject: Subject, t
     case "practice": return `${who} belongs to a practice.`;
     case "owner": return `${who} names the team that maintains it.`;
     case "path": return `${who} is made for a particular path: everything is for any path.`;
-    case "pattern": return `${who} is tagged with an architecture pattern.`;
+    case "pattern": return `${who} is tagged with an architecture.`;
     case "type": return "There is nothing here to choose between.";
     default: return `${who} is limited to particular ${PROFILE_LIST[key]}: everything applies.`;
   }

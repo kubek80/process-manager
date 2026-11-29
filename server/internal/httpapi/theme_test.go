@@ -80,7 +80,7 @@ func TestTheLookIsReadWithoutSignInAndSetByAdmins(t *testing.T) {
 		}
 	}
 	if len(details) != 2 || details[0] != "back to the default look" ||
-		details[1] != "name “Acme Hub”; brand colour #0055aa; colour of processes #0f766e; colour of standards #6d28d9; appearance for new visitors dark" {
+		details[1] != "name “Acme Hub”; brand colour #0055aa; colour of patterns #0f766e; colour of standards #6d28d9; appearance for new visitors dark" {
 		t.Fatalf("activity: %q", details)
 	}
 }
@@ -103,7 +103,7 @@ func TestALookThatDoesNotFitIsRefusedWithAReasonPerProblem(t *testing.T) {
 		"The colour of standards must be a text.",
 		"The name contains characters that change the reading direction. Remove them and try again.",
 		"The brand colour must be written as # and six digits or letters a-f, e.g. #4f46e5.",
-		"The colour of processes must be written as # and six digits or letters a-f, e.g. #4f46e5.",
+		"The colour of patterns must be written as # and six digits or letters a-f, e.g. #4f46e5.",
 		"The colour of problems must be written as # and six digits or letters a-f, e.g. #4f46e5.",
 		"The appearance must be “light”, “dark” or “device” (follow the device's setting).",
 		"The font must be “inter”; leave it out to use the default font (Roboto).",

@@ -13,8 +13,8 @@ export const shownTarget = (action: string, target: string): string => (NO_TARGE
  * The target, when there is one worth showing, follows them.
  */
 export const ACTION: Record<string, string> = {
-  "process.save": "saved the process", "process.publish": "published the process", "process.review": "confirmed the review of the process",
-  "process.discard": "threw away the changes kept in the draft of the process", "process.delete": "deleted the process",
+  "process.save": "saved the pattern", "process.publish": "published the pattern", "process.review": "confirmed the review of the pattern",
+  "process.discard": "threw away the changes kept in the draft of the pattern", "process.delete": "deleted the pattern",
   "standard.save": "saved the standard", "standard.publish": "published the standard", "standard.review": "confirmed the review of the standard",
   "standard.discard": "threw away the changes kept in the draft of the standard", "standard.delete": "deleted the standard",
   "lists.save": "changed the lists",
@@ -69,10 +69,11 @@ export function describeEntry(e: AuditEntry, titles: Titles, names: Names = {}):
   if (!shown) return out;
   // a request is named by its title (the server writes it into the detail), its number as the hint
   if (e.action.startsWith("request.")) {
-    const asked = /^Asked for an? (process|standard): “(.+)”$/s.exec(e.detail);
+    // the server writes "Asked for a pattern: …"; entries kept from before say "a process"
+    const asked = /^Asked for an? (pattern|process|standard): “(.+)”$/s.exec(e.detail);
     const titled = /^“(.+?)”: (.+)$/s.exec(e.detail);
     if (e.action === "request.create" && asked) {
-      out.words = `asked for a new ${asked[1]}:`;
+      out.words = `asked for a new ${asked[1] === "standard" ? "standard" : "pattern"}:`;
       out.target = { text: `“${asked[2]}”`, hint: shown, quoted: true };
       delete out.detail;
     } else if (titled) {

@@ -80,7 +80,7 @@ func TestPermsFrom(t *testing.T) {
 	}
 	procs := rbac.PermsFrom([]rbac.Assignment{{Role: rbac.ProcessEditor}}, false)
 	if procs.CanEdit("standard", B{}) || !procs.CanManageFeedback("process", B{}) {
-		t.Fatalf("a process editor edits processes only: %+v", procs)
+		t.Fatalf("a pattern editor edits patterns only: %+v", procs)
 	}
 }
 
@@ -98,7 +98,7 @@ func TestCheck(t *testing.T) {
 	}
 	bad := map[string]rbac.Assignment{
 		"not an email": {Email: "nobody", Role: rbac.Admin},
-		"A process editor always covers all processes: it cannot be limited to a team, platform or practice.":   {Email: "a@b.co", Role: rbac.ProcessEditor, Scope: "x"},
+		"A pattern editor always covers all patterns: it cannot be limited to a team, platform or practice.":   {Email: "a@b.co", Role: rbac.ProcessEditor, Scope: "x"},
 		"A standards editor always covers all standards: it cannot be limited to a team, platform or practice.": {Email: "a@b.co", Role: rbac.StandardsEditor, Scope: "security"},
 		"An owner needs the team it is for.":             {Email: "a@b.co", Role: rbac.Owner},
 		"A platform owner needs the platform it is for.": {Email: "a@b.co", Role: rbac.PlatformOwner},
@@ -233,10 +233,10 @@ func TestMisplaced(t *testing.T) {
 	}
 	editor := rbac.PermsFrom([]rbac.Assignment{{Role: rbac.ProcessEditor}}, false)
 	if f, _ := editor.Misplaced("process", &B{Platform: "github"}, B{Platform: "aws"}); f != "" {
-		t.Fatal("a process editor is not limited")
+		t.Fatal("a pattern editor is not limited")
 	}
 	if f, _ := editor.Misplaced("standard", &B{Platform: "github"}, B{Platform: "aws"}); f == "" {
-		t.Fatal("a process editor has no say over standards")
+		t.Fatal("a pattern editor has no say over standards")
 	}
 }
 

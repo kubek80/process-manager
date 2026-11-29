@@ -31,7 +31,7 @@ test.afterEach(async ({ request }) => {
 
 const tab = (page: Page, name: string) => page.locator(".cat-kinds").getByRole("tab", { name: new RegExp(`^${name}`) });
 /** The lists of the place Tools; the others are in Teams. */
-const IN_TOOLS = ["Tools", "Categories", "Architecture patterns", "Application tiers", "Paths", "Environments", "Languages"];
+const IN_TOOLS = ["Tools", "Categories", "Architectures", "Application tiers", "Paths", "Environments", "Languages"];
 /** Opens a list's tab, going first to its place (Admin's side menu, or the top bar for readers) when the page shows the other. */
 async function openTab(page: Page, name: string) {
   await expect(page.locator(".cat-kinds-groups")).toBeVisible();

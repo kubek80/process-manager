@@ -10,7 +10,7 @@ export const search: CodeCategory = {
   title: "Searching",
   summary:
     "People search by words in the browser and by meaning on the server; the search page shows either, or both fused into one list. " +
-    "The word search runs over the processes and standards the person already has: every word must be found, and the field it is found in decides the score. " +
+    "The word search runs over the patterns and standards the person already has: every word must be found, and the field it is found in decides the score. " +
     "The search by meaning (`GET /api/search`) turns the question into a vector and returns the nearest parts of published documents, grouped by document. Filters, counts and pages always work in the browser, on the same list.",
   requirements: [
     "The word search finds a document only when every word of the query is in it, case and accents ignored; each word scores by the best field it is in (title 100, id 60, tags 60, names of category, practice, platform and owner 40, summary 20, a step, prerequisite, requirement or the scope 5), plus 50 when the title starts with the query (25 when it contains a query of two or more words).",
@@ -105,27 +105,27 @@ infrastructure-as-code  1/63 (meaning)                  = 0.0159   by: meaning`,
         { text: "A filter value in an address that names nothing that exists is dropped.", at: "export function knownFilters(" },
         { text: "A filter's name and its chosen value share a line only when both fit whole (`fitsOneLine`, measured in `useStacked` in `Lists.tsx`); otherwise the value goes under the name, so a long name such as \"Architecture pattern\" never cuts the value to a few letters.", at: "export function fitsOneLine(" },
         { text: "The Path filter means \"made for this path\": a document matches only when it names the path; what names none has a value of its own (`-`, \"Not tied to a path\"). My application's Path means \"applies to this path\" (`appliesTo`: what names it or names none), as does the MCP `path`. The two must stay apart, and the page says so (`FILTER_HINT.path`).", at: "path: pathIds(d.paths).length ? [...new Set(pathIds(d.paths))] : [NO_PATH]," },
-        { text: "The paths a document names and the architecture patterns it is tagged with are found by their names and other names (\"golden path\" finds the paved path, \"EDA\" what is tagged event-driven), with the names of its category, platform, practice and team.", at: "...pathsNamed(c, d.paths), ...patternsNamed(c, d.patterns)].join(\" \")), weight: WEIGHT.names }," },
-        { text: "The Architecture pattern filter is a tag: a document matches when it is tagged with a chosen pattern; what is not tagged has no value, so there is no \"not tagged\" choice (as for the platform and the practice). It is never part of My application: a pattern hides nothing.", at: "pattern: [...new Set(pathIds(d.patterns))]," },
+        { text: "The paths a document names and the architectures it is tagged with are found by their names and other names (\"golden path\" finds the paved path, \"EDA\" what is tagged event-driven), with the names of its category, platform, practice and team.", at: "...pathsNamed(c, d.paths), ...patternsNamed(c, d.patterns)].join(\" \")), weight: WEIGHT.names }," },
+        { text: "The Architecture filter is a tag: a document matches when it is tagged with a chosen architecture; what is not tagged has no value, so there is no \"not tagged\" choice (as for the platform and the practice). It is never part of My application: a pattern hides nothing.", at: "pattern: [...new Set(pathIds(d.patterns))]," },
       ],
       tests: ["src/lib/__tests__/search.test.ts", "src/lib/__tests__/searchScreens.test.ts", "e2e/search.spec.ts"],
     },
     {
       path: "src/lib/paths.ts",
-      role: "The paths a process or standard can be for, in the app: their names and other names (for the search and the tooltips), the entries a document names, the sentence read out, and the check that an other name belongs to one path.",
+      role: "The paths a pattern or standard can be for, in the app: their names and other names (for the search and the tooltips), the entries a document names, the sentence read out, and the check that an other name belongs to one path.",
       requirements: [
         { text: "The words a path is found by: its name and its other names; the server's chunk text and the MCP server use the same names (`docs.PathNames`).", at: "export function pathWords(entry: Pick<PathEntry, \"name\" | \"alsoCalled\">): string[] {" },
-        { text: "A path (or an architecture pattern) a document names that is no longer in the list still shows, under its id, after the others: it is never silently dropped.", at: "export function pathsOf<T extends { id: string; name: string } = PathEntry>(list: T[] | undefined, ids: unknown): T[] {" },
+        { text: "A path (or an architecture) a document names that is no longer in the list still shows, under its id, after the others: it is never silently dropped.", at: "export function pathsOf<T extends { id: string; name: string } = PathEntry>(list: T[] | undefined, ids: unknown): T[] {" },
         { text: "The same clash rules and sentences as the server (`otherNameClashes` in `server/internal/docs/paths.go`), so Admin › Teams / Tools says before saving what the server would refuse.", at: "export function otherNameClashes(" },
       ],
       tests: ["src/lib/__tests__/paths.test.ts"],
     },
     {
       path: "src/lib/patterns.ts",
-      role: "The architecture patterns in the app: a list an organisation fills itself, and on a process or standard a tag. Their names and other names for the search and the tooltips, the patterns a document names, and the check that an other name belongs to one pattern; built on the helpers of the paths.",
+      role: "The architectures in the app: a list an organisation fills itself, and on a pattern or standard a tag. Their names and other names for the search and the tooltips, the architectures a document names, and the check that an other name belongs to one pattern; built on the helpers of the paths.",
       requirements: [
-        { text: "The words a pattern is found by: its name and its other names; the server's chunk text and the MCP server use the same names (`docs.PatternNames`).", at: "export const patternWords = (entry: Pick<PatternEntry, \"name\" | \"alsoCalled\">): string[] => pathWords(entry);" },
-        { text: "The same clash rules and sentences as the server (`otherPatternNameClashes` in `server/internal/docs/paths.go`), worded for architecture patterns.", at: "export const patternNameClashes = " },
+        { text: "The words an architecture is found by: its name and its other names; the server's chunk text and the MCP server use the same names (`docs.PatternNames`).", at: "export const patternWords = (entry: Pick<PatternEntry, \"name\" | \"alsoCalled\">): string[] => pathWords(entry);" },
+        { text: "The same clash rules and sentences as the server (`otherPatternNameClashes` in `server/internal/docs/paths.go`), worded for architectures.", at: "export const patternNameClashes = " },
       ],
       tests: ["src/lib/__tests__/patterns.test.ts", "e2e/patterns.spec.ts"],
     },

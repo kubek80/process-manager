@@ -201,7 +201,7 @@ func CheckDraftBody(id string, body []byte) ([]byte, error) {
 		return nil, fmt.Errorf("%w: The draft has too many parts inside one another (more than %d levels) to be saved.", ErrInvalid, MaxDraftDepth)
 	}
 	if len(trimmed) == 0 || trimmed[0] != '{' || !json.Valid(trimmed) {
-		return nil, fmt.Errorf("%w: The draft must be a whole process or standard in JSON.", ErrInvalid)
+		return nil, fmt.Errorf("%w: The draft must be a whole pattern or standard in JSON.", ErrInvalid)
 	}
 	if !utf8.Valid(trimmed) || !storableJSON(trimmed) {
 		return nil, fmt.Errorf("%w: The draft contains characters that cannot be stored. Remove them and try again.", ErrInvalid)
@@ -210,7 +210,7 @@ func CheckDraftBody(id string, body []byte) ([]byte, error) {
 		ID any `json:"id"`
 	}
 	if err := json.Unmarshal(trimmed, &head); err != nil {
-		return nil, fmt.Errorf("%w: The draft must be a whole process or standard in JSON.", ErrInvalid)
+		return nil, fmt.Errorf("%w: The draft must be a whole pattern or standard in JSON.", ErrInvalid)
 	}
 	if got, _ := head.ID.(string); got != id {
 		return nil, fmt.Errorf("%w: The id in the draft must stay “%s”.", ErrInvalid, id)
@@ -365,7 +365,7 @@ func (s *Store) SaveDraft(ctx context.Context, c DraftChange) (WorkingDraft, err
 				return err
 			}
 			if !ok {
-				return fmt.Errorf("%w: The version the draft was started from is not a version of this %s.", ErrInvalid, c.Kind)
+				return fmt.Errorf("%w: The version the draft was started from is not a version of this %s.", ErrInvalid, KindWord(c.Kind))
 			}
 		}
 		base := cur.Version

@@ -56,17 +56,17 @@ func TestProcessSkill(t *testing.T) {
 		t.Fatalf("got %d, %v", len(out), err)
 	}
 	g := out[0]
-	if g.ID != "process-request-gcp-project" || g.Kind != skills.KindSkill || g.Title != "Process: Request a GCP project" {
+	if g.ID != "process-request-gcp-project" || g.Kind != skills.KindSkill || g.Title != "Pattern: Request a GCP project" {
 		t.Fatalf("meta: %+v", g)
 	}
 	wantAll(t, g.Body,
-		"---\nname: process-request-gcp-project\ndescription: \"Follow the company process “Request a GCP project”",
-		"# Process: Request a GCP project",
+		"---\nname: process-request-gcp-project\ndescription: \"Follow the company pattern “Request a GCP project”",
+		"# Pattern: Request a GCP project",
 		"- Owner: Cloud Platform team (Group email: cloud-platform@example.com; Slack: #cloud-platform (https://example.slack.com/archives/C0CLOUDPLAT))\n- Category: Cloud\n- Platform: Google Cloud (Group email: cloud-platform@example.com; Slack: #cloud-platform (https://example.slack.com/archives/C0CLOUDPLAT); Confluence: https://example.atlassian.net/wiki/spaces/CLOUD; Request form: https://forms.example.com/cloud-platform/request)\n"+
 			"- Rigour: Mandatory - this is the only allowed way to get this done.\n- Applies to: all tiers; any language; all environments\n",
 		"Never perform a step of another participant, and never approve anything.",
 		"## Before you start",
-		"If missing: follow the process “Request a repository” (skill `process-request-github-repository`).",
+		"If missing: follow the pattern “Request a repository” (skill `process-request-github-repository`).",
 		"Skill that does this for you: Skill: add a GCP project <https://github.example.com/platform/gcp-project-factory/tree/main/.claude/skills/add-project>",
 		"1. **You** - Decide the project details (task, 15 min)",
 		"   - Build the name as <app>-<env>, e.g. payments-dev.",
@@ -76,8 +76,8 @@ func TestProcessSkill(t *testing.T) {
 		"   - If “Yes”: go to step 7.",
 		"   - If “No”: go to step 6.",
 		"   - Then go to step 4.", // the loop back after clarifying
-		"   - This ends the process.",
-		"## Standards this process helps to meet\n\n- Infrastructure as code (skill `standard-infrastructure-as-code`)",
+		"   - This ends the pattern.",
+		"## Standards this pattern helps to meet\n\n- Infrastructure as code (skill `standard-infrastructure-as-code`)",
 	)
 	// instructions of other people's steps are not for the agent
 	if strings.Contains(g.Body, "**Budget owner** - Approve the monthly budget (approval, up to 2 working days)\n   - ") &&
@@ -130,7 +130,7 @@ func TestNoSkillForDraftsRetiredOrBrokenSources(t *testing.T) {
 	for _, status := range []string{"draft", "deprecated"} {
 		body := strings.Replace(string(read(t, "processes/request-gcp-project.json")), `"status": "active"`, `"status": "`+status+`"`, 1)
 		if out, err := skills.ForProcess([]byte(body), c, nil); err != nil || len(out) != 0 {
-			t.Errorf("process %s: %d %v", status, len(out), err)
+			t.Errorf("pattern %s: %d %v", status, len(out), err)
 		}
 		body = strings.Replace(string(read(t, "standards/secure-logging.json")), `"status": "active"`, `"status": "`+status+`"`, 1)
 		if out, err := skills.ForStandard([]byte(body), c, nil); err != nil || len(out) != 0 {
@@ -138,7 +138,7 @@ func TestNoSkillForDraftsRetiredOrBrokenSources(t *testing.T) {
 		}
 	}
 	if _, err := skills.ForProcess([]byte("{nope"), c, nil); err == nil {
-		t.Error("broken process must be an error")
+		t.Error("broken pattern must be an error")
 	}
 	if _, err := skills.ForStandard([]byte("[]"), c, nil); err == nil {
 		t.Error("broken standard must be an error")
@@ -208,8 +208,8 @@ func TestStandardDefaultsAndExceptionProcess(t *testing.T) {
 	_, c := sampleContext(t)
 	out, _ := skills.ForStandard(read(t, "standards/infrastructure-as-code.json"), c, nil)
 	wantAll(t, out[0].Body,
-		"Follow the process “Raise a ServiceNow request” (skill `process-raise-servicenow-request`).",
-		"Helpful process: “Request a GCP project” (skill `process-request-gcp-project`).",
+		"Follow the pattern “Raise a ServiceNow request” (skill `process-raise-servicenow-request`).",
+		"Helpful pattern: “Request a GCP project” (skill `process-request-gcp-project`).",
 		"Applies only to: environments Test, Staging, Production.",
 	)
 	// severity follows the level when the author did not set one
@@ -349,7 +349,7 @@ func TestWithdrawnWhenTheSourceIsRetiredOrDeleted(t *testing.T) {
 		t.Fatal(err)
 	}
 	if sk, _ := s.Get(ctx, "process-request-gcp-project"); sk.Active {
-		t.Fatal("the skill of a deleted process must be withdrawn")
+		t.Fatal("the skill of a deleted pattern must be withdrawn")
 	}
 	list, _ := s.List(ctx)
 	if list[len(list)-1].ID != "process-request-gcp-project" {

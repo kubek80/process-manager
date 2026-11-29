@@ -26,7 +26,7 @@ async function putLists(request: APIRequestContext, change: (c: Record<string, a
 const tab = (page: Page, name: string) => page.getByRole("tab", { name: new RegExp(`^${name}`) });
 const item = (page: Page, name: string) => page.locator(".cat-item", { hasText: name });
 const titles = (page: Page) => page.locator(".card .card-title");
-const fact = (page: Page) => page.locator(".doc-facts .fact", { has: page.locator(".sr-only", { hasText: "Architecture patterns:" }) });
+const fact = (page: Page) => page.locator(".doc-facts .fact", { has: page.locator(".sr-only", { hasText: "Architectures:" }) });
 const chosen = (page: Page) => page.getByRole("group", { name: "Chosen filters" });
 
 test.afterEach(async ({ request }) => {
@@ -53,11 +53,11 @@ test("a process is tagged on the editing screen, shows its patterns in its head,
   await signIn(page, ALEX);
   await openEditor(page, "process", PROC);
   await outline(page, "About");
-  const region = page.locator(".edit-fields").getByRole("region", { name: "Architecture patterns" });
-  await expect(page.locator(".edit-fields").getByRole("button", { name: "Architecture patterns", exact: true })).toHaveAttribute("aria-expanded", "false");
+  const region = page.locator(".edit-fields").getByRole("region", { name: "Architectures" });
+  await expect(page.locator(".edit-fields").getByRole("button", { name: "Architectures", exact: true })).toHaveAttribute("aria-expanded", "false");
   await expect(region.locator(".fold-summary")).toHaveText("Not tagged");
-  await unfold(page, "Architecture patterns");
-  const chips = region.getByRole("group", { name: "Architecture patterns" });
+  await unfold(page, "Architectures");
+  const chips = region.getByRole("group", { name: "Architectures" });
   // the patterns of the list, by name; nothing chosen
   await expect(chips.getByRole("button")).toHaveText(["API-first", "Batch and data pipelines", "Event-driven", "Microservices", "Serverless", "Static site behind a CDN"]);
   await expect(chips.locator('button[aria-pressed="true"]')).toHaveCount(0);
@@ -74,7 +74,7 @@ test("a process is tagged on the editing screen, shows its patterns in its head,
   // the Publish list says the change in words
   await page.locator(".edit-bar").getByRole("button", { name: "Publish…" }).click();
   const dialog = page.getByRole("dialog", { name: /^Publish/ });
-  await expect(dialog).toContainText("Architecture patterns: nothing → “Event-driven, Microservices”");
+  await expect(dialog).toContainText("Architectures: nothing → “Event-driven, Microservices”");
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(editState(page)).toHaveAttribute("aria-label", /^Published\./);
@@ -83,16 +83,16 @@ test("a process is tagged on the editing screen, shows its patterns in its head,
   // the reader's page: one fact with both names
   await signIn(page, SAM);
   await open(page, `/p/${PROC}`);
-  await expect(fact(page)).toHaveText("Architecture patterns: Event-driven, Microservices");
-  await expect(fact(page)).toHaveAttribute("title", "Architecture patterns: Event-driven, also called event-based or EDA; Microservices, also called microservice architecture");
+  await expect(fact(page)).toHaveText("Architectures: Event-driven, Microservices");
+  await expect(fact(page)).toHaveAttribute("title", "Architectures: Event-driven, also called event-based or EDA; Microservices, also called microservice architecture");
 
   // the Processes list: the filter, its counts, the chip, the address
   await open(page, "/processes");
-  await pickFilter(page, "Architecture pattern", "Event-driven");
+  await pickFilter(page, "Architecture", "Event-driven");
   await expect(page).toHaveURL(/#\/processes\?pattern=event-driven$/);
   await expect(titles(page)).toHaveText(["Patterns demo process"]);
-  await expect(chosen(page).getByRole("button", { name: "Remove filter Architecture pattern: Event-driven" })).toBeVisible();
-  await pickFilter(page, "Architecture pattern", "API-first");
+  await expect(chosen(page).getByRole("button", { name: "Remove filter Architecture: Event-driven" })).toBeVisible();
+  await pickFilter(page, "Architecture", "API-first");
   await expect(page).toHaveURL(/#\/processes\?pattern=event-driven,api-first$/);
   await expect(titles(page)).toHaveText(["Onboard an API to Apigee", "Patterns demo process"]);
   // the chosen value is read whole: under the long name when the two do not fit on one line
@@ -124,16 +124,16 @@ test("a process is tagged on the editing screen, shows its patterns in its head,
   await expect(page.locator('[data-filter="pattern"] .filter-dd-value')).toHaveText("Nothing to choose");
 });
 
-test("Admin › Tools has Architecture patterns: other names, a used one that cannot be removed, shown on Tools", async ({ page }) => {
+test("Admin › Tools has Architectures: other names, a used one that cannot be removed, shown on Tools", async ({ page }) => {
   await signIn(page, ALEX);
   await open(page, "/admin/tools");
-  await tab(page, "Architecture patterns").click();
+  await tab(page, "Architectures").click();
   for (const name of ["API-first", "Event-driven", "Static site behind a CDN"]) await expect(item(page, name)).toBeVisible();
   const detail = page.locator(".cat-detail");
   await item(page, "API-first").click();
-  await expect(detail.locator(".eyebrow")).toHaveText("architecture pattern");
+  await expect(detail.locator(".eyebrow")).toHaveText("architecture");
   await expect(detail.locator('[data-field="alsoCalled"]')).toHaveValue("contract-first, API-led");
-  await expect(page.getByRole("button", { name: "Remove this architecture pattern" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Remove this architecture" })).toBeDisabled();
   await expect(page.locator(".cat-danger")).toContainText("Still used by 1 process. Change those first, then it can be removed.");
   await expect(page.locator(".cat-usage")).toContainText("Onboard an API to Apigee");
   await expect(page.locator(".cat-usage")).toContainText("tagged with this pattern");
@@ -144,19 +144,19 @@ test("Admin › Tools has Architecture patterns: other names, a used one that ca
   // and the page says the same when it is tried there: Undo is offered by the page, the save is refused
   await signIn(page, ALEX);
   await open(page, "/admin/tools");
-  await tab(page, "Architecture patterns").click();
+  await tab(page, "Architectures").click();
   await item(page, "Serverless").click();
   await expect(page.locator(".cat-danger")).toContainText("Nothing uses it, so it is safe to remove.");
 
   // a new one, with other names; an other name that is another pattern's is said by name
-  await page.getByRole("button", { name: "New architecture pattern" }).click();
+  await page.getByRole("button", { name: "New architecture" }).click();
   await page.locator(".cat-new").getByLabel("Name").fill("Cell-based");
   await page.keyboard.press("Enter");
   await expect(detail.getByRole("heading", { name: "Cell-based" })).toBeVisible();
   const also = detail.locator('[data-field="alsoCalled"]');
   await also.fill("microservices");
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
-  await expect(issues).toContainText("The architecture pattern “Cell-based” is also called “microservices”, which is the name of the architecture pattern “Microservices”: take it off “Cell-based”.");
+  await expect(issues).toContainText("The architecture “Cell-based” is also called “microservices”, which is the name of the architecture “Microservices”: take it off “Cell-based”.");
   await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   await also.fill("cells, cellular");
   await detail.locator('[data-field="description"]').fill("The system is split into independent copies, each serving part of the users.");
@@ -167,7 +167,7 @@ test("Admin › Tools has Architecture patterns: other names, a used one that ca
   // Tools shows them to everyone, with their other names
   await signIn(page, SAM);
   await open(page, "/tools");
-  await tab(page, "Architecture patterns").click();
+  await tab(page, "Architectures").click();
   await item(page, "Cell-based").click();
   await expect(page.locator(".cat-detail")).toContainText(/Also called\s*cells, cellular/i);
   await expect(page.locator(".cat-detail")).toContainText(/Used by\s*nothing yet/i);
@@ -202,25 +202,25 @@ test("with no patterns listed, readers see nothing about them; whoever manages t
   await expect(page.locator('[data-filter="pattern"]')).toHaveCount(0);
   await open(page, "/tools");
   await expect(tab(page, "Tools")).toBeVisible();
-  await expect(tab(page, "Architecture patterns")).toHaveCount(0);
+  await expect(tab(page, "Architectures")).toHaveCount(0);
 
   // a practice owner who does not manage the lists: no section about patterns
   await signIn(page, RILEY);
   await openEditor(page, "standard", "secure-logging");
   await outline(page, "About");
   await expect(page.locator(".edit-fields").getByRole("button", { name: "Which path it is for", exact: true })).toBeVisible();
-  await expect(page.locator(".edit-fields").getByRole("button", { name: "Architecture patterns", exact: true })).toHaveCount(0);
+  await expect(page.locator(".edit-fields").getByRole("button", { name: "Architectures", exact: true })).toHaveCount(0);
   // a lists manager: told where they are added
   await signIn(page, ALEX);
   await openEditor(page, "process", "raise-servicenow-request");
   await outline(page, "About");
-  await unfold(page, "Architecture patterns");
+  await unfold(page, "Architectures");
   const none = page.locator(".edit-fields .patterns-none");
-  await expect(none).toHaveText("No architecture patterns are listed yet. Add the ones your organisation uses in Admin › Tools, under Architecture patterns.");
+  await expect(none).toHaveText("No architectures are listed yet. Add the ones your organisation uses in Admin › Tools, under Architectures.");
   await expect(none.getByRole("link", { name: "Admin › Tools" })).toHaveAttribute("href", "#/admin/tools/patterns");
   // the link opens Admin › Tools at the architecture patterns, the empty list to fill
   await none.getByRole("link", { name: "Admin › Tools" }).click();
   await expect(page).toHaveURL(/#\/admin\/tools\/patterns$/);
-  await expect(tab(page, "Architecture patterns")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".cat-list")).toContainText("No architecture patterns yet.");
+  await expect(tab(page, "Architectures")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".cat-list")).toContainText("No architectures yet.");
 });

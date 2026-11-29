@@ -14,13 +14,14 @@ import { KindTag } from "./marks";
 import { PersonLink } from "./PersonLink";
 import "../mine.css";
 import { formatDate } from "../lib/dates";
+import { kindNoun } from "../lib/kinds";
 
 const day = formatDate;
 const pageOf = (o: Owned, feedback = false) => href(o.kind === "process"
   ? { page: "process", id: o.doc.id, tab: feedback ? "feedback" : "flow" }
   : { page: "standard", id: o.doc.id, tab: feedback ? "feedback" : "doc" });
 const editPage = (o: Owned) => href(o.kind === "process" ? { page: "edit-process", id: o.doc.id } : { page: "edit-standard", id: o.doc.id });
-const noun = (kind: TargetKind) => (kind === "process" ? "process" : "standard");
+const noun = (kind: TargetKind) => kindNoun(kind);
 const GROUP_ICON = { team: Users, platform: Boxes, practice: Compass };
 const GROUP_TITLE = { team: "Team", platform: "Platform", practice: "Practice" };
 
@@ -94,7 +95,7 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
     return (
       <div className="page mine">
         <h1>My responsibilities</h1>
-        <p className="lead">Nothing is assigned to you. A process or standard becomes yours in one of these ways, each given by an admin:</p>
+        <p className="lead">Nothing is assigned to you. A pattern or standard becomes yours in one of these ways, each given by an admin:</p>
         <ul className="mine-ways">
           <li><Users size={15} /><span>You are <b>Owner</b> of the team that maintains it: you confirm its reviews and answer its feedback.</span></li>
           <li><Boxes size={15} /><span>You are <b>Platform owner</b> of the platform it belongs to: you may also change it.</span></li>
@@ -110,7 +111,7 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
     <div className="page mine">
       <header className="mine-head">
         <h1>My responsibilities</h1>
-        <p className="lead">The processes and standards of {groups.length === 1 ? <b>{nameOf(groups[0])}</b> : groups.some((g) => g.kind === "team") ? "your teams, platforms and practices" : "your platforms and practices"}: {onlyMember ? "the drafts that wait for an owner to publish them" : "what needs you now"}, and how everything else stands.</p>
+        <p className="lead">The patterns and standards of {groups.length === 1 ? <b>{nameOf(groups[0])}</b> : groups.some((g) => g.kind === "team") ? "your teams, platforms and practices" : "your platforms and practices"}: {onlyMember ? "the drafts that wait for an owner to publish them" : "what needs you now"}, and how everything else stands.</p>
         {groups.some((g) => g.member) && <p className="muted small mine-member">Where you are a member, you create drafts and suggest changes; an owner of the platform or practice publishes them, confirms reviews and answers feedback.</p>}
         {groups.length > 1 && (
           <div className="seg mine-groups" role="group" aria-label="Show what belongs to">
@@ -129,13 +130,13 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
         {!onlyMember && <div className={`stat ${toPublish.length ? "warn" : "good"}`} title="Drafts and changes other people saved, which you can publish"><strong>{toPublish.length}</strong><span>waiting for you to publish</span></div>}
         <div className="stat"><strong>{owned.filter((o) => o.status === "draft").length}</strong><span>drafts not yet published</span></div>
         {onlyMember && <div className="stat"><strong>{changed.length}</strong><span>with unpublished changes</span></div>}
-        <div className="stat"><strong>{owned.length}</strong><span>{owned.length === 1 ? "process or standard is yours" : "processes and standards are yours"}</span></div>
+        <div className="stat"><strong>{owned.length}</strong><span>{owned.length === 1 ? "pattern or standard is yours" : "patterns and standards are yours"}</span></div>
       </div>
 
       {tasks.length === 0 && owned.length > 0 && (
         <Alert tone="success" className="banner" title={onlyMember ? "No draft is waiting for an owner" : "Nothing needs you right now"}>
           {onlyMember
-            ? "Create one with “New process” or “New standard”, or suggest a change with “Edit” on what belongs to your platforms and practices."
+            ? "Create one with “New pattern” or “New standard”, or suggest a change with “Edit” on what belongs to your platforms and practices."
             : "Every review is up to date, no feedback is waiting and nothing waits for you to publish."}
         </Alert>
       )}

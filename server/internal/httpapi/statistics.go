@@ -275,7 +275,7 @@ func (a *api) statisticsCSV(w http.ResponseWriter, r *http.Request) {
 		return id
 	}
 	for _, row := range st.Rows {
-		kind := "Process"
+		kind := "Pattern"
 		if row.Kind == docs.Standard {
 			kind = "Standard"
 		}

@@ -53,7 +53,7 @@ export function chosenSummary(options: Option[]): string {
   return on.length ? on.map((o) => o.label).join(", ") : "Any";
 }
 
-const SEARCH_PLACEHOLDER = "Search processes and standards, e.g. GCP project or logging";
+const SEARCH_PLACEHOLDER = "Search patterns and standards, e.g. GCP project or logging";
 /** On a phone the box is narrow: a placeholder that fits whole (the heading above says what is searched). */
 const SHORT_PLACEHOLDER = "e.g. GCP project or logging";
 /** Where the box is too narrow for the long placeholder. */
@@ -77,7 +77,7 @@ function useNarrow(): boolean {
  * The one search box, full width at the top: on Home and the results page it searches when
  * Enter or Search is pressed; on the lists (`live`) the results follow the typing.
  */
-export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, placeholder = SEARCH_PLACEHOLDER, shortPlaceholder = SHORT_PLACEHOLDER, label = "Search processes and standards" }: {
+export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, placeholder = SEARCH_PLACEHOLDER, shortPlaceholder = SHORT_PLACEHOLDER, label = "Search patterns and standards" }: {
   value: string; onChange: (v: string) => void; onSubmit?: () => void; big?: boolean; autoFocus?: boolean;
   /** Searches as you type: no Search button. */
   live?: boolean;
@@ -93,7 +93,7 @@ export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, pla
     if (autoFocus && window.matchMedia?.("(min-width: 768px) and (pointer: fine)").matches) ref.current?.focus();
   }, [autoFocus]);
   return (
-    <form role="search" aria-label={live ? label : "Processes and standards"} className={`search-box ${big ? "big" : ""} ${live ? "live" : ""}`.trim()}
+    <form role="search" aria-label={live ? label : "Patterns and standards"} className={`search-box ${big ? "big" : ""} ${live ? "live" : ""}`.trim()}
       onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}>
       <Search size={big ? 20 : 17} aria-hidden="true" />
       <input ref={ref} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={narrow ? shortPlaceholder : placeholder}
@@ -311,7 +311,7 @@ export function FilterPanel({ id, open, keys, labels, options, onToggle, flags, 
           </button>
           {appOpen && (
             <div id={appId} className="filter-app-body">
-              <p className="filter-profile-note">Shows only what applies to your application, here and on every process and standard. Remembered in this browser.</p>
+              <p className="filter-profile-note">Shows only what applies to your application, here and on every pattern and standard. Remembered in this browser.</p>
               <div className="filter-rows">
                 {PROFILE_KEYS.map((k) => (
                   <FilterDropdown key={k} name={k} label={PROFILE_LABEL[k]} options={profileOptions[k] ?? []} single hint={PROFILE_HINT[k]} within={shownKeys.includes(k as never) ? "My application" : undefined}
@@ -328,7 +328,7 @@ export function FilterPanel({ id, open, keys, labels, options, onToggle, flags, 
 }
 
 const TAB_ICON = { process: Workflow, standard: ShieldCheck } as const;
-const TAB_LABEL: Record<TypeTab, string> = { "": "All", process: "Processes", standard: "Standards" };
+const TAB_LABEL: Record<TypeTab, string> = { "": "All", process: "Patterns", standard: "Standards" };
 
 /**
  * Above the results: All, Processes, Standards, each with how many results it gives. One choice of
@@ -515,7 +515,7 @@ export { bookmarksUnknown, engagementKnown } from "../lib/known";
 export function AskForIt({ className = "" }: { className?: string }) {
   return (
     <p className={`muted ask-for-it ${className}`.trim()}>
-      Missing a process or standard? <a href={href({ page: "requests" })}><Lightbulb size={14} aria-hidden="true" /> Ask for it, or vote for what others asked for</a>
+      Missing a pattern or standard? <a href={href({ page: "requests" })}><Lightbulb size={14} aria-hidden="true" /> Ask for it, or vote for what others asked for</a>
     </p>
   );
 }

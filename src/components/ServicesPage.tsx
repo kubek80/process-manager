@@ -122,7 +122,7 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
         <section className="svc-used" aria-labelledby="svc-used">
           <h2 id="svc-used" className="group-h">Used in</h2>
           {uses.length === 0
-            ? <p className="muted">No process requests this service yet.</p>
+            ? <p className="muted">No pattern requests this service yet.</p>
             : (
               <ul className="svc-uses">
                 {uses.map((u) => (

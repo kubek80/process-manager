@@ -78,7 +78,7 @@ func TestEverySampleFile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			head := "Process: "
+			head := "Pattern: "
 			if s.kind == docs.Standard {
 				head = "Standard: "
 			}
@@ -186,22 +186,22 @@ func TestTextOfAStepAndARequirement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Process: Pay an invoice\nGet a supplier paid.\nHow binding: recommended, the expected way; another way needs a good reason\n" +
+	want := "Pattern: Pay an invoice\nGet a supplier paid.\nHow binding: recommended, the expected way; another way needs a good reason\n" +
 		"Where it applies: tiers Tier 0; all environments; programming languages Go\nLead time: 2 days\n" +
 		"Helps to meet the standards: finance-rules\nTags: ap\nCategory: Money\nOwned by: Finance team"
 	if cs[0].Text != want {
 		t.Errorf("summary text\n%q\nwant\n%q", cs[0].Text, want)
 	}
-	want = "Process: Pay an invoice\nBefore you start: Approved cost centre\nAsk finance.\nComes from the process: open-cost-centre"
+	want = "Pattern: Pay an invoice\nBefore you start: Approved cost centre\nAsk finance.\nComes from the pattern: open-cost-centre"
 	if cs[1].Text != want || cs[1].Label != "Before you start: Approved cost centre" {
 		t.Errorf("prerequisite %+v", cs[1])
 	}
-	if cs[2].Text != "Process: Pay an invoice\nStep 1: Raise it\nDone by: You" {
+	if cs[2].Text != "Pattern: Pay an invoice\nStep 1: Raise it\nDone by: You" {
 		t.Errorf("the reader's own lane: %q", cs[2].Text)
 	}
-	want = "Process: Pay an invoice\nStep 2: Approve the monthly budget\nDone by: Budget owner\nAbout Budget owner: Owns the money.\n" +
+	want = "Pattern: Pay an invoice\nStep 2: Approve the monthly budget\nDone by: Budget owner\nAbout Budget owner: Owns the money.\n" +
 		"Tool: ServiceNow\nThe owner looks.\nInstructions:\n- Open the request\n- Press approve\nOutcome: Approved request\n" +
-		"Takes: 1 day\nUses the process: approve-spend\nLink: Open the queue\nResources: Approval guide"
+		"Takes: 1 day\nUses the pattern: approve-spend\nLink: Open the queue\nResources: Approval guide"
 	if cs[3].Text != want || cs[3].Item != "approve" || cs[3].Label != "Step 2: Approve the monthly budget" {
 		t.Errorf("step %+v\nwant text\n%q", cs[3], want)
 	}
@@ -226,7 +226,7 @@ func TestTextOfAStepAndARequirement(t *testing.T) {
 	}
 	want = "Standard: Secure logging\nSEC-LOG-01: No secrets in logs\nLevel: mandatory (must)\n" +
 		"Applies only to: tiers Tier 0, Tier 1; programming languages Go\nNever log secrets.\nWhy: Logs leak.\n" +
-		"How to comply:\n- Mask headers\nA process that helps: rotate-secret\nHow it is checked: in code review. Reviewers check.\n" +
+		"How to comply:\n- Mask headers\nA pattern that helps: rotate-secret\nHow it is checked: in code review. Reviewers check.\n" +
 		"A reviewer looks for: apiKey in a log call\nGood example: log(key.ID)\nBad example, do not do this: log(key)"
 	if cs[2].Text != want || cs[2].Item != "SEC-LOG-01" || cs[2].Label != "SEC-LOG-01: No secrets in logs" {
 		t.Errorf("requirement\n%q\nwant\n%q", cs[2].Text, want)
@@ -261,7 +261,7 @@ func TestSampleTexts(t *testing.T) {
 		return ""
 	}
 	cases := []struct{ kind, file, part, item, want string }{
-		{docs.Process, "processes/request-gcp-project.json", Summary, "", `Process: Request a GCP project
+		{docs.Process, "processes/request-gcp-project.json", Summary, "", `Pattern: Request a GCP project
 Get a new Google Cloud project created by the project factory, attached to the right folder and billing account, with your team as owners.
 How binding: mandatory, the only allowed way to get this done
 Where it applies: all tiers; all environments; any programming language
@@ -272,7 +272,7 @@ Category: Cloud
 Platform: Google Cloud
 Owned by: Cloud Platform team
 Meant for the paths: Paved path (also called golden path, paved road)`},
-		{docs.Process, "processes/request-gcp-project.json", Step, "add-project-config", `Process: Request a GCP project
+		{docs.Process, "processes/request-gcp-project.json", Step, "add-project-config", `Pattern: Request a GCP project
 Step 7: Add your project to the project factory
 Done by: You
 Tool: GitHub
@@ -286,7 +286,7 @@ Takes: 20 min
 Link: Open gcp-project-factory
 Resources: Skill: add a GCP project`},
 		// a service step: the service's name, summary and the team that performs it
-		{docs.Process, "processes/onboard-site-to-akamai.json", Step, "switch-dns", `Process: Onboard a site to Akamai
+		{docs.Process, "processes/onboard-site-to-akamai.json", Step, "switch-dns", `Pattern: Onboard a site to Akamai
 Step 9: Request the DNS change to Akamai
 Done by: You
 Ask the DNS team to point the site’s name to the Akamai edge host name, now that production is active.
@@ -393,7 +393,7 @@ func TestMissingFieldsAndBadInput(t *testing.T) {
 		t.Error("a catalog was split")
 	}
 	if _, err := Chunks(docs.Process, []byte(`[1]`), docs.Lists{}, Options{}); err == nil {
-		t.Error("an array was read as a process")
+		t.Error("an array was read as a pattern")
 	}
 	if _, err := Chunks(docs.Process, []byte(`{}`), docs.Lists{}, Options{Parts: []string{"chapter"}}); err == nil {
 		t.Error("an unknown part was accepted")

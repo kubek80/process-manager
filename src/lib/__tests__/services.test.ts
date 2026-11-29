@@ -17,7 +17,7 @@ describe("the sample's services", () => {
     }
     expect(validateCatalog(catalog)).toEqual([]);
   });
-  it("one is requested by a step of a sample process", () => {
+  it("one is requested by a step of a sample pattern", () => {
     expect(akamai.steps.filter((s) => s.type === "service").map((s) => s.service)).toEqual(["dns-record-change"]);
   });
 });
@@ -52,7 +52,7 @@ describe("the list of services", () => {
 describe("where a service is used", () => {
   const draft: Process = { ...akamai, id: "a-draft", title: "A draft", status: "draft" };
   const retired: Process = { ...akamai, id: "old-one", title: "An old one", status: "deprecated" };
-  it("is published processes with the steps that request it; never a draft; a retired one last, marked", () => {
+  it("is published patterns with the steps that request it; never a draft; a retired one last, marked", () => {
     const uses = serviceUses([draft, retired, akamai], "dns-record-change");
     expect(uses.map((u) => `${u.process.id}${u.retired ? " (retired)" : ""}: ${u.steps.map((s) => `${s.number} ${s.id}`).join(", ")}`))
       .toEqual(["onboard-site-to-akamai: 9 switch-dns", "old-one (retired): 9 switch-dns"]);

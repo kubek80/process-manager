@@ -36,7 +36,7 @@ const KINDS: Record<Key, {
 }> = {
   teams: {
     title: "Teams", noun: "team", icon: Users,
-    blurb: "Maintain processes and standards, and take part in them.",
+    blurb: "Maintain patterns and standards, and take part in them.",
     fields: [], // the details of a team, practice or platform are ContactFields
   },
   pillars: {
@@ -66,7 +66,7 @@ const KINDS: Record<Key, {
   },
   categories: {
     title: "Categories", noun: "category", icon: Tag,
-    blurb: "How processes and standards are grouped for readers.",
+    blurb: "How patterns and standards are grouped for readers.",
     fields: [{ field: "description", label: "What belongs here", placeholder: "e.g. Getting and changing cloud accounts", long: true }],
   },
   tools: {
@@ -78,18 +78,18 @@ const KINDS: Record<Key, {
     ],
   },
   patterns: {
-    title: "Architecture patterns", noun: "architecture pattern", icon: Shapes,
-    blurb: "Ways systems are built, such as event-driven or microservices. Processes and standards are tagged with the ones they are about, and readers filter by them.",
+    title: "Architectures", noun: "architecture", icon: Shapes,
+    blurb: "Ways systems are built, such as event-driven or microservices. Patterns and standards are tagged with the ones they are about, and readers filter by them.",
     fields: [{ field: "description", label: "What it means", placeholder: "e.g. Services react to events instead of calling each other", long: true }],
   },
   tiers: {
     title: "Application tiers", noun: "tier", icon: Layers,
-    blurb: "A process applies to every tier or to a chosen few. Most critical first.",
+    blurb: "A pattern applies to every tier or to a chosen few. Most critical first.",
     fields: [{ field: "description", label: "What makes an application this tier", placeholder: "e.g. Outage stops the business", long: true }],
   },
   paths: {
     title: "Paths", noun: "path", icon: Signpost,
-    blurb: "Which path a process or standard is for: something new, something that exists, the ready-made way. Each has a picture; readers see them in this order.",
+    blurb: "Which path a pattern or standard is for: something new, something that exists, the ready-made way. Each has a picture; readers see them in this order.",
     fields: [{ field: "description", label: "What it means", placeholder: "e.g. Something new is built from scratch", long: true }],
   },
   environments: {
@@ -99,12 +99,12 @@ const KINDS: Record<Key, {
   },
   languages: {
     title: "Languages", noun: "language", icon: Code2,
-    blurb: "Some processes only apply to one language. Most apply to any.",
+    blurb: "Some patterns only apply to one language. Most apply to any.",
     fields: [{ field: "description", label: "Notes", placeholder: "e.g. Includes TypeScript", long: true }],
   },
   services: {
     title: "Services", noun: "service", icon: ConciergeBell,
-    blurb: "What a team does for others on request, with the front-door form to request it. A step of a process can request one.",
+    blurb: "What a team does for others on request, with the front-door form to request it. A step of a pattern can request one.",
     fields: [], // the details of a service are its own fields (ServiceFields)
   },
 };
@@ -167,7 +167,7 @@ function usesOf(key: Key, id: string, processes: (Process | Standard)[]): Use[] 
     } else if (key === "paths") {
       if (Array.isArray(p.paths) && p.paths.includes(id)) how.push("is for this path");
     } else if (key === "patterns") {
-      if (Array.isArray(p.patterns) && p.patterns.includes(id)) how.push("tagged with this pattern");
+      if (Array.isArray(p.patterns) && p.patterns.includes(id)) how.push("tagged with this architecture");
     } else if (INNER[key]) {
       // tribes and domains group entries of the lists, not documents
     } else if (key === "tools" || key === "services") {
@@ -366,7 +366,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
             </span>
             <em>{key === "services" ? r.summary || "No summary yet" : summaryLine(r)}</em>
           </span>
-          <span className={`cat-uses ${n ? "" : "none"}`} title={inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`) : n ? `Used by ${countOf(used)}` : "Not used by any process or standard"}>{n}</span>
+          <span className={`cat-uses ${n ? "" : "none"}`} title={inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`) : n ? `Used by ${countOf(used)}` : "Not used by any pattern or standard"}>{n}</span>
         </button>
       </li>
     );
@@ -519,7 +519,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                   {key === "services" && <ServiceFields key={current.id} value={current} teams={teamChoices(draft)} onChange={upd} />}
                   {WITH_ICON.includes(key) && <IconField key={current.id} icon={current.icon} name={current.name} onChange={(icon) => upd({ icon })} />}
                   {WITH_OTHER_NAMES.includes(key) && (
-                    <Field label="Also called" hint={key === "paths" ? "Other names people use for it, separated by commas, e.g. golden path. Searching for one finds what is for this path." : "Other names people use for it, separated by commas, e.g. EDA. Searching for one finds what is tagged with this pattern."}>
+                    <Field label="Also called" hint={key === "paths" ? "Other names people use for it, separated by commas, e.g. golden path. Searching for one finds what is for this path." : "Other names people use for it, separated by commas, e.g. EDA. Searching for one finds what is tagged with this architecture."}>
                       <input data-field="alsoCalled" value={(current.alsoCalled ?? []).join(", ")} placeholder={key === "paths" ? "e.g. golden path" : "e.g. EDA"}
                         onChange={(e) => { const names = e.target.value.split(",").map((t) => t.trimStart()); upd({ alsoCalled: names.some((t) => t.trim()) ? names : undefined }); }} />
                     </Field>
@@ -612,7 +612,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 </div>
               ) : (
               <div className="cat-usage">
-                <h3>Used by {uses.length ? countOf(uses) : performs.length ? "no process or standard" : "nothing yet"}</h3>
+                <h3>Used by {uses.length ? countOf(uses) : performs.length ? "no pattern or standard" : "nothing yet"}</h3>
                 <ul>
                   {uses.map((u) => (
                     <li key={("requirements" in u.process ? "s/" : "p/") + u.process.id}>
@@ -751,7 +751,7 @@ function performsHint(n: number): string {
 function ServiceFields({ value, teams, onChange }: { value: Row; teams: ReturnType<typeof teamChoices>; onChange: (patch: Partial<Row>) => void }) {
   return (
     <>
-      <Field label="Summary" hint="One or two plain sentences: what people get. Shown on cards, in the box of a process and to AI agents.">
+      <Field label="Summary" hint="One or two plain sentences: what people get. Shown on cards, in the box of a pattern and to AI agents.">
         <input data-field="summary" maxLength={200} value={value.summary ?? ""} placeholder="e.g. A new or changed DNS record in the company's zones, within one working day"
           onChange={(e) => onChange({ summary: e.target.value || undefined })} />
       </Field>

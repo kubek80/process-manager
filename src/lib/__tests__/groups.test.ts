@@ -280,7 +280,7 @@ describe("the addresses of Teams and Tools", () => {
     expect(href({ page: "catalog", list: "teams" })).toBe("#/teams");
     expect(href({ page: "catalog", list: "tools" })).toBe("#/tools");
     expect(href({ page: "catalog", list: "pillars" })).toBe("#/teams/pillars");
-    expect(href({ page: "catalog", list: "patterns" })).toBe("#/tools/patterns");
+    expect(href({ page: "catalog", list: "patterns" })).toBe("#/tools/architectures");
     expect(href({ page: "catalog", list: "teams", id: "cloud-platform-team" })).toBe("#/teams/teams/cloud-platform-team");
     expect(href({ page: "catalog", list: "tools", id: "github" })).toBe("#/tools/tools/github");
     // a list asked of the wrong place goes to its own place
@@ -301,7 +301,7 @@ describe("the addresses of Teams and Tools", () => {
     expect(href({ page: "admin", section: "lists", list: "pillars", id: "compute" })).toBe("#/admin/teams/pillars/compute");
     expect(parseRoute("#/admin/tools/paths/greenfield")).toEqual({ page: "admin", section: "lists", place: "tools", list: "paths", id: "greenfield" });
     expect(parseRoute("#/admin/lists")).toEqual({ page: "admin", section: "lists", place: "teams" });
-    expect(href(parseRoute("#/admin/lists/patterns/event-driven"))).toBe("#/admin/tools/patterns/event-driven");
+    expect(href(parseRoute("#/admin/lists/patterns/event-driven"))).toBe("#/admin/tools/architectures/event-driven");
     expect(href(parseRoute("#/admin/lists/domains"))).toBe("#/admin/teams/domains");
   });
   it("that are not the right one are corrected: the wrong place, an unknown list, an older address", () => {
@@ -315,7 +315,7 @@ describe("the addresses of Teams and Tools", () => {
     expect(correctedListsAddress("#/tools/bogus/x")).toBe("#/tools");
     // the older addresses and the long way of writing the short one
     expect(correctedListsAddress("#/catalog/platforms/google-cloud")).toBe("#/teams/platforms/google-cloud");
-    expect(correctedListsAddress("#/admin/lists/patterns")).toBe("#/admin/tools/patterns");
+    expect(correctedListsAddress("#/admin/lists/patterns")).toBe("#/admin/tools/architectures");
     expect(correctedListsAddress("#/teams/teams")).toBe("#/teams");
     // a right address, and anything that is not of the lists, is left alone; a correction is never corrected again
     for (const right of ["#/teams", "#/tools", "#/teams/pillars", "#/teams/teams/dns-team", "#/tools/paths/greenfield", "#/admin/teams", "#/admin/tools/tools/github"]) {

@@ -106,7 +106,7 @@ type StandardInput struct {
 
 // StepsInput names a process and a participant.
 type StepsInput struct {
-	ID    string `json:"id" jsonschema:"the id of the process; from search_processes"`
+	ID    string `json:"id" jsonschema:"the id of the pattern; from search_processes"`
 	Actor string `json:"actor,omitempty" jsonschema:"id or name of the participant (lane); default me, the person the agent acts for"`
 }
 
@@ -120,7 +120,7 @@ func notFound(kind, id string) error {
 	if kind == docs.Standard {
 		return problemf("There is no standard “%s”. Use search_standards to find the id.", id)
 	}
-	return problemf("There is no process “%s”. Use search_processes to find the id.", id)
+	return problemf("There is no pattern “%s”. Use search_processes to find the id.", id)
 }
 
 // find finds a document an agent may read; a draft is not found, as nothing is.
@@ -140,14 +140,14 @@ func (s *Server) find(ctx context.Context, kind, id string) (*library, *entry, e
 func (s *Server) addTools(srv *mcp.Server) {
 	tool(s, srv, &mcp.Tool{
 		Name:        "search_processes",
-		Annotations: readOnly("Search processes"),
-		Description: "Find the company's ACTIVE processes - how to get something done, e.g. \"get a GCP project\", \"onboard a site to Akamai\". " +
-			"Give the person's need as query and/or filters (ids or names, any case). With tier, environment or language only processes that apply to that application are returned; with path (greenfield, brownfield, paved path = golden path) only those for that path or for any path. " +
+		Annotations: readOnly("Search patterns"),
+		Description: "Find the company's ACTIVE patterns - how to get something done, e.g. \"get a GCP project\", \"onboard a site to Akamai\". " +
+			"Give the person's need as query and/or filters (ids or names, any case). With tier, environment or language only patterns that apply to that application are returned; with path (greenfield, brownfield, paved path = golden path) only those for that path or for any path. " +
 			"Returns id, title, summary, version, owner team with contact, category, practice, platform, rigour (mandatory = the only allowed way), where it applies, review state, and the matching steps. " +
 			"Then read one with get_process or get_my_steps.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in SearchInput) (SearchOutput, string, error) {
 		out, err := s.search(ctx, docs.Process, s.caller(req), in)
-		return out, searchText(out, "process", "processes"), err
+		return out, searchText(out, "pattern", "patterns"), err
 	})
 	tool(s, srv, &mcp.Tool{
 		Name:        "search_standards",
@@ -162,10 +162,10 @@ func (s *Server) addTools(srv *mcp.Server) {
 	})
 	tool(s, srv, &mcp.Tool{
 		Name:        "get_process",
-		Annotations: readOnly("Read a process"),
-		Description: "The complete process with its version: prerequisites, the participants (lanes; the first is always me, the person you act for), every step with instructions, tool, link, outcome and what follows, " +
+		Annotations: readOnly("Read a pattern"),
+		Description: "The complete pattern with its version: prerequisites, the participants (lanes; the first is always me, the person you act for), every step with instructions, tool, link, outcome and what follows, " +
 			"the standards it helps to meet and its generated skills. Teams, categories, practices, platforms and tools come with names, contacts and links. " +
-			"A retired process is marked (retired, replacedBy); an overdue review is marked (review.overdue). To get only the steps of one participant, use get_my_steps.",
+			"A retired pattern is marked (retired, replacedBy); an overdue review is marked (review.overdue). To get only the steps of one participant, use get_my_steps.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in IDInput) (Process, string, error) {
 		l, e, err := s.find(ctx, docs.Process, in.ID)
 		if err != nil {
@@ -178,7 +178,7 @@ func (s *Server) addTools(srv *mcp.Server) {
 		Name:        "get_standard",
 		Annotations: readOnly("Read a standard"),
 		Description: "The complete standard with its version: scope, every requirement with level (must cannot be waived by you), statement, rationale, guidance, examples, how it is verified, what a reviewer looks for, " +
-			"and the process to ask for an exception. Give tier, environment and/or language of the application to get only the requirements that apply. " +
+			"and the pattern to ask for an exception. Give tier, environment and/or language of the application to get only the requirements that apply. " +
 			"A retired standard is marked (retired, replacedBy); an overdue review is marked (review.overdue).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in StandardInput) (Standard, string, error) {
 		l, e, err := s.find(ctx, docs.Standard, in.ID)
@@ -195,7 +195,7 @@ func (s *Server) addTools(srv *mcp.Server) {
 	tool(s, srv, &mcp.Tool{
 		Name:        "get_my_steps",
 		Annotations: readOnly("Steps of one participant"),
-		Description: "Only the steps of one participant of a process (default me, the person you act for), in the order the process flows, each with instructions, tool, link, outcome, resources, " +
+		Description: "Only the steps of one participant of a pattern (default me, the person you act for), in the order the pattern flows, each with instructions, tool, link, outcome, resources, " +
 			"what it waits for before (the steps that lead to it) and what comes after. agentMayDo tells which steps you may do yourself: steps of me that are not approvals. Wait for the others and report.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in StepsInput) (MySteps, string, error) {
 		l, e, err := s.find(ctx, docs.Process, in.ID)
@@ -211,7 +211,7 @@ func (s *Server) addTools(srv *mcp.Server) {
 	tool(s, srv, &mcp.Tool{
 		Name:        "get_skill",
 		Annotations: readOnly("Read a generated skill"),
-		Description: "The text of a generated skill (how to follow a process, or how to write code that meets a standard) or review agent (how to check a pull request against a standard), latest version by default. " +
+		Description: "The text of a generated skill (how to follow a pattern, or how to write code that meets a standard) or review agent (how to check a pull request against a standard), latest version by default. " +
 			"The ids are listed under skills by get_process and get_standard. Skills are generated from the documents by templates; each names its own version and the version of its source.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in SkillInput) (SkillOut, string, error) {
 		out, err := s.skill(ctx, in)
@@ -223,7 +223,7 @@ func (s *Server) addTools(srv *mcp.Server) {
 	tool(s, srv, &mcp.Tool{
 		Name:        "get_catalog",
 		Annotations: readOnly("Read the lists"),
-		Description: "The lists processes and standards refer to: teams, practices and platforms (with contact and, when you present the shared secret, members), categories, tools (with link), application tiers, paths (greenfield, brownfield, paved path and any the company added, with their other names), environments, programming languages, architecture patterns, and the services teams perform on request (each with its team, front-door form and description as plain text). " +
+		Description: "The lists patterns and standards refer to: teams, practices and platforms (with contact and, when you present the shared secret, members), categories, tools (with link), application tiers, paths (greenfield, brownfield, paved path and any the company added, with their other names), environments, programming languages, architectures, and the services teams perform on request (each with its team, front-door form and description as plain text). " +
 			"Use it to find the ids and names the search filters take.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (Catalog, string, error) {
 		out, err := s.catalog(ctx)
@@ -265,7 +265,7 @@ type MySteps struct {
 	Process Header   `json:"process"`
 	Notice  string   `json:"notice,omitempty"`
 	Actor   Actor    `json:"actor"`
-	Steps   []MyStep `json:"steps" jsonschema:"in the order the process flows"`
+	Steps   []MyStep `json:"steps" jsonschema:"in the order the pattern flows"`
 }
 
 func (s *Server) mySteps(l *library, e *entry, who string) (MySteps, error) {
@@ -296,7 +296,7 @@ func (s *Server) mySteps(l *library, e *entry, who string) (MySteps, error) {
 		for _, a := range p.Actors {
 			names = append(names, a.ID+" ("+a.Name+")")
 		}
-		return MySteps{}, problemf("The process “%s” has no participant “%s”. Its participants are: %s.", e.doc.ID, who, strings.Join(names, ", "))
+		return MySteps{}, problemf("The pattern “%s” has no participant “%s”. Its participants are: %s.", e.doc.ID, who, strings.Join(names, ", "))
 	}
 	out := MySteps{Process: s.header(l, e), Actor: *chosen, Steps: []MyStep{}}
 	out.Notice = notice(out.Process)
@@ -380,10 +380,10 @@ type SkillOut struct {
 	ID            string `json:"id"`
 	Kind          string `json:"kind" jsonschema:"skill or review-agent"`
 	Title         string `json:"title"`
-	Source        DocRef `json:"source" jsonschema:"the process or standard it is generated from"`
+	Source        DocRef `json:"source" jsonschema:"the pattern or standard it is generated from"`
 	Version       int    `json:"version" jsonschema:"the version of the skill returned"`
 	LatestVersion int    `json:"latestVersion"`
-	SourceVersion int    `json:"sourceVersion" jsonschema:"the version of the process or standard it was generated from"`
+	SourceVersion int    `json:"sourceVersion" jsonschema:"the version of the pattern or standard it was generated from"`
 	Active        bool   `json:"active" jsonschema:"false: withdrawn because its source is retired; do not follow it"`
 	Path          string `json:"path" jsonschema:"where the file belongs in a repository"`
 	Content       string `json:"content" jsonschema:"the text (Markdown)"`
@@ -391,7 +391,7 @@ type SkillOut struct {
 
 func (s *Server) skill(ctx context.Context, in SkillInput) (SkillOut, error) {
 	id := strings.TrimSpace(in.ID)
-	missing := problemf("There is no skill “%s”. The skills of a process or standard are listed by get_process and get_standard.", id)
+	missing := problemf("There is no skill “%s”. The skills of a pattern or standard are listed by get_process and get_standard.", id)
 	if s.o.Skills == nil || !docs.ValidID(id) {
 		return SkillOut{}, missing
 	}
@@ -454,17 +454,17 @@ type Group struct {
 
 // Catalog is the answer of get_catalog.
 type Catalog struct {
-	Teams        []Group      `json:"teams" jsonschema:"own processes and standards; members are its owners"`
+	Teams        []Group      `json:"teams" jsonschema:"own patterns and standards; members are its owners"`
 	Practices    []Group      `json:"practices" jsonschema:"disciplines such as security; members may change what belongs to it"`
 	Platforms    []Group      `json:"platforms" jsonschema:"what teams build on; members may change what belongs to it"`
 	Categories   []Ref        `json:"categories"`
 	Tools        []Ref        `json:"tools" jsonschema:"systems used in steps, with their link"`
 	Tiers        []Ref        `json:"tiers" jsonschema:"application tiers, most critical first"`
-	Paths        []PathRef    `json:"paths" jsonschema:"the paths a process or standard can be meant for: greenfield, brownfield, paved path (golden path) and any the company added"`
+	Paths        []PathRef    `json:"paths" jsonschema:"the paths a pattern or standard can be meant for: greenfield, brownfield, paved path (golden path) and any the company added"`
 	Environments []Ref        `json:"environments"`
 	Languages    []Ref        `json:"languages"`
-	Patterns     []PatternRef `json:"patterns" jsonschema:"the architecture patterns processes and standards can be tagged with (such as event-driven or microservices); empty when the company lists none"`
-	Services     []Service    `json:"services" jsonschema:"what teams do for others on request, each with the team that performs it and its front-door form; a process step can request one; empty when the company lists none"`
+	Patterns     []PatternRef `json:"patterns" jsonschema:"the architectures patterns and standards can be tagged with (such as event-driven or microservices); empty when the company lists none"`
+	Services     []Service    `json:"services" jsonschema:"what teams do for others on request, each with the team that performs it and its front-door form; a pattern step can request one; empty when the company lists none"`
 	MembersShown bool         `json:"membersShown" jsonschema:"false: members are only given to callers that present the shared secret"`
 }
 
@@ -618,7 +618,7 @@ func catalogText(c Catalog) string {
 		plural(len(c.Teams), "team", "teams"), plural(len(c.Practices), "practice", "practices"), plural(len(c.Platforms), "platform", "platforms"),
 		plural(len(c.Categories), "category", "categories"), plural(len(c.Tools), "tool", "tools"), plural(len(c.Tiers), "tier", "tiers"),
 		plural(len(c.Paths), "path", "paths"), plural(len(c.Environments), "environment", "environments"), plural(len(c.Languages), "language", "languages"),
-		plural(len(c.Patterns), "architecture pattern", "architecture patterns"), plural(len(c.Services), "service", "services"))
+		plural(len(c.Patterns), "architecture", "architectures"), plural(len(c.Services), "service", "services"))
 }
 
 // idsOf is the ids of a list, in its order.

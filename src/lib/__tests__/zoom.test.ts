@@ -70,7 +70,7 @@ describe("Fit: the whole flow", () => {
     // the height decides
     expect(fitWhole({ width: 2000, height: 300 }, { width: 1000, height: 600 })).toBe(0.5);
   });
-  it("goes below the usual 40% when a long flow needs it: the release process at 1366 px", () => {
+  it("goes below the usual 40% when a long flow needs it: the release pattern at 1366 px", () => {
     // 14 steps, 3287 px of drawing at 100%, 450 px high, in a map 888 px wide and 420 px high
     const z = fitWhole({ width: 888, height: 420 }, { width: 3287, height: 450 }, laneColumn);
     expect(z).toBeLessThan(ZOOM_MIN);
@@ -162,7 +162,7 @@ describe("zooming around the pointer", () => {
 });
 
 describe("Fit is temporary", () => {
-  it("returns to the working zoom when a step is selected or the process changes", () => {
+  it("returns to the working zoom when a step is selected or the pattern changes", () => {
     expect(afterFit({ fitted: true, zoom: 0.22, working: 0.6 }, "select")).toEqual({ fitted: false, zoom: 0.6 });
     expect(afterFit({ fitted: true, zoom: 0.22, working: 0.6 }, "edit")).toEqual({ fitted: false, zoom: 0.6 });
   });
@@ -207,7 +207,7 @@ describe("how to move the map, by the device", () => {
   });
 });
 
-describe("a process drawn as a picture in a text", () => {
+describe("a pattern drawn as a picture in a text", () => {
   const column = () => 136;
   it("opens whole at full size where it fits, smaller where that makes it fit", () => {
     expect(pictureZoom(1000, 800, column)).toBe(1);

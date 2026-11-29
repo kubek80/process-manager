@@ -11,7 +11,7 @@ const sheets = readdirSync(SRC).filter((f) => f.endsWith(".css"));
 const read = (f: string) => readFileSync(join(SRC, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("the designer's look is the default", () => {
-  it("gives every job its colour of the palette; problems and processes keep colours of their own", () => {
+  it("gives every job its colour of the palette; problems and patterns keep colours of their own", () => {
     expect(DEFAULT_COLOR).toMatchObject({
       brand: DESIGNER.ocean, mainButton: DESIGNER.ocean, info: DESIGNER.sky, secondary: DESIGNER.sky, ink: DESIGNER.midnight, otherButtons: DESIGNER.midnight,
       standard: DESIGNER.berry, success: DESIGNER.land, warning: DESIGNER.earth, highlight: DESIGNER.sun, quiet: DESIGNER.grain, problem: PROBLEM_RED, process: PROCESS_TEAL,
@@ -23,7 +23,7 @@ describe("the designer's look is the default", () => {
     for (const p of PALETTES) expect(Object.keys(DESIGNER), p.name).not.toContain(p.name.toLowerCase());
   });
 
-  it("keeps processes and standards apart, also for people who cannot tell red from green", () => {
+  it("keeps patterns and standards apart, also for people who cannot tell red from green", () => {
     const d = derive(DEFAULT_LOOK);
     expect(d.kindsAlike).toEqual([]);
     expect(d.kindsAlikeToColourBlind).toEqual([]);
@@ -31,7 +31,7 @@ describe("the designer's look is the default", () => {
     const ocean = derive({ ...DEFAULT_LOOK, process: DESIGNER.ocean });
     expect(ocean.kindsAlikeToColourBlind.length).toBeGreaterThan(0);
     expect(warningCount(ocean)).toBeGreaterThan(warningCount(d));
-    expect(kindsAlikeToColourBlindText(["light", "dark"])).toMatch(/^People who cannot tell red from green will hardly tell processes from standards: /);
+    expect(kindsAlikeToColourBlindText(["light", "dark"])).toMatch(/^People who cannot tell red from green will hardly tell patterns from standards: /);
     for (const m of ["light", "dark"] as const) {
       const t = d.tokens[m];
       expect(Math.min(...(["deuteranopia", "protanopia"] as const).map((k) => distance(seenWithout(t["kind-process"], k), seenWithout(t["kind-standard"], k))))).toBeGreaterThanOrEqual(25);

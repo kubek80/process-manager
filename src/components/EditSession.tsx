@@ -20,6 +20,7 @@ import { type BarAction, type MenuItem, type Panel, PublishDialog } from "./Edit
 import { useBelongsWarning } from "./Governance";
 import { confirmDialog, LoadError, Loading, Modal, notify } from "./ui";
 import { SentenceParts } from "./PersonLink";
+import { kindNoun } from "../lib/kinds";
 
 // the JSON editor and the AI dialog are loaded when they are first opened
 const JsonView = lazy(() => import("./JsonView").then((m) => ({ default: m.JsonView }))) as typeof import("./JsonView").JsonView;
@@ -136,7 +137,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
 }) {
   const { kind } = o;
   const id = o.doc.id;
-  const noun = kind;
+  const noun = kindNoun(kind); // the word for people: "pattern" or "standard"
   const perms = usePerms();
   const me = useMe().user?.email;
   const { catalog } = useCatalog();

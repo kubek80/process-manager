@@ -254,22 +254,22 @@ func TestTruncatedAndTheFloor(t *testing.T) {
 	pool, store := filled(t, false)
 	ix := New(pool, store, newFake(), chunking.Options{}, quiet)
 	build(t, ix)
-	all, err := ix.SearchPage(bg, "process request project", MaxLimit)
+	all, err := ix.SearchPage(bg, "pattern request project", MaxLimit)
 	must(t, err)
 	if all.Truncated || len(all.Results) < 2 {
 		t.Fatalf("all: %d %v", len(all.Results), all.Truncated)
 	}
-	one, err := ix.SearchPage(bg, "process request project", 1)
+	one, err := ix.SearchPage(bg, "pattern request project", 1)
 	must(t, err)
 	if !one.Truncated || len(one.Results) != 1 || one.Results[0].ID != all.Results[0].ID {
 		t.Fatalf("one: %+v", one)
 	}
 	ix.SetMinScore(0.999)
-	if r, _ := ix.Search(bg, "process request project", 50); len(r) != 0 {
+	if r, _ := ix.Search(bg, "pattern request project", 50); len(r) != 0 {
 		t.Fatalf("above the floor: %d", len(r))
 	}
 	ix.SetMinScore(0)
-	if r, _ := ix.Search(bg, "process request project", 50); len(r) < len(all.Results) {
+	if r, _ := ix.Search(bg, "pattern request project", 50); len(r) < len(all.Results) {
 		t.Fatalf("floor 0: %d", len(r))
 	}
 }

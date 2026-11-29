@@ -29,7 +29,7 @@ func TestCategoriesPracticesAndPlatformsMustBeInTheLists(t *testing.T) {
 		body := strings.Replace(vpn, `"owner":"network-team"`, `"owner":"network-team","`+field+`":"`+value+`"`, 1)
 		err := docs.Check(docs.Process, []byte(body), l)
 		if !errors.Is(err, docs.ErrInvalid) || !strings.Contains(err.Error(), field+`: "`+value+`" is not a known `+field) {
-			t.Errorf("process %s %q: %v", field, value, err)
+			t.Errorf("pattern %s %q: %v", field, value, err)
 		}
 		std := strings.Replace(logging, `"owner":"security"`, `"owner":"security","`+field+`":"`+value+`"`, 1)
 		if err := docs.Check(docs.Standard, []byte(std), l); !errors.Is(err, docs.ErrInvalid) || !strings.Contains(err.Error(), "is not a known "+field) {
@@ -66,7 +66,7 @@ func TestUsesAndRemovedCoverTheNewLists(t *testing.T) {
 	body := strings.Replace(vpn, `"owner":"network-team"`, `"owner":"network-team","category":"cloud","practice":"security","platform":"google-cloud"`, 1)
 	u := docs.UsesOf(docs.Process, []byte(body))
 	if !u.Lists["categories"]["cloud"] || !u.Lists["practices"]["security"] || !u.Lists["platforms"]["google-cloud"] || !u.Lists["teams"]["network-team"] {
-		t.Fatalf("process uses: %+v", u.Lists)
+		t.Fatalf("pattern uses: %+v", u.Lists)
 	}
 	std := strings.Replace(logging, `"owner":"security"`, `"owner":"security","category":"cloud","practice":"security"`, 1)
 	if u := docs.UsesOf(docs.Standard, []byte(std)); !u.Lists["categories"]["cloud"] || !u.Lists["practices"]["security"] || u.Lists["platforms"] != nil {

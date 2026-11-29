@@ -65,7 +65,7 @@ func TestADraftNobodyMaySeeAnswersLikeNothingOnEverySavePath(t *testing.T) {
 	}
 	// creating under the id: that it is taken cannot be hidden, but nothing more is said
 	status, out := e.as(riley).do("PUT", "/api/processes/"+hidden+"?base=0", strings.Replace(rileys, `"platform": "github", `, "", 1))
-	wantError(t, status, out, 409, "Something else already has this id. Give the process another name.")
+	wantError(t, status, out, 409, "Something else already has this id. Give the pattern another name.")
 	// casey and jordan see it but may not edit it: the answer for any document they may not change
 	for _, who := range []string{casey, jordan} {
 		for _, q := range []string{"?base=1&draft=1", "?base=1"} {
@@ -94,7 +94,7 @@ func TestADraftNobodyMaySeeAnswersLikeNothingOnEverySavePath(t *testing.T) {
 	status, out = e.as(alex).do("PUT", "/api/processes/"+hidden+"/draft?rev=1", body)
 	wantError(t, status, out, 404, "That does not exist.")
 	status, out = e.as(alex).do("PUT", "/api/processes/"+hidden+"/draft?rev=1&known=1", body)
-	wantError(t, status, out, 409, "Alex Editor deleted this process while you were working on it.")
+	wantError(t, status, out, 409, "Alex Editor deleted this pattern while you were working on it.")
 	// created again under the id: the old working draft is gone
 	status, out = e.as(alex).do("PUT", "/api/processes/"+hidden+"?base=0", body)
 	wantStatus(t, status, 200, out)
@@ -109,14 +109,14 @@ func TestWhatASaveFromTheWorkingDraftSays(t *testing.T) {
 	path := "/api/processes/" + gcp
 	// a published document without a working draft: published, not "discarded"
 	status, out := a.do("PUT", path+"?base=1&draft=1", e.body(docs.Process, gcp, "", ""))
-	wantError(t, status, out, 409, "This process is published: its unpublished changes are published with Publish, not saved over it.")
+	wantError(t, status, out, 409, "This pattern is published: its unpublished changes are published with Publish, not saved over it.")
 
 	const id = "plan-from-draft"
 	body := e.teamDraft(id)
 	p := "/api/processes/" + id
 	// a never-published document is never retired directly, on any save path
 	retired := strings.Replace(body, `"status": "draft"`, `"status": "deprecated"`, 1)
-	want := "A process that readers do not see cannot be retired. Publish it first, or delete it."
+	want := "A pattern that readers do not see cannot be retired. Publish it first, or delete it."
 	status, out = a.do("PUT", p+"?base=1", retired)
 	wantError(t, status, out, 400, want)
 	a.startDraft(docs.Process, id, body)
@@ -129,14 +129,14 @@ func TestWhatASaveFromTheWorkingDraftSays(t *testing.T) {
 	if out["changed"] != false || e.version(docs.Process, id).Version != 1 {
 		t.Fatalf("unchanged: %v", out)
 	}
-	if action, detail := latestAudit(e); action != "process.discard" || !strings.Contains(detail, "replaced by the process as it is stored (version 1): nothing changed") {
+	if action, detail := latestAudit(e); action != "process.discard" || !strings.Contains(detail, "replaced by the pattern as it is stored (version 1): nothing changed") {
 		t.Fatalf("audit: %s %s", action, detail)
 	}
 	// discarding a never-published document's draft: true words
 	a.startDraft(docs.Process, id, strings.Replace(body, "Request a repository", "Plan, unfinished", 1))
 	status, out = a.do("DELETE", p+"/draft?rev=1", nil)
 	wantStatus(t, status, 204, out)
-	if action, detail := latestAudit(e); action != "process.discard" || detail != "changes kept in its draft, last saved by alex@example.com; the process stays as stored in version 1, which readers do not see" {
+	if action, detail := latestAudit(e); action != "process.discard" || detail != "changes kept in its draft, last saved by alex@example.com; the pattern stays as stored in version 1, which readers do not see" {
 		t.Fatalf("audit: %s %s", action, detail)
 	}
 	// after a discard, a replace is told so
@@ -262,7 +262,7 @@ func TestMoreWaysAroundANeverPublishedWorkingDraft(t *testing.T) {
 	status, out = e.as(dana).do("POST", fmt.Sprintf("/api/processes/%s/publish?rev=%d", gcp, wd.Revision), nil)
 	wantStatus(t, status, 200, out)
 	status, out = a.do("PUT", fmt.Sprintf("/api/processes/%s?base=%d&draft=%d", gcp, cur.Version, wd.Revision), e.asDraft(docs.Process, gcp, "Late"))
-	wantError(t, status, out, 409, "This process is published: its unpublished changes are published with Publish, not saved over it.")
+	wantError(t, status, out, 409, "This pattern is published: its unpublished changes are published with Publish, not saved over it.")
 	cur = e.version(docs.Process, gcp)
 	status, out = a.do("PUT", fmt.Sprintf("/api/processes/%s?base=%d", gcp, cur.Version), e.asDraft(docs.Process, gcp, "Hidden again"))
 	wantStatus(t, status, 200, out)

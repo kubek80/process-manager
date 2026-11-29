@@ -28,7 +28,7 @@ describe("review life-cycle", () => {
     expect(reviewInfo(reviewed(undefined), today)).toMatchObject({ state: "overdue", label: "Never reviewed" });
   });
   it("respects the interval", () => expect(reviewInfo(reviewed("2026-01-01", 12), today).dueAt).toBe("2027-01-01"));
-  it("plans no review for drafts, retired processes and processes without an interval", () => {
+  it("plans no review for drafts, retired patterns and patterns without an interval", () => {
     expect(reviewInfo({ ...reviewed("2020-01-01"), status: "draft" }, today).state).toBe("none");
     expect(reviewInfo({ ...reviewed("2020-01-01"), status: "deprecated" }, today).state).toBe("none");
     expect(reviewInfo({ ...base(), review: undefined }, today).state).toBe("none");
@@ -94,17 +94,17 @@ describe("the prompt for chat assistants", () => {
     expect(p).toContain('"google-cloud" - Google Cloud');
     expect(p).toContain("# PRACTICES (usable in \"practice\")");
     expect(p).toContain('"engineering" - Engineering');
-    expect(p).toContain('"rigour": how binding the process is');
+    expect(p).toContain('"rigour": how binding the pattern is');
     for (const t of STEP_TYPES) expect(p).toContain(`"${t}" (${STEP_META[t].label})`);
     expect(p).toMatch(/"updatedAt" is "\d{4}-\d{2}-\d{2}"/);
   });
   it("says so when nothing exists yet and leaves a placeholder for missing text", () => {
     expect(basePrompt()).toContain("- (none yet)");
-    expect(createPrompt("  ", [])).toContain("(paste the process description here)");
+    expect(createPrompt("  ", [])).toContain("(paste the pattern description here)");
   });
-  it("includes the current process when changing one, and not itself as a sub-process", () => {
+  it("includes the current pattern when changing one, and not itself as a sub-pattern", () => {
     const p = modifyPrompt({ ...base(), id: "raise-servicenow-request" }, "Add a security review.", known, catalog);
-    expect(p).toContain("CURRENT PROCESS JSON START");
+    expect(p).toContain("CURRENT PATTERN JSON START");
     expect(p).toContain("Add a security review.");
     expect(p).not.toContain('"raise-servicenow-request" - Raise a ServiceNow request');
     expect(modifyPrompt(base(), "", known)).toContain("(describe the change here)");
@@ -125,7 +125,7 @@ describe("finding a checker path in the JSON text", () => {
 
   it("selects a value", () => {
     expect(at("steps[1].actor")).toBe('"boss"');
-    expect(at("title")).toBe('"Demo process"');
+    expect(at("title")).toBe('"Demo pattern"');
     expect(at("steps[2].next[1].label")).toBe('"No"');
     expect(at("review.intervalMonths")).toBe("6");
   });
@@ -205,9 +205,9 @@ describe("the title of the browser tab", () => {
     expect(pageTitle({ page: "process", id: "request-gcp-project", tab: "flow" }, { process: "Request a GCP project" })).toBe("Request a GCP project · Pattern Catalog");
     expect(pageTitle({ page: "standard", id: "secure-logging", tab: "doc" }, { standard: "Secure logging" })).toBe("Secure logging · Pattern Catalog");
   });
-  it("says so when the process or standard does not exist, but not while it is still loading", async () => {
+  it("says so when the pattern or standard does not exist, but not while it is still loading", async () => {
     const { pageTitle } = await import("../store");
-    expect(pageTitle({ page: "process", id: "nope", tab: "flow" })).toBe("Process not found · Pattern Catalog");
+    expect(pageTitle({ page: "process", id: "nope", tab: "flow" })).toBe("Pattern not found · Pattern Catalog");
     expect(pageTitle({ page: "standard", id: "nope", tab: "doc" })).toBe("Standard not found · Pattern Catalog");
     expect(pageTitle({ page: "process", id: "nope", tab: "flow" }, { loading: true })).toBe("Pattern Catalog");
   });
@@ -233,15 +233,15 @@ describe("review dates and names", () => {
 });
 
 describe("what uses an entry of the lists", () => {
-  it("is counted in plain words for processes, standards and both", () => {
-    expect(docCount(1, 0)).toBe("1 process");
-    expect(docCount(2, 1)).toBe("2 processes and 1 standard");
+  it("is counted in plain words for patterns, standards and both", () => {
+    expect(docCount(1, 0)).toBe("1 pattern");
+    expect(docCount(2, 1)).toBe("2 patterns and 1 standard");
     expect(docCount(0, 3)).toBe("3 standards");
     expect(docCount(0, 0)).toBe("");
   });
   it("and its members keep it from being removed", () => {
     expect(removeHint("", 0, "platform")).toBe("Nothing uses it, so it is safe to remove.");
-    expect(removeHint("1 process", 0, "team")).toBe("Still used by 1 process. Change those first, then it can be removed.");
+    expect(removeHint("1 pattern", 0, "team")).toBe("Still used by 1 pattern. Change those first, then it can be removed.");
     expect(removeHint("", 2, "platform")).toBe("2 people are still its owners or members. Take their roles first, then it can be removed.");
     expect(removeHint("1 standard", 1, "practice")).toBe("Still used by 1 standard, and 1 person is still one of its owners or members. Change those first and take their roles, then it can be removed.");
     expect(removeHint("", 1, "team")).toBe("1 person is still one of its Owners. Take their roles first, then it can be removed.");

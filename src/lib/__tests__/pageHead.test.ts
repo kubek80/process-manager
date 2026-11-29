@@ -5,7 +5,7 @@ import { catalog } from "./fixtures";
 
 const counts = (c: Partial<{ views: number; people: number; downloads: number }>) => ({ views: 0, people: 0, downloads: 0, upvotes: 0, handled: 0, ...c }) as never;
 
-describe("the numbers in the head of a process or standard", () => {
+describe("the numbers in the head of a pattern or standard", () => {
   it("says only what is worth a word", () => {
     expect(engagementLines(counts({}), 0, 0)).toEqual([{ key: "views", text: "No views yet" }]);
   });
@@ -18,7 +18,7 @@ describe("the numbers in the head of a process or standard", () => {
 });
 
 describe("the category and the team that looks after it", () => {
-  it("says it as the head of the page does, for a process and for a standard", () => {
+  it("says it as the head of the page does, for a pattern and for a standard", () => {
     expect(ownedBy(catalog, "process", { category: "source-control", owner: "developer-experience-team" })).toBe("Source control · Owned by Developer Experience team");
     expect(ownedBy(catalog, "standard", { category: "source-control", owner: "security" })).toBe("Source control · Issued by Cyber Security");
   });

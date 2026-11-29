@@ -11,9 +11,9 @@ export const tables: CodeCategory = {
   area: "data",
   title: "The tables",
   summary:
-    "Postgres holds every process, standard and list with all their versions, the drafts, roles, the activity log, skills, use and the search index. " +
+    "Postgres holds every pattern, standard and list with all their versions, the drafts, roles, the activity log, skills, use and the search index. " +
     "Thirteen migration files create and change the tables on every start, forward only; the three tables of the search index are created by the index itself (`retrieval.Index.Ensure`), so the migrations never need pgvector. " +
-    "A process or standard is known everywhere by `(kind, id)`: only `working_drafts` refers to `documents` with a foreign key; everything else that counts or follows a document keeps the id as text and is removed, marked or left behind on purpose when the document is deleted.",
+    "A pattern or standard is known everywhere by `(kind, id)`: only `working_drafts` refers to `documents` with a foreign key; everything else that counts or follows a document keeps the id as text and is removed, marked or left behind on purpose when the document is deleted.",
   requirements: [
     "Every file in `server/internal/db/migrations` runs once, in the order of its number, in a transaction of its own together with its row in `schema_migrations`; a start applies the missing ones under the advisory lock 7461001, so several servers starting at once (also on an empty database) do the work once.",
     "Migrations only go forward: there are no down files and nothing in `db.go` undoes one. Undoing a migration is manual work from a backup.",
@@ -31,10 +31,10 @@ export const tables: CodeCategory = {
       process: flow(
         "code-tables-save-rows",
         "How the tables hang together: a save",
-        "Which tables one save of a process or standard writes, in the order it happens.",
+        "Which tables one save of a pattern or standard writes, in the order it happens.",
         [["browser", "Browser"], ["server", "Server"], ["pg", "Postgres"]],
         [
-          s("send", "Save a process with base=N", "browser", "task", ["check"], "PUT /api/processes/{id}"),
+          s("send", "Save a pattern with base=N", "browser", "task", ["check"], "PUT /api/processes/{id}"),
           s("check", "Lock it, check the stored version", "server", "verify", ["fromDraft"], "docs.SaveIn"),
           s("fromDraft", "Published from a working draft?", "server", "decision", [["dropDraft", "Yes"], ["store", "No"]]),
           s("dropDraft", "Delete the working draft", "pg", "document", ["store"], "working_drafts"),
@@ -53,7 +53,7 @@ export const tables: CodeCategory = {
         "What happens to every table that names a document when it is deleted.",
         [["server", "Server"], ["pg", "Postgres"]],
         [
-          s("delete", "Delete a process", "server", "task", ["row"], "DELETE /api/processes/{id}"),
+          s("delete", "Delete a pattern", "server", "task", ["row"], "DELETE /api/processes/{id}"),
           s("row", "Remove the row and its working draft", "pg", "document", ["version"], "documents → working_drafts (cascade)"),
           s("version", "Record the deletion", "pg", "document", ["drop"], "document_versions (null body)"),
           s("drop", "Delete what belongs to it", "pg", "automation", ["mark"], "feedback (+ also_hit), bookmarks, upvotes, document_counts"),
@@ -71,9 +71,9 @@ export const tables: CodeCategory = {
     // ---------- the content and its history
     {
       name: "documents",
-      purpose: "The current version of every process, standard and of the lists (one catalog document). One row per `(kind, id)`.",
+      purpose: "The current version of every pattern, standard and of the lists (one catalog document). One row per `(kind, id)`.",
       columns: [
-        { name: "kind", type: "text", note: "process | standard | catalog (check)" },
+        { name: "kind", type: "text", note: "pattern | standard | catalog (check)" },
         { name: "id", type: "text", note: "lower case words joined by dashes, at most 80 characters (`docs.ValidID`); the catalog's id is catalog" },
         { name: "version", type: "int", note: "the number of the version this row holds" },
         { name: "body", type: "json", note: "the whole document, keys in the author's order, re-indented" },
@@ -125,9 +125,9 @@ export const tables: CodeCategory = {
     },
     {
       name: "working_drafts",
-      purpose: "One shared working draft per process or standard: unpublished changes to a published one, or what a never-published one cannot be stored as yet.",
+      purpose: "One shared working draft per pattern or standard: unpublished changes to a published one, or what a never-published one cannot be stored as yet.",
       columns: [
-        { name: "kind", type: "text", note: "process | standard (check)" },
+        { name: "kind", type: "text", note: "pattern | standard (check)" },
         { name: "id", type: "text" },
         { name: "body", type: "json", note: "need not pass the format; at most 1 MB as sent and 32 levels deep (`docs.CheckDraftBody`)" },
         { name: "base", type: "int", note: "the version of the document the draft was started from" },
@@ -152,7 +152,7 @@ export const tables: CodeCategory = {
         { name: "at", type: "timestamptz" },
         { name: "actor_email", type: "text" },
         { name: "actor_name", type: "text" },
-        { name: "action", type: "text", note: "e.g. `process.save`, `process.publish`, `process.discard`, `content.convert`" },
+        { name: "action", type: "text", note: "e.g. `pattern.save`, `pattern.publish`, `pattern.discard`, `content.convert`" },
         { name: "target", type: "text", note: "the id it is about" },
         { name: "detail", type: "text not null default ''", note: "e.g. version 4: note; the changes were last saved by …" },
       ],
@@ -183,7 +183,7 @@ export const tables: CodeCategory = {
     },
     {
       name: "search_chunks",
-      purpose: "One row per part (summary, step, prerequisite, requirement, scope) of every published process and standard, with its vector.",
+      purpose: "One row per part (summary, step, prerequisite, requirement, scope) of every published pattern and standard, with its vector.",
       columns: [
         { name: "kind", type: "text" },
         { name: "doc_id", type: "text" },
@@ -232,7 +232,7 @@ export const tables: CodeCategory = {
       columns: [
         { name: "id", type: "text primary key", note: "e.g. process-request-gcp-project" },
         { name: "kind", type: "text", note: "skill | review-agent (check)" },
-        { name: "source_kind", type: "text", note: "process | standard (check)" },
+        { name: "source_kind", type: "text", note: "pattern | standard (check)" },
         { name: "source_id", type: "text" },
         { name: "title", type: "text" },
         { name: "extra", type: "text not null default ''", note: "hand-written guidance, kept across versions" },
@@ -256,7 +256,7 @@ export const tables: CodeCategory = {
         { name: "version", type: "int" },
         { name: "content", type: "text" },
         { name: "content_hash", type: "text" },
-        { name: "source_version", type: "int", note: "the version of the process or standard" },
+        { name: "source_version", type: "int", note: "the version of the pattern or standard" },
         { name: "created_at", type: "timestamptz" },
       ],
       keys: ["`primary key (skill_id, version)`"],
@@ -312,11 +312,11 @@ export const tables: CodeCategory = {
     // ---------- what people say: feedback and requests
     {
       name: "feedback",
-      purpose: "Feedback on a process or standard, or on one step or requirement of it, from the portal or an agent's `report_problem`.",
+      purpose: "Feedback on a pattern or standard, or on one step or requirement of it, from the portal or an agent's `report_problem`.",
       columns: [
         { name: "id", type: "uuid primary key default gen_random_uuid()" },
         { name: "target_id", type: "text", note: "the document id; was `process_id` until migration 002" },
-        { name: "target_kind", type: "text not null default 'process'", note: "process | standard (check); migration 002" },
+        { name: "target_kind", type: "text not null default 'process'", note: "pattern | standard (check); migration 002" },
         { name: "step_id", type: "text", note: "the step or requirement id, null for the whole document" },
         { name: "kind", type: "text", note: "broken | outdated | unclear | idea (check)" },
         { name: "body", type: "text" },
@@ -349,10 +349,10 @@ export const tables: CodeCategory = {
     },
     {
       name: "requests",
-      purpose: "Requests for a process or standard that does not exist yet, with their state.",
+      purpose: "Requests for a pattern or standard that does not exist yet, with their state.",
       columns: [
         { name: "id", type: "bigserial primary key" },
-        { name: "kind", type: "text", note: "process | standard" },
+        { name: "kind", type: "text", note: "pattern | standard" },
         { name: "title", type: "text" },
         { name: "description", type: "text" },
         { name: "platform", type: "text not null default ''", note: "an id, without a foreign key" },
@@ -401,7 +401,7 @@ export const tables: CodeCategory = {
       name: "document_views",
       purpose: "Views: one row per person, document and day (UTC), only to count views and different people.",
       columns: [
-        { name: "kind", type: "text", note: "process | standard" },
+        { name: "kind", type: "text", note: "pattern | standard" },
         { name: "id", type: "text", note: "<id>@deleted-<n> once the document was deleted" },
         { name: "day", type: "date" },
         { name: "email", type: "text" },
@@ -413,7 +413,7 @@ export const tables: CodeCategory = {
     },
     {
       name: "document_counts",
-      purpose: "All-time views, people and downloads per process and standard, kept up to date in the transaction that records a view or a download.",
+      purpose: "All-time views, people and downloads per pattern and standard, kept up to date in the transaction that records a view or a download.",
       columns: [
         { name: "kind", type: "text" },
         { name: "id", type: "text" },
@@ -431,7 +431,7 @@ export const tables: CodeCategory = {
       purpose: "One bookmark per person and document. `upvotes` has exactly the same shape.",
       columns: [
         { name: "email", type: "text" },
-        { name: "kind", type: "text", note: "process | standard" },
+        { name: "kind", type: "text", note: "pattern | standard" },
         { name: "id", type: "text" },
         { name: "created_at", type: "timestamptz" },
       ],
@@ -459,7 +459,7 @@ export const tables: CodeCategory = {
       columns: [
         { name: "id", type: "bigserial primary key" },
         { name: "skill_id", type: "text" },
-        { name: "source_kind", type: "text", note: "process | standard" },
+        { name: "source_kind", type: "text", note: "pattern | standard" },
         { name: "source_id", type: "text", note: "marked <id>@deleted-<n> when the document is deleted" },
         { name: "via", type: "text", note: "download | export (check)" },
         { name: "at", type: "timestamptz" },
@@ -519,7 +519,7 @@ export const tables: CodeCategory = {
   ],
   examples: [
     {
-      title: "One process through its tables",
+      title: "One pattern through its tables",
       caption: "The sample `request-gcp-project` imported, a member saving unpublished changes, and an owner publishing them: the real rows (dates shortened).",
       stages: [
         {
@@ -544,7 +544,7 @@ export const tables: CodeCategory = {
         {
           label: "Stored in `documents`",
           where: "server/internal/docs/docs.go",
-          shape: `kind       | process
+          shape: `kind       | pattern
 id         | request-gcp-project
 version    | 1
 body       | {"$schema": …, "id": "request-gcp-project", …}   (json, 7089 bytes, keys in file order)
@@ -582,7 +582,7 @@ practice   |                        ← generated ('' when absent)`,
  "changes_by":"morgan@example.com","changes_by_name":"Morgan Member","deleted":false}
 
 select count(*) from working_drafts;   → 0`,
-          note: "One transaction: `documents` updated to version 2, the version row with `changes_by`, the `audit_log` entry `process.publish`, the working draft deleted.",
+          note: "One transaction: `documents` updated to version 2, the version row with `changes_by`, the `audit_log` entry `pattern.publish`, the working draft deleted.",
         },
         {
           label: "A save still made from version 1 is refused",

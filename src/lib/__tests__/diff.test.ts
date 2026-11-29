@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compare, compareProcesses, compareStandards, describeChange, summarize } from "../diff";
 import { base, baseStandard, catalog } from "./fixtures";
 
-describe("what changed between two versions of a process", () => {
+describe("what changed between two versions of a pattern", () => {
   it("finds nothing in two equal versions, and ignores the date of the save", () => {
     expect(compareProcesses(base(), base())).toEqual([]);
     expect(compareProcesses(base(), { ...base(), updatedAt: "2026-12-01" })).toEqual([]);
@@ -30,7 +30,7 @@ describe("what changed between two versions of a process", () => {
 
   it("names changed details, prerequisites and a new order", () => {
     const after = base();
-    after.title = "Demo process, renamed";
+    after.title = "Demo pattern, renamed";
     after.tiers = ["tier-0"];
     after.prerequisites = [{ title: "A cost centre" }];
     [after.steps[3], after.steps[4]] = [after.steps[4], after.steps[3]];
@@ -118,7 +118,7 @@ describe("comparing versions does not mislead", () => {
   });
 });
 
-describe("what a process or standard belongs to", () => {
+describe("what a pattern or standard belongs to", () => {
   it("says from what to what, by name", () => {
     const before = { ...base(), category: "cloud", platform: "azure", rigour: "recommended" as const };
     const after = { ...before, category: "network", platform: "google-cloud", practice: "engineering", rigour: "mandatory" as const, summary: "Another summary." };

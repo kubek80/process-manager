@@ -4,7 +4,7 @@ import { BookOpen, ClipboardCheck, LayoutGrid, LogOut, Menu, Moon, Search, Setti
 import { Lightbulb } from "lucide-react";
 import type { Catalog, DocMeta, Feedback, FeedbackByTarget, Me, Process, Standard, TargetKind } from "./types";
 import {
-  ApiError, confirmReview, correctedListsAddress, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, putCatalog, putProcess, putStandard,
+  ApiError, confirmReview, correctedAddress, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, putCatalog, putProcess, putStandard,
   removeProcess, removeStandard, savedMeta, setAlsoHit, setResolved, SIGNED_OUT, forgetUnsaved, hasUnsaved, unsavedSaver, unsavedWork, useRoute, type MetaById,
 } from "./lib/store";
 import { CatalogContext, EMPTY_CATALOG, useCatalog } from "./lib/catalog";
@@ -28,6 +28,7 @@ import { BrandLogo } from "./components/Brand";
 import { ViewAsBand, ViewingWatch } from "./components/ViewAsBand";
 import { chooseDark, refreshLook, startLook, useLook } from "./lib/theme";
 import "./theme.css";
+import { kindNoun } from "./lib/kinds";
 
 // the last look (Admin › Theming) and light or dark, before anything is drawn: no flash of the default look
 startLook();
@@ -55,11 +56,12 @@ function NotFound({ noun, recheck }: { noun: "process" | "standard" | GroupKind 
   useEffect(() => { if (recheck) void recheck().catch(() => {}).finally(() => setChecked(true)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!checked) return <Loading page />;
   const doc = noun === "process" || noun === "standard";
+  const word = noun === "process" ? kindNoun(noun) : noun; // a process is a pattern to people
   return (
-    <div className="page not-found"><h1>{noun.slice(0, 1).toUpperCase()}{noun.slice(1)} not found</h1>
-      <p className="muted">This {noun} does not exist (any more). It may have been {doc ? "renamed or deleted" : "removed from the lists"}.</p>
+    <div className="page not-found"><h1>{word.slice(0, 1).toUpperCase()}{word.slice(1)} not found</h1>
+      <p className="muted">This {word} does not exist (any more). It may have been {doc ? "renamed or deleted" : "removed from the lists"}.</p>
       {doc
-        ? <a className="btn" href={href({ page: noun === "process" ? "library" : "standards" })}>Back to all {noun === "process" ? "processes" : "standards"}</a>
+        ? <a className="btn" href={href({ page: noun === "process" ? "library" : "standards" })}>Back to all {noun === "process" ? "patterns" : "standards"}</a>
         : noun === "service" ? <a className="btn" href={href({ page: "services" })}>Back to Services</a>
         : <a className="btn" href={href({ page: "catalog", place: "teams" })}>Back to Teams</a>}</div>
   );
@@ -284,10 +286,10 @@ function NameDialog({ noun, from, preset, onCreate, onClose }: {
     try { await onCreate(title.trim(), choice); } catch { setBusy(false); }
   };
   return (
-    <Modal title={`New ${noun}`} subtitle={`It starts as a draft: until it is published, only ${draftAudience(noun)} see it. You can change everything later, except its link.`} onClose={onClose}
-      footer={<><span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!ok || busy} onClick={create}>Create {noun}</button></>}>
+    <Modal title={`New ${kindNoun(noun)}`} subtitle={`It starts as a draft: until it is published, only ${draftAudience(noun)} see it. You can change everything later, except its link.`} onClose={onClose}
+      footer={<><span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!ok || busy} onClick={create}>Create {kindNoun(noun)}</button></>}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); create(); }}>
-        <Field label={`Name of the ${noun}`} hint={slugify(title).length >= 3 ? `Address: …/${from?.id ?? slugify(title)}` : noun === "process" ? "For example: Request a database" : "For example: Secure logging"}>
+        <Field label={`Name of the ${kindNoun(noun)}`} hint={slugify(title).length >= 3 ? `Address: …/${from?.id ?? slugify(title)}` : noun === "process" ? "For example: Request a database" : "For example: Secure logging"}>
           <input autoFocus value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
         </Field>
         {yours.length > 0 && (
@@ -516,7 +518,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     if (!canDraft(perms, "process", p) || belongsRefused(perms, "process", undefined, p).length) { setPending(p); setAi(null); setNaming("process"); return; }
     const id = uniqueId(p.id, all.map((x) => x.id));
     const doc = tidy({ ...p, id, status: "draft", $schema: "../schema/process.schema.json", updatedAt: today() });
-    try { await saveProcess(doc, 0, "Created"); } catch (e) { notify.error("The process could not be created.", whyNotCreated(e, "process")); if ((e as ApiError).conflict) load(); throw e; }
+    try { await saveProcess(doc, 0, "Created"); } catch (e) { notify.error("The pattern could not be created.", whyNotCreated(e, "process")); if ((e as ApiError).conflict) load(); throw e; }
     setAi(null); setNaming(null); setPending(null); setPreset(undefined);
     go({ page: "edit-process", id });
   };
@@ -537,7 +539,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       writes.current++;
       forgetUnsaved(`process/${id}`); // its unsaved edits went with it: nothing to ask about
       setProcesses((list) => list && list.filter((x) => x.id !== id)); go({ page: "library" });
-    } catch (e) { notify.error("The process could not be deleted.", whyNot(e, "process")); if ((e as ApiError).conflict) load(); }
+    } catch (e) { notify.error("The pattern could not be deleted.", whyNot(e, "process")); if ((e as ApiError).conflict) load(); }
   };
   const deleteStandard = async (id: string, base: number) => {
     try {
@@ -591,11 +593,11 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
 
   // the main places, in the top bar and, on small screens, in the menu
   const places: Place[] = [
-    { key: "home", pages: ["home", "search"], href: href({ page: "home" }), label: "Home", title: "Home: search processes and standards", icon: Search },
-    { key: "library", pages: ["library", "process"], href: href({ page: "library" }), label: "Patterns", title: "Patterns: the processes, the proven ways of getting something done", icon: LayoutGrid },
+    { key: "home", pages: ["home", "search"], href: href({ page: "home" }), label: "Home", title: "Home: search patterns and standards", icon: Search },
+    { key: "library", pages: ["library", "process"], href: href({ page: "library" }), label: "Patterns", title: "Patterns: the proven ways of getting something done", icon: LayoutGrid },
     { key: "standards", pages: ["standards", "standard"], href: href({ page: "standards" }), label: "Standards", title: "Standards", icon: ShieldCheck },
     { key: "services", pages: ["services", "service"], href: href({ page: "services" }), label: "Services", title: "Services: what teams do for others on request, and their front-door forms", icon: ConciergeBell },
-    { key: "requests", pages: ["requests"], href: href({ page: "requests" }), label: "Requests", title: "Requests: ask for a process or standard that is missing, vote for what others asked for", icon: Lightbulb },
+    { key: "requests", pages: ["requests"], href: href({ page: "requests" }), label: "Requests", title: "Requests: ask for a pattern or standard that is missing, vote for what others asked for", icon: Lightbulb },
     ...(mine.length > 0 ? [{ key: "mine", pages: ["mine"], href: href({ page: "mine" }), label: "My responsibilities", title: minePl.title, icon: ClipboardCheck, count: waiting,
       name: waiting ? `My responsibilities, ${waiting} waiting` : "My responsibilities" }] : []),
     { key: "teams", pages: ["catalog:teams", "group", "pillar", "tribe", "domain"], href: href({ page: "catalog", place: "teams" }), label: "Teams", title: "Teams: who owns what and how to reach them", icon: Users },
@@ -607,7 +609,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   // an address of the lists that is not the right one (the wrong place, an unknown list, an older
   // address) is replaced by the right one, in place: never a new entry of the history
   useEffect(() => {
-    if (correctedListsAddress(window.location.hash)) go(route, { replace: true });
+    if (correctedAddress(window.location.hash)) go(route, { replace: true });
   }, [route]);
   const group = route.page === "group" ? groupEntry(catalog, route.kind, route.id)
     : route.page === "pillar" || route.page === "tribe" || route.page === "domain" ? clusterEntry(catalog, route.page, route.id) : undefined;

@@ -266,7 +266,7 @@ type Header struct {
 	Platform   *Ref         `json:"platform,omitempty"`
 	AppliesTo  AppliesTo    `json:"appliesTo"`
 	Paths      []PathRef    `json:"paths" jsonschema:"the paths it is meant for (greenfield: something new is built; brownfield: something that exists is changed or moved; paved path, also called the golden path: the ready-made, supported way). A document names paths only when it is meant only for that kind of work; empty: it applies whatever the path"`
-	Patterns   []PatternRef `json:"patterns" jsonschema:"the architecture patterns it is tagged with (such as event-driven or microservices): it is about systems built that way. A tag only, never a limit: empty means it is not tagged, not that it does not apply"`
+	Patterns   []PatternRef `json:"patterns" jsonschema:"the architectures it is tagged with (such as event-driven or microservices): it is about systems built that way. A tag only, never a limit: empty means it is not tagged, not that it does not apply"`
 	Review     Review       `json:"review"`
 	UpdatedAt  string       `json:"updatedAt,omitempty"`
 	Link       string       `json:"link,omitempty" jsonschema:"the page in the portal"`
@@ -447,7 +447,7 @@ type Prerequisite struct {
 	Title       string  `json:"title"`
 	Description string  `json:"description,omitempty"`
 	URL         string  `json:"url,omitempty"`
-	Process     *DocRef `json:"process,omitempty" jsonschema:"another process that produces it"`
+	Process     *DocRef `json:"process,omitempty" jsonschema:"another pattern that produces it"`
 }
 
 // Actor is one lane of a process.
@@ -479,10 +479,10 @@ type Step struct {
 	URLLabel     string     `json:"urlLabel,omitempty"`
 	Duration     string     `json:"duration,omitempty"`
 	Outcome      string     `json:"outcome,omitempty"`
-	SubProcess   *DocRef    `json:"subProcess,omitempty" jsonschema:"another process that describes this step"`
+	SubProcess   *DocRef    `json:"subProcess,omitempty" jsonschema:"another pattern that describes this step"`
 	Service      *Service   `json:"service,omitempty" jsonschema:"the service this step requests from another team: request it through its front-door form"`
 	Resources    []Resource `json:"resources"`
-	Next         []Next     `json:"next" jsonschema:"steps that follow; empty: the process ends here"`
+	Next         []Next     `json:"next" jsonschema:"steps that follow; empty: the pattern ends here"`
 }
 
 // Service is something a team does for others on request, requested through its front-door form.
@@ -526,7 +526,7 @@ type Process struct {
 	Prerequisites     []Prerequisite `json:"prerequisites"`
 	Actors            []Actor        `json:"actors" jsonschema:"the lanes; the first is always me, the person the agent acts for"`
 	Steps             []Step         `json:"steps"`
-	Standards         []DocRef       `json:"standards" jsonschema:"standards this process helps to meet"`
+	Standards         []DocRef       `json:"standards" jsonschema:"standards this pattern helps to meet"`
 	Resources         []Resource     `json:"resources"`
 	Skills            []SkillRef     `json:"skills" jsonschema:"generated skills for this process"`
 }
@@ -680,7 +680,7 @@ type Requirement struct {
 	Paths        []string  `json:"paths" jsonschema:"file patterns where it matters; empty: all files"`
 	Severity     string    `json:"severity,omitempty"`
 	AppliesTo    AppliesTo `json:"appliesTo"`
-	Process      *DocRef   `json:"process,omitempty" jsonschema:"a process that helps to meet it"`
+	Process      *DocRef   `json:"process,omitempty" jsonschema:"a pattern that helps to meet it"`
 }
 
 // Standard is a complete standard.
@@ -688,7 +688,7 @@ type Standard struct {
 	Header
 	Notice           string        `json:"notice,omitempty" jsonschema:"what the agent must tell the person: retired or review overdue"`
 	Scope            string        `json:"scope,omitempty"`
-	ExceptionProcess *DocRef       `json:"exceptionProcess,omitempty" jsonschema:"the process to ask for an exception"`
+	ExceptionProcess *DocRef       `json:"exceptionProcess,omitempty" jsonschema:"the pattern to ask for an exception"`
 	Tags             []string      `json:"tags"`
 	Requirements     []Requirement `json:"requirements" jsonschema:"with a profile: only those that apply"`
 	LeftOut          int           `json:"leftOut" jsonschema:"requirements left out because they do not apply to the profile"`
@@ -736,8 +736,17 @@ func plural(n int, one, many string) string {
 	return strconv.Itoa(n) + " " + many
 }
 
+// kindWord is what a kind is called in a sentence: the kind "process" is a pattern to people and
+// agents (the field kind keeps "process").
+func kindWord(kind string) string {
+	if kind == docs.Process {
+		return "pattern"
+	}
+	return kind
+}
+
 func (h Header) line() string {
-	b := fmt.Sprintf("%s “%s” (%s, version %d", h.Kind, h.Title, h.ID, h.Version)
+	b := fmt.Sprintf("%s “%s” (%s, version %d", kindWord(h.Kind), h.Title, h.ID, h.Version)
 	if h.Owner != nil {
 		b += ", owned by " + h.Owner.Name
 	}

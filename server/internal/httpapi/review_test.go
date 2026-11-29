@@ -180,7 +180,7 @@ func TestAReviewDateHasToBeADate(t *testing.T) {
 	e := setup(t, nil)
 	bad := strings.Replace(e.body(docs.Process, gcp, "", ""), `"lastReviewedAt": "2026-11-03"`, `"lastReviewedAt": "2026-13-45"`, 1)
 	if !strings.Contains(bad, "2026-13-45") {
-		t.Fatal("the sample process has another review date than this test expects")
+		t.Fatal("the sample pattern has another review date than this test expects")
 	}
 	status, body := e.as(alex).do("PUT", "/api/processes/"+gcp, bad)
 	if status != 400 || !strings.Contains(body["error"].(string), "is not a date") {

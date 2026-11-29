@@ -40,13 +40,13 @@ export function StepBody({ step, process, all, onSelect, compact }: {
           <div className="subproc-head">
             <Workflow size={16} />
             <div>
-              <span className="muted small">Sub-process</span>
+              <span className="muted small">Sub-pattern</span>
               <strong>{sub?.title ?? step.subProcessId}</strong>
             </div>
             {sub && <button className="btn small ghost" onClick={() => setOpen(!open)}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{sub.steps.length} steps</button>}
             {sub && <button className="btn small" onClick={() => go({ page: "process", id: sub.id, tab: "list" })}>Open<ArrowUpRight size={14} /></button>}
           </div>
-          {!sub && <p className="muted small">This process has not been described yet.</p>}
+          {!sub && <p className="muted small">This pattern has not been described yet.</p>}
           {sub && open && (
             <ol className="subproc-steps">
               {sub.steps.map((s, i) => (
@@ -64,7 +64,7 @@ export function StepBody({ step, process, all, onSelect, compact }: {
       {step.outcome && <p className="outcome"><Flag size={14} /><span><b>You get:</b> {step.outcome}</span></p>}
       {!compact && (
         <div className="then">
-          {step.next.length === 0 && <span className="then-end"><Check size={13} />End of the process</span>}
+          {step.next.length === 0 && <span className="then-end"><Check size={13} />End of the pattern</span>}
           {step.next.map((n) => (
             <button key={n.to} className="then-link" onClick={() => onSelect?.(n.to)}>
               <CornerDownRight size={13} />

@@ -11,13 +11,13 @@ const flow = (id: string, title: string, summary: string, others: [string, strin
   steps,
 });
 
-export const followFlow = flow("guide-follow", "Follow a process", "How a reader gets something done with Pattern Catalog.",
+export const followFlow = flow("guide-follow", "Follow a pattern", "How a reader gets something done with Pattern Catalog.",
   [["app", "Pattern Catalog"], ["others", "Other teams"]],
   [
-    s("find", "Find the process", "me", "task", ["show"], "search or filter"),
+    s("find", "Find the pattern", "me", "task", ["show"], "search or filter"),
     s("show", "Show map and checklist", "app", "automation", ["ready"]),
     s("ready", "Prerequisites in place?", "me", "decision", [["do-step", "Yes"], ["get-prerequisite", "No"]]),
-    s("get-prerequisite", "Run the linked process first", "me", "task", ["ready"]),
+    s("get-prerequisite", "Run the linked pattern first", "me", "task", ["ready"]),
     s("do-step", "Do your step and tick it", "me", "task", ["their-part"], "exact actions listed"),
     s("their-part", "Do their part", "others", "wait", ["worked"], "approve, review"),
     s("worked", "Worked as described?", "me", "decision", [["finished", "Yes"], ["flag", "No"]]),
@@ -25,13 +25,13 @@ export const followFlow = flow("guide-follow", "Follow a process", "How a reader
     s("finished", "Result delivered", "me", "verify", []),
   ]);
 
-export const aiFlow = flow("guide-ai", "Describe a process with AI", "How an editor turns free text into a checked process with any chat assistant.",
+export const aiFlow = flow("guide-ai", "Describe a pattern with AI", "How an editor turns free text into a checked pattern with any chat assistant.",
   [["llm", "Chat assistant"], ["app", "Pattern Catalog"]],
   [
     s("describe", "Paste the description", "me", "document", ["build-prompt"], "email, wiki, notes"),
     s("build-prompt", "Build the prompt", "app", "automation", ["ask"], "rules and schema"),
     s("ask", "Send the prompt to your chat", "me", "communication", ["write-json"], "copy and paste"),
-    s("write-json", "Write the process as JSON", "llm", "automation", ["check"]),
+    s("write-json", "Write the pattern as JSON", "llm", "automation", ["check"]),
     s("check", "Check the pasted answer", "app", "verify", ["valid"], "schema, references"),
     s("valid", "Valid?", "app", "decision", [["save", "Yes"], ["fix", "No"]]),
     s("fix", "Send the fix request", "me", "communication", ["write-json"], "same chat"),
@@ -39,7 +39,7 @@ export const aiFlow = flow("guide-ai", "Describe a process with AI", "How an edi
   ]);
 
 export const feedbackFlow = flow("guide-feedback", "Feedback loop", "How a problem reported by a reader reaches the owner and gets fixed.",
-  [["app", "Pattern Catalog"], ["owner", "Process owner"]],
+  [["app", "Pattern Catalog"], ["owner", "Pattern owner"]],
   [
     s("flag", "Flag a step that failed", "me", "form", ["show-flag"], "one sentence"),
     s("show-flag", "Show a red flag on the step", "app", "automation", ["read"], "map and checklist"),
@@ -50,22 +50,22 @@ export const feedbackFlow = flow("guide-feedback", "Feedback loop", "How a probl
     s("cleared", "Remove the flag", "app", "automation", []),
   ]);
 
-export const reviewFlow = flow("guide-review", "Periodic review", "How the owner keeps a process correct over time.",
+export const reviewFlow = flow("guide-review", "Periodic review", "How the owner keeps a pattern correct over time.",
   [["app", "Pattern Catalog"]],
   [
     s("due", "Flag the review as due", "app", "automation", ["read"], "every 3-24 months"),
-    s("read", "Read the process end to end", "me", "review", ["correct"], "and its open feedback"),
+    s("read", "Read the pattern end to end", "me", "review", ["correct"], "and its open feedback"),
     s("correct", "Still correct?", "me", "decision", [["confirm", "Yes"], ["update", "No"]]),
     s("update", "Correct what changed", "me", "document", ["confirm"], "edit and publish"),
     s("confirm", "Mark as reviewed", "me", "task", ["restart"], "one click"),
     s("restart", "Restart the interval", "app", "automation", []),
-  ], "Process owner");
+  ], "Pattern owner");
 
-export const automationFlow = flow("guide-automation", "Planned: an agent follows the process", "Where this is heading: the same description drives an AI agent.",
+export const automationFlow = flow("guide-automation", "Planned: an agent follows the pattern", "Where this is heading: the same description drives an AI agent.",
   [["agent", "AI agent"], ["app", "Pattern Catalog"], ["others", "Other teams"]],
   [
     s("ask", "Ask for what you need", "me", "communication", ["lookup"], "“I need a GCP project”"),
-    s("lookup", "Look up the process", "agent", "task", ["serve"], "over MCP"),
+    s("lookup", "Look up the pattern", "agent", "task", ["serve"], "over MCP"),
     s("serve", "Return steps, tools and skills", "app", "automation", ["act"]),
     s("act", "Do your steps with the skills", "agent", "code", ["approve"], "form, pull request"),
     s("approve", "Approve what was prepared", "me", "approval", ["their-part"]),
@@ -73,7 +73,7 @@ export const automationFlow = flow("guide-automation", "Planned: an agent follow
     s("report", "Track and report back", "agent", "verify", []),
   ]);
 
-export const meaningFlow = flow("guide-meaning", "From a save to a search by meaning", "How a published process or standard becomes findable by meaning.",
+export const meaningFlow = flow("guide-meaning", "From a save to a search by meaning", "How a published pattern or standard becomes findable by meaning.",
   [["app", "Portal server"], ["provider", "Embeddings provider"], ["reader", "Reader"]],
   [
     s("save", "Publish a change", "me", "document", ["parts"], "drafts are left out"),
@@ -146,11 +146,11 @@ export const themeFlow = flow("guide-theme", "Change the look of the portal", "H
     s("see", "See the new look", "everyone", "task", [], "at their next page"),
   ], "Admin");
 
-export const rightsFlow = flow("guide-rights", "Who may change a process or standard", "How the app decides what you may do with one process or standard.",
+export const rightsFlow = flow("guide-rights", "Who may change a pattern or standard", "How the app decides what you may do with one pattern or standard.",
   [["app", "Pattern Catalog"]],
   [
-    s("open", "Open a process or standard", "me", "task", ["editor"]),
-    s("editor", "Admin, process or standards editor?", "app", "decision", [["change", "Yes"], ["owns", "No"]]),
+    s("open", "Open a pattern or standard", "me", "task", ["editor"]),
+    s("editor", "Admin, pattern or standards editor?", "app", "decision", [["change", "Yes"], ["owns", "No"]]),
     s("owns", "Owner of its platform or practice?", "app", "decision", [["change", "Yes"], ["member", "No"]]),
     s("member", "Member of its platform or practice?", "app", "decision", [["draft", "Yes"], ["team", "No"]]),
     s("team", "Owner of its owning team?", "app", "decision", [["manage", "Yes"], ["read", "No"]]),
@@ -173,7 +173,7 @@ export const memberFlow = flow("guide-member", "A member writes, an owner publis
     s("live", "See the new version", "readers", "task", []),
   ], "Member");
 
-export const requestFlow = flow("guide-request", "Ask for a missing process or standard", "How a request for something missing becomes a process or standard, or is declined with a reason.",
+export const requestFlow = flow("guide-request", "Ask for a missing pattern or standard", "How a request for something missing becomes a pattern or standard, or is declined with a reason.",
   [["others", "Colleagues"], ["maker", "Whoever could create it"]],
   [
     s("ask", "Ask for what is missing", "me", "form", ["vote"], "name, what and why"),

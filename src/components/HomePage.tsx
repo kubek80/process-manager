@@ -81,17 +81,17 @@ export function HomePage({ processes, standards, feedback, meta }: {
       <div className="home-layout">
         <div className="home-main">
           <section className="home-search" aria-labelledby="home-title">
-            <h1 id="home-title">Find a process or a standard</h1>
+            <h1 id="home-title">Find a pattern or a standard</h1>
             <p className="lead">How to get something done, step by step, and the rules your work has to meet.</p>
             <SearchBox big autoFocus value={text} onChange={setText} onSubmit={startSearch} />
           </section>
 
           <div className="home-all">
-            <a className="home-entry process" href={href({ page: "library" })}>
-              <span className="home-entry-icon process"><Workflow size={20} aria-hidden="true" /></span>
+            <a className="home-entry pattern" href={href({ page: "library" })}>
+              <span className="home-entry-icon pattern"><Workflow size={20} aria-hidden="true" /></span>
               <span className="home-entry-text">
-                <span className="home-entry-kind">Processes</span>
-                <b>All processes</b><span className="muted">How to get something done</span>
+                <span className="home-entry-kind">Patterns</span>
+                <b>All patterns</b><span className="muted">How to get something done</span>
               </span>
               <span className="home-entry-count">{nProcesses}<span className="search-sr"> processes</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />

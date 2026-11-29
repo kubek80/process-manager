@@ -69,7 +69,7 @@ func TestTruncatedSearchSaysAtLeast(t *testing.T) {
 	e := setup(t, "", ix)
 	var out SearchOutput
 	text := mustCall(t, e.session(nil), "search_processes", map[string]any{"query": "project"}, &out)
-	if !out.AtLeast || out.Total != 1 || !strings.HasPrefix(text, "At least 1 active process match") {
+	if !out.AtLeast || out.Total != 1 || !strings.HasPrefix(text, "At least 1 active pattern match") {
 		t.Fatalf("%s %+v", text, out)
 	}
 	ix.set(func(f *fakeIndex) { f.truncated = false })

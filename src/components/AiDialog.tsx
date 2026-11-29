@@ -9,6 +9,7 @@ import { issuePlace, issueText, publishLines } from "../lib/editing";
 import { useCatalog } from "../lib/catalog";
 import { draftAudience } from "../lib/rights";
 import { CopyButton, Modal } from "./ui";
+import { kindNoun } from "../lib/kinds";
 
 /** What the dialog needs to know about the kind of document it creates or changes. */
 export interface AiSpec<T extends { id: string; title: string }> {
@@ -43,7 +44,7 @@ export function AiDialog<T extends { id: string; title: string }>({ spec, onImpo
     if (!ok || !current) return [];
     try { return publishLines(noun, current as never, { ...(result as object), id: current.id } as never, catalog); } catch { return []; }
   }, [ok, current, result, noun, catalog]);
-  const title: ReactNode = current ? `Change “${current.title}” with AI` : `Create a ${noun} from text with AI`;
+  const title: ReactNode = current ? `Change “${current.title}” with AI` : `Create a ${kindNoun(noun)} from text with AI`;
 
   return (
     <Modal wide onClose={onClose}
@@ -51,24 +52,24 @@ export function AiDialog<T extends { id: string; title: string }>({ spec, onImpo
       subtitle="Use any chat assistant you are allowed to use - Gemini, Copilot, ChatGPT or Claude. Nothing is sent anywhere by this app."
       footer={<>
         <span className="muted small">{ok ? (current ? "The result replaces your draft (Undo brings it back). You still have to press Save draft."
-          : replaces ? `A ${noun} “${result!.id}” exists already: this one is created next to it, as a draft. Until it is published, only ${draftAudience(noun)} see it.`
-            : `The ${noun} is created as a draft. Until it is published, only ${draftAudience(noun)} see it.`) : ""}</span>
+          : replaces ? `A ${kindNoun(noun)} “${result!.id}” exists already: this one is created next to it, as a draft. Until it is published, only ${draftAudience(noun)} see it.`
+            : `The ${kindNoun(noun)} is created as a draft. Until it is published, only ${draftAudience(noun)} see it.`) : ""}</span>
         <span className="spacer" />
         <button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn primary" disabled={!ok} onClick={() => onImport(current ? { ...result!, id: current.id } : result!)}>
-          {current ? "Apply to draft" : `Create ${noun}`}
+          {current ? "Apply to draft" : `Create ${kindNoun(noun)}`}
         </button>
       </>}>
       <ol className="ai-steps">
         <li>
           <span className="ai-n">1</span>
           <div>
-            <h4>{current ? "Describe the change" : noun === "process" ? "Paste the description of the process" : "Paste the policy or guideline"}</h4>
+            <h4>{current ? "Describe the change" : noun === "process" ? "Paste the description of the pattern" : "Paste the policy or guideline"}</h4>
             <p className="muted small">{current ? `Plain words are fine, e.g. “${spec.changeExample}”` : noun === "process"
               ? "An email, a wiki page, meeting notes - anything that says who does what, in which order."
               : "A policy document, a wiki page, a list of rules - anything that says what must or should be true."}</p>
             <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={current ? "What should be different?" : spec.describePlaceholder}
-              aria-label={current ? "Describe the change" : noun === "process" ? "Description of the process" : "The policy or guideline"} data-autofocus="" />
+              aria-label={current ? "Describe the change" : noun === "process" ? "Description of the pattern" : "The policy or guideline"} data-autofocus="" />
           </div>
         </li>
         <li>

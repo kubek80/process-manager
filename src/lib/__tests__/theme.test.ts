@@ -148,7 +148,7 @@ describe("fills, warnings and adjustments people can see", () => {
     expect(derive({ process: "#913199" }).kindsAlike).toContain("light");
     expect(derive({ process: "#0369a1", standard: "#0284c7" }).kindsAlike.length).toBeGreaterThan(0);
     expect(derive({}).kindsAlike).toEqual([]);
-    expect(kindsAlikeText(["dark"])).toBe("Processes and standards will be hard to tell apart in the dark look: their marks and tags have nearly the same colour. Choose colours further apart.");
+    expect(kindsAlikeText(["dark"])).toBe("Patterns and standards will be hard to tell apart in the dark look: their marks and tags have nearly the same colour. Choose colours further apart.");
   });
   it("underlines links when the brand colour is nearly grey", () => {
     for (const g of ["#808080", "#334155", "#0b1f3a"]) expect(underlineLinks({ brand: g }), g).toBe(true);
@@ -274,7 +274,7 @@ describe("buttons and states", () => {
   });
   it("say when a state looks like the brand or a kind left at its default, and when it is grey", () => {
     expect(words({ success: "#1971ed" }, "success")).toContain("This looks like the brand colour: confirmations will look like buttons and links, and will no longer stand out.");
-    expect(words({ warning: "#0f766e" }, "warning")).toContain("This looks like the colour of processes: every process will look as if its review were due.");
+    expect(words({ warning: "#0f766e" }, "warning")).toContain("This looks like the colour of patterns: every pattern will look as if its review were due.");
     expect(words({ problem: "#6b6b70" }, "problem")).toContain("This colour is nearly grey: problems hardly stand out from ordinary text.");
     // a brand colour is compared with the states as chosen: a blue brand next to a blue warning is said with the brand
     expect(derive({ brand: "#2563eb", warning: "#1d4ed8" }).colors[0].like).toEqual(["warn"]);

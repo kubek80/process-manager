@@ -24,7 +24,7 @@ export interface FeedbackTarget {
   items: { id: string; label: string }[];
 }
 export const processTarget = (p: Process): FeedbackTarget => ({
-  kind: "process", id: p.id, whole: "The whole process", part: "step",
+  kind: "process", id: p.id, whole: "The whole pattern", part: "step",
   items: p.steps.map((s, i) => ({ id: s.id, label: `Step ${i + 1}: ${s.title}` })),
 });
 export const standardTarget = (s: Standard): FeedbackTarget => ({

@@ -122,7 +122,7 @@ func TestFiltersOnProcesses(t *testing.T) {
 	// only active documents are searched
 	gcp.c.Status = "deprecated"
 	if ok, _ := (filters{}).passes(gcp); ok {
-		t.Fatal("a retired process was found")
+		t.Fatal("a retired pattern was found")
 	}
 	gcp.c.Status = "draft"
 	if ok, _ := (filters{}).passes(gcp); ok {

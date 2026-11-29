@@ -96,7 +96,7 @@ func TestASaveFromAnOutdatedVersionIsRefused(t *testing.T) {
 	status, body = e.as(dana).do("PUT", "/api/processes/"+repoP+"?base=3", second)
 	c, _ = body["conflict"].(map[string]any)
 	if status != 409 || c["exists"] != false {
-		t.Fatalf("save of a deleted process: %d %v", status, body)
+		t.Fatalf("save of a deleted pattern: %d %v", status, body)
 	}
 }
 
@@ -111,7 +111,7 @@ func TestSavesAtTheSameTimeNeverLoseAVersion(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			statuses[i], _ = editor.do("PUT", "/api/processes/brand-new?base=0", strings.Replace(fresh, "Request a repository", fmt.Sprintf("New process %d", i), 1))
+			statuses[i], _ = editor.do("PUT", "/api/processes/brand-new?base=0", strings.Replace(fresh, "Request a repository", fmt.Sprintf("New pattern %d", i), 1))
 		}()
 	}
 	wg.Wait()
@@ -144,7 +144,7 @@ func TestSavesAtTheSameTimeNeverLoseAVersion(t *testing.T) {
 	}
 	target, _ := docs.TargetOf(d)
 	content, _ := e.deps.Skills.Content(bg, "process-brand-new", 0)
-	if !strings.Contains(content, "# Process: "+target.Title+"\n") {
+	if !strings.Contains(content, "# Pattern: "+target.Title+"\n") {
 		t.Fatalf("the skill is not generated from the stored version %q:\n%s", target.Title, content[:300])
 	}
 }
@@ -175,7 +175,7 @@ func TestDraftsAreOnlyForThePeopleWhoWorkOnThem(t *testing.T) {
 	}
 	for who, want := range map[string]bool{sam: false, riley: false, alex: true, casey: true, dana: true} { // casey's team owns it
 		if got := sees(who, "/api/processes", "processes", gcp); got != want {
-			t.Errorf("%s sees the draft process: %v", who, got)
+			t.Errorf("%s sees the draft pattern: %v", who, got)
 		}
 	}
 	for who, want := range map[string]bool{sam: false, alex: false, riley: true, dana: true} {
@@ -206,10 +206,10 @@ func TestTheServerChecksThatADocumentFitsTogether(t *testing.T) {
 		"a next step that does not exist":      e.body(docs.Process, gcp, `"to": "raise-request"`, `"to": "no-such-step"`),
 		"a participant that does not exist":    e.body(docs.Process, gcp, `"actor": "me"`, `"actor": "nobody"`),
 		"a tier that is not in the lists":      strings.Replace(e.body(docs.Process, gcp, "", ""), `"title":`, `"tiers": ["tier-9"], "title":`, 1),
-		"a process that replaces itself":       strings.Replace(e.body(docs.Process, gcp, "", ""), `"title":`, `"replacedBy": "`+gcp+`", "title":`, 1),
+		"a pattern that replaces itself":       strings.Replace(e.body(docs.Process, gcp, "", ""), `"title":`, `"replacedBy": "`+gcp+`", "title":`, 1),
 		"a step id that is used twice":         e.body(docs.Process, gcp, `"id": "verify-access"`, `"id": "raise-request"`),
 		"a decision with one way out (label)":  e.body(docs.Process, gcp, `"label": "No"`, `"label": ""`),
-		"a process as its own sub-process":     e.body(docs.Process, gcp, `"subProcessId": "raise-servicenow-request"`, `"subProcessId": "`+gcp+`"`),
+		"a pattern as its own sub-pattern":     e.body(docs.Process, gcp, `"subProcessId": "raise-servicenow-request"`, `"subProcessId": "`+gcp+`"`),
 		"an environment that is not in a list": strings.Replace(e.body(docs.Process, gcp, "", ""), `"title":`, `"environments": ["moon"], "title":`, 1),
 	}
 	for name, body := range cases {
@@ -241,7 +241,7 @@ func TestListEntriesInUseCannotBeRemoved(t *testing.T) {
 	}
 	status, out := e.as(alex).do("PUT", "/api/catalog", without(`"id": "cloud-platform-team"`))
 	if status != 400 || !strings.Contains(out["error"].(string), "still used by") || !strings.Contains(out["error"].(string), "Request a GCP project") {
-		t.Fatalf("removing a team that owns a process: %d %v", status, out)
+		t.Fatalf("removing a team that owns a pattern: %d %v", status, out)
 	}
 	// a team that performs a service cannot go while the service names it
 	status, out = e.as(alex).do("PUT", "/api/catalog", without(`"id": "network-team"`))
@@ -304,11 +304,11 @@ func TestSkillsFollowTheDocumentsTheyMention(t *testing.T) {
 	status, out = e.as(alex).do("DELETE", "/api/processes/"+repoP, nil)
 	wantStatus(t, status, 200, out)
 	c := content("process-" + gcp)
-	if strings.Contains(c, "skill `process-"+repoP+"`") || !strings.Contains(c, "follow the process “"+repoP+"”.") {
+	if strings.Contains(c, "skill `process-"+repoP+"`") || !strings.Contains(c, "follow the pattern “"+repoP+"”.") {
 		t.Fatalf("after the delete: %s", c)
 	}
 	if sk, _ := e.deps.Skills.Get(bg, "process-"+repoP); sk.Active {
-		t.Fatal("the skill of the deleted process is still active")
+		t.Fatal("the skill of the deleted pattern is still active")
 	}
 	// a skill that mentions nothing of this did not move
 	if sk, _ := e.deps.Skills.Get(bg, "standard-"+logging); sk.Version != 1 {
@@ -319,7 +319,7 @@ func TestSkillsFollowTheDocumentsTheyMention(t *testing.T) {
 	dir := t.TempDir()
 	gone := filepath.Join(dir, ".claude", "skills", "process-"+repoP, "SKILL.md")
 	mine := filepath.Join(dir, ".claude", "agents", "review-retired.md")
-	for path, text := range map[string]string{gone: "old\n\n---\n\n" + "Generated by Pattern Catalog from the process `x`, version 1.", mine: "written by hand"} {
+	for path, text := range map[string]string{gone: "old\n\n---\n\n" + "Generated by Pattern Catalog from the pattern `x`, version 1.", mine: "written by hand"} {
 		must(t, os.MkdirAll(filepath.Dir(path), 0o755))
 		must(t, os.WriteFile(path, []byte(text), 0o644))
 	}
@@ -354,9 +354,9 @@ func TestDeletingTakesTheFeedbackAndTheLogEntryAlong(t *testing.T) {
 	}
 	// only admins can still look at it
 	if status, _ := e.as(alex).do("GET", "/api/history/process/"+repoP, nil); status != 404 {
-		t.Errorf("an editor and a deleted process: %d", status)
+		t.Errorf("an editor and a deleted pattern: %d", status)
 	}
 	if status, _ := e.as(dana).do("GET", "/api/history/process/"+repoP, nil); status != 200 {
-		t.Errorf("an admin and a deleted process: %d", status)
+		t.Errorf("an admin and a deleted pattern: %d", status)
 	}
 }

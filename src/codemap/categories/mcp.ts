@@ -8,7 +8,7 @@ export const mcp: CodeCategory = {
   area: "data",
   title: "The MCP server",
   summary:
-    "A second program, `server/cmd/mcp`, gives AI agents the portal's published processes, standards, lists and skills over MCP. " +
+    "A second program, `server/cmd/mcp`, gives AI agents the portal's published patterns, standards, lists and skills over MCP. " +
     "It speaks the Model Context Protocol (streamable HTTP, `POST /mcp`), reads the portal's database with the portal's settings, never creates or upgrades a table, only searches the index the portal server built, and writes nothing but feedback (`report_problem`). " +
     "Until agents sign in through a gateway, a shared secret or \"this machine only\" stands in for sign-in; a draft is, for an agent, something that does not exist.",
   requirements: [
@@ -26,7 +26,7 @@ export const mcp: CodeCategory = {
     {
       process: flow(
         "code-mcp-search",
-        "An agent searches processes",
+        "An agent searches patterns",
         "search_processes with a query, from the guard to the answer.",
         [["agent", "Agent"], ["mcp", "MCP server"], ["pg", "Postgres"]],
         [
@@ -81,7 +81,7 @@ export const mcp: CodeCategory = {
           shape: `retrieval.Index.SearchPage(ctx, "new google cloud project", 500)
 → request-gcp-project 0.523, onboard-api-to-apigee 0.316, infrastructure-as-code 0.291, …
 → only status active, as mcpserver.Found (kind, id, score, hits)`,
-          note: "The search tool for processes keeps only processes that pass the filters: the standard is dropped there.",
+          note: "The search tool for patterns keeps only patterns that pass the filters: the standard is dropped there.",
         },
         {
           label: "The structured answer",
@@ -152,7 +152,7 @@ export const mcp: CodeCategory = {
         { text: "An agent has no reader's day: today and the first publication are UTC days, while the portal counts in the reader's day, so near midnight a review can show as due a day earlier or later for an agent than for a reader far from UTC.", at: "today, _ := time.Parse(time.DateOnly, now.UTC().Format(time.DateOnly))" },
         { text: "An agent may do only steps of `me` that are not approvals.", at: "AgentMayDo: st.Actor == \"me\" && st.Type != \"approval\"," },
         { text: "The search tools' `path` means \"applies to this path\", like My application in the portal: what names the path and what names none (most documents). Not the portal's Path filter, which keeps only what is made for the path. Test: `mcpserver/paths_test.go`.", at: "func (p Profile) onPath(paths []string) bool {" },
-        { text: "Every header carries `patterns`, the architecture patterns it is tagged with, as references with their other names, `[]` when it is tagged with none. There is no pattern parameter: a tag beside the \"applies to\" `path` would mix two meanings; agents find patterns by words or meaning.", at: "type PatternRef struct {" },
+        { text: "Every header carries `patterns`, the architectures it is tagged with, as references with their other names, `[]` when it is tagged with none. There is no architecture parameter: a tag beside the \"applies to\" `path` would mix two meanings; agents find patterns by words or meaning.", at: "type PatternRef struct {" },
         { text: "Every header carries `paths` as references with the entry's other names (`alsoCalled`), `[]` when the document names none.", at: "type PathRef struct {" },
         { text: "A step that requests a service gives the service with its team and front-door form; `get_catalog` lists every service, its description as plain text (`richtext.PlainText`), never as HTML. Test: `TestGetProcess`, `TestGetCatalog`.", at: "out.Service = serviceOf(l.lists, st.Service)" },
       ],

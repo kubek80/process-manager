@@ -5,7 +5,7 @@ const gcp = { kind: "process" as const, id: "request-gcp-project", title: "Reque
 const URL_ = "https://pm.example.com/#/p/request-gcp-project";
 
 describe("the shared address", () => {
-  it("points at the process or standard itself, not at the tab or step open", () => {
+  it("points at the pattern or standard itself, not at the tab or step open", () => {
     expect(shareUrl("https://pm.example.com/", "process", "request-gcp-project")).toBe(URL_);
     expect(shareUrl("https://pm.example.com/#/p/request-gcp-project/feedback/raise", "process", "request-gcp-project")).toBe(URL_);
     expect(shareUrl("https://pm.example.com/app/?x=1", "standard", "iac")).toBe("https://pm.example.com/app/#/s/iac");
@@ -50,7 +50,7 @@ describe("messages", () => {
     expect(body).toContain("“Q&A: 100% sure? #1”");
     expect(body).toContain("\r\n\r\nGet a new Google Cloud project created by the project factory.\r\n\r\n");
     expect(body.endsWith(URL_)).toBe(true);
-    expect(body.startsWith("Have a look at the process “Q&A: 100% sure? #1” in Pattern Catalog:")).toBe(true);
+    expect(body.startsWith("Have a look at the pattern “Q&A: 100% sure? #1” in Pattern Catalog:")).toBe(true);
     expect(decodeURIComponent(mailtoLink(gcp, URL_, "Acme Hub").split("&body=")[1])).toContain("in Acme Hub:");
     // no summary: no empty lines piled up
     expect(decodeURIComponent(mailtoLink({ ...gcp, summary: "" }, URL_).split("&body=")[1])).not.toContain("\r\n\r\n\r\n");

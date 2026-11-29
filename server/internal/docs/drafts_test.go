@@ -24,14 +24,14 @@ func TestWhatADraftMustSatisfy(t *testing.T) {
 		name, body, want string
 	}{
 		{"unfinished: no title, no requirements", `{"id":"secure-logging","requirements":[{"id":"","level":"nonsense"}]}`, ""},
-		{"an array", `[{"id":"secure-logging"}]`, "The draft must be a whole process or standard in JSON."},
-		{"null", `null`, "The draft must be a whole process or standard in JSON."},
-		{"not JSON", `{"id":"secure-logging",`, "The draft must be a whole process or standard in JSON."},
+		{"an array", `[{"id":"secure-logging"}]`, "The draft must be a whole pattern or standard in JSON."},
+		{"null", `null`, "The draft must be a whole pattern or standard in JSON."},
+		{"not JSON", `{"id":"secure-logging",`, "The draft must be a whole pattern or standard in JSON."},
 		{"another id", `{"id":"other"}`, "The id in the draft must stay “secure-logging”."},
 		{"an id that is not text", `{"id":7}`, "The id in the draft must stay “secure-logging”."},
 		{"no id", `{"title":"x"}`, "The id in the draft must stay “secure-logging”."},
 		{"NUL written out", `{"id":"secure-logging","title":"a\u0000b"}`, "The draft contains characters that cannot be stored. Remove them and try again."},
-		{"NUL as a byte", "{\"id\":\"secure-logging\",\"title\":\"a\x00b\"}", "The draft must be a whole process or standard in JSON."},
+		{"NUL as a byte", "{\"id\":\"secure-logging\",\"title\":\"a\x00b\"}", "The draft must be a whole pattern or standard in JSON."},
 		{"half a surrogate pair", `{"id":"secure-logging","title":"a\ud800b"}`, "The draft contains characters that cannot be stored. Remove them and try again."},
 		{"the other half alone", `{"id":"secure-logging","title":"\udc00"}`, "The draft contains characters that cannot be stored. Remove them and try again."},
 		{"not UTF-8", "{\"id\":\"secure-logging\",\"title\":\"\xff\"}", "The draft contains characters that cannot be stored. Remove them and try again."},

@@ -6,7 +6,7 @@ export const formats: CodeCategory = {
   area: "server",
   title: "Formats and sample content",
   summary:
-    "Defines what a valid process, standard and set of lists is, and checks every save and import against it. " +
+    "Defines what a valid pattern, standard and set of lists is, and checks every save and import against it. " +
     "Each format is a JSON schema in `schema/`. The same files are read by the server (`server/internal/schema`) and, compiled ahead of time into `src/lib/validators.generated.js`, by the app, so both agree on what a valid document is; `docs.Check` adds what a schema cannot say. " +
     "The sample content in `processes/`, `standards/` and `catalog/` fills an empty database; `demo/` is a larger set loaded on request. Icons (with an allow-list for SVG) and the portal's look are checked and stored here too.",
   requirements: [
@@ -94,7 +94,7 @@ export const formats: CodeCategory = {
   examples: [
     {
       title: "A save that does not fit its format",
-      caption: "The sample process saved with a status that does not exist and its first step pointing nowhere: what each check says.",
+      caption: "The sample pattern saved with a status that does not exist and its first step pointing nowhere: what each check says.",
       stages: [
         {
           label: "The body (abridged)",
@@ -120,7 +120,7 @@ export const formats: CodeCategory = {
   files: [
     {
       path: "schema/process.schema.json",
-      role: "The format of a process: head, placement, review, prerequisites, participants (lanes) and steps.",
+      role: "The format of a pattern: head, placement, review, prerequisites, participants (lanes) and steps.",
       requirements: [
         { text: "Unknown fields are refused here and in every nested object: a field the server does not know would be stored, exported and shown nowhere, and a misspelt one would silently do nothing.", at: "\"additionalProperties\": false," },
         { text: "Three states and no more: rights (`canSee`, `CanSeeDraft`), skills, the index and the counts all decide by `status`, so a fourth value would be shown to everybody and handled nowhere.", at: "\"status\": {" },
@@ -139,11 +139,11 @@ export const formats: CodeCategory = {
     },
     {
       path: "schema/catalog.schema.json",
-      role: "The format of the lists: tiers, paths, environments, languages, teams with the tribes and domains that group them, practices, platforms, categories, tools and architecture patterns.",
+      role: "The format of the lists: tiers, paths, environments, languages, teams with the tribes and domains that group them, practices, platforms, categories, tools and architectures.",
       requirements: [
         { text: "An icon id has exactly the shape of a SHA-256 (`icons.ValidID` checks the same); whether that icon is stored is checked by the server (`knownIcons`), not by the schema.", at: "\"pattern\": \"^[a-f0-9]{64}$\"," },
         { text: "`contacts` may not be empty (`minProperties: 1`): no contacts means leaving the object out, which `groups.go` does for an empty set.", at: "\"minProperties\": 1," },
-        { text: "`paths` is not required, so lists stored before there were paths stay valid; the upgrade adds them once (`upgrade/lists.go`).", at: "\"description\": \"Paths a process or standard can be for: greenfield" },
+        { text: "`paths` is not required, so lists stored before there were paths stay valid; the upgrade adds them once (`upgrade/lists.go`).", at: "\"description\": \"Paths a pattern or standard can be for: greenfield" },
         { text: "`patterns`, `tribes` and `domains` are not required: lists without them have none, and nothing adds any (an organisation names its own).", at: "\"description\": \"Pillars: groups of teams." },
         { text: "A team's `pillar`, a pillar's `tribe` and a tribe's `domain` are slugs only here (a team has no `tribe` any more: lists of that shape are converted by `upgrade/pillars.go`); that they are entries of their lists is checked by `docs.Check` and the app's `validateCatalog`, in words.", at: "\"description\": \"Id of the pillar (from the pillars list) this team is part of. Leave out when it is part of none.\"" },
         { text: "A path's picture is one of the built-in set (`PATH_SYMBOLS` in `marks.tsx` draws exactly these); a picture the app cannot draw is refused, not shown as a broken mark.", at: "\"symbol\": {" },
@@ -174,9 +174,9 @@ export const formats: CodeCategory = {
       requirements: [
         { text: "Must stay in step with the errors of `src/lib/validate.ts`: a rule only here refuses saves the app thought fine; a rule only there is not enforced.", at: "// The format of a document is checked against the JSON schema. This file checks what a schema" },
         { text: "A category, practice or platform that is not in the lists is refused: `stillUsed` and the rights by platform and practice depend on every id being an entry. An unknown owning team is not checked here.", at: "if id != \"\" && !has(list, id) {" },
-        { text: "Every path a process or standard names must be in the list of paths (the app's `checkPaths` says the same in its words): otherwise `stillUsed` could not protect it and the filters would offer a path that does not exist. Test: `docs/paths_test.go`.", at: "add(\"paths[%d]: %q is not a known path. Known paths: %s\", i, id, ids(l.Paths))" },
-        { text: "The paths a document names count as uses of the list, so `stillUsed` refuses to remove a path that a process or standard (also a draft) still names. Working drafts are not counted: one that names a removed path is refused at publish until it names another. Test: `httpapi/paths_test.go`.", at: "list(\"paths\", p.Paths...)" },
-        { text: "Every architecture pattern a process or standard is tagged with must be in the list (the app's `checkPatterns` says the same); the patterns count as uses, so `stillUsed` protects them. Test: `docs/patterns_test.go`.", at: "add(\"patterns[%d]: %q is not a known architecture pattern. Known architecture patterns: %s\", i, id, ids(l.Patterns))" },
+        { text: "Every path a pattern or standard names must be in the list of paths (the app's `checkPaths` says the same in its words): otherwise `stillUsed` could not protect it and the filters would offer a path that does not exist. Test: `docs/paths_test.go`.", at: "add(\"paths[%d]: %q is not a known path. Known paths: %s\", i, id, ids(l.Paths))" },
+        { text: "The paths a document names count as uses of the list, so `stillUsed` refuses to remove a path that a pattern or standard (also a draft) still names. Working drafts are not counted: one that names a removed path is refused at publish until it names another. Test: `httpapi/paths_test.go`.", at: "list(\"paths\", p.Paths...)" },
+        { text: "Every architecture a pattern or standard is tagged with must be in the list (the app's `checkPatterns` says the same); the architectures count as uses, so `stillUsed` protects them. Test: `docs/patterns_test.go`.", at: "add(\"patterns[%d]: %q is not a known architecture. Known architectures: %s\", i, id, ids(l.Patterns))" },
         { text: "A team's pillar, a pillar's tribe and a tribe's domain must be entries of their lists, said as the app says it (`unknownGroupSentence`). Test: `docs/tribes_test.go`.", at: "add(\"teams[%d].pillar: %s\", i, unknownGroup(\"team\", t, \"pillar\"))" },
         { text: "`Removed` gives the entries a new version of the lists drops, as `<list>/<id>`; `stillUsed` refuses them while a document or a role still names them.", at: "func Removed(old, new Lists) []string {" },
         { text: "A service is performed by a team of the list and requested through a web link; its description passes the rich-text gate (`richtext.Check`). The sentences are the app's (`unknownTeamSentence`, `listIssueText`). Test: `docs/services_test.go`.", at: "if p := richtext.Check(s.Description, what); p != \"\" {" },
@@ -186,7 +186,7 @@ export const formats: CodeCategory = {
     },
     {
       path: "server/internal/docs/paths.go",
-      role: "The names of the paths and of the architecture patterns as the skills, the chunk text and the MCP server write them (with their other names), and the check that an other name belongs to one entry of its list only.",
+      role: "The names of the paths and of the architectures as the skills, the chunk text and the MCP server write them (with their other names), and the check that an other name belongs to one entry of its list only.",
       requirements: [
         { text: "One wording for every machine reader: \"Paved path (also called golden path, paved road)\", so a search for \"golden path\" finds what is on the paved path in the index too. The app's `pathWords` (`src/lib/paths.ts`) gives the word search the same names.", at: "func PathNames(list []Named, ids []string) string {" },
         { text: "An other name belongs to one path and is no other path's name, whatever its case; otherwise a search or an agent's `path=` could not tell which path is meant. Same sentences as the app's `otherNameClashes`.", at: "func otherNameClashes(paths []Named) []string {" },
@@ -207,14 +207,14 @@ export const formats: CodeCategory = {
       role: "Import of files into the database and export of the database to files.",
       requirements: [
         { text: "Each file goes through the caller's checks (`st.validate` in `main.go`: schema, then `docs.Check`); a file that fails is reported and skipped, the rest is imported.", at: "if validate != nil {" },
-        { text: "The lists are imported first, so processes and standards are checked against the lists of the same folder.", at: "if file := filepath.Join(dir, \"catalog\", \"catalog.json\"); exists(file) {" },
+        { text: "The lists are imported first, so patterns and standards are checked against the lists of the same folder.", at: "if file := filepath.Join(dir, \"catalog\", \"catalog.json\"); exists(file) {" },
         { text: "Export removes the files of documents that no longer exist, so a folder that is exported again mirrors the database.", at: "func (s *Store) ExportDir(ctx context.Context, dir string) (int, error) {" },
       ],
       tests: ["server/cmd/server/main_test.go"],
     },
     {
       path: "scripts/validate.ts",
-      role: "`npm run validate [folder]`: checks the lists, processes and standards of a folder with the app's checker.",
+      role: "`npm run validate [folder]`: checks the lists, patterns and standards of a folder with the app's checker.",
       requirements: [
         { text: "Another folder is checked over the repository's sample, as `npm run db:demo` loads it: it may name the sample documents and, without lists of its own, uses the sample lists.", at: "const overSample = root !== repo;" },
         { text: "The file name must be the document's id: import takes the id from the file name, and `docs.SaveIn` refuses a body whose id differs.", at: "if (id && f !== `${id}.json`) issues.push({ level: \"error\", path: \"id\", message: `file name must be ${id}.json` });" },
@@ -225,22 +225,22 @@ export const formats: CodeCategory = {
       path: "scripts/prompt.ts",
       role: "`npm run prompt`: writes the prompts for chat assistants to `docs/llm-prompt.md` and `docs/llm-prompt-standards.md` from the sample content.",
       requirements: [
-        { text: "Uses the app's own `createPrompt` with the sample lists and titles; run it after changing a format, or the shared prompt asks for the old one.", at: "fs.writeFileSync(\"docs/llm-prompt.md\", createPrompt(\"\", processes, catalog, standards));" },
+        { text: "Uses the app's own `createPrompt` with the sample lists and titles; run it after changing a format, or the shared prompt asks for the old one.", at: "fs.writeFileSync(\"docs/llm-prompt.md\", createPrompt(\"\", patterns, catalog, standards));" },
       ],
       tests: ["src/lib/__tests__/misc.test.ts"],
     },
     {
       path: "scripts/reviews.ts",
-      role: "`npm run reviews [folder]`: lists the processes and standards whose review is overdue or due within 30 days, by owning team.",
+      role: "`npm run reviews [folder]`: lists the patterns and standards whose review is overdue or due within 30 days, by owning team.",
       requirements: [
-        { text: "Exits 1 when something is overdue, so a scheduled job can notify the owners; it reads files (the sample, or a folder from `npm run export`), never the database.", at: "process.exit(overdue ? 1 : 0);" },
+        { text: "Exits 1 when something is overdue, so a scheduled job can notify the owners; it reads files (the sample, or a folder from `npm run export`), never the database.", at: "pattern.exit(overdue ? 1 : 0);" },
         { text: "It has no reader: today is the UTC day, as the MCP server counts it.", at: "const utcToday = today(new Date(), \"UTC\");" },
       ],
       tests: ["src/lib/__tests__/review.test.ts"],
     },
     {
       path: "src/lib/prompt.ts",
-      role: "The prompts that let any chat assistant write a process or standard in the format.",
+      role: "The prompts that let any chat assistant write a pattern or standard in the format.",
       requirements: [
         { text: "Describes the format in words: a field added to the schema but not here is never filled by an assistant.", at: "export function createPrompt(text: string, known: KnownProcess[], catalog?: Catalog, standards: KnownProcess[] = []): string {" },
       ],
@@ -338,7 +338,7 @@ export const formats: CodeCategory = {
     },
     {
       path: "processes/request-gcp-project.json",
-      role: "Sample content: the process most examples in this map use.",
+      role: "Sample content: the pattern most examples in this map use.",
       requirements: [
         { text: "Sample files fill an empty database; changing them changes no running installation unless they are imported (`npm run db:import`).", at: "\"id\": \"request-gcp-project\"," },
       ],
@@ -348,7 +348,7 @@ export const formats: CodeCategory = {
       path: "catalog/catalog.json",
       role: "The sample lists; its icons are in `catalog/icons/<id>.<ext>`.",
       requirements: [
-        { text: "Imported before the processes and standards, which pick from it; its icons are imported before it, so it never names one that is missing.", at: "\"teams\": [" },
+        { text: "Imported before the patterns and standards, which pick from it; its icons are imported before it, so it never names one that is missing.", at: "\"teams\": [" },
         { text: "The three paths (Greenfield, Brownfield, Paved path) are the same entries as `upgrade.DefaultPaths` (a test compares them). A sample document names a path only when it is meant only for that kind of work.", at: "\"paths\": [" },
       ],
       tests: ["server/internal/icons/store_test.go"],

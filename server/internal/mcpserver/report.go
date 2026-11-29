@@ -18,8 +18,8 @@ import (
 // ReportInput is what report_problem takes.
 type ReportInput struct {
 	TargetKind string `json:"targetKind" jsonschema:"process or standard"`
-	TargetID   string `json:"targetId" jsonschema:"the id of the process or standard"`
-	ItemID     string `json:"itemId,omitempty" jsonschema:"the step id (process) or requirement id (standard) the problem is about; leave out for the whole document"`
+	TargetID   string `json:"targetId" jsonschema:"the id of the pattern or standard"`
+	ItemID     string `json:"itemId,omitempty" jsonschema:"the step id (pattern) or requirement id (standard) the problem is about; leave out for the whole document"`
 	Kind       string `json:"kind" jsonschema:"broken (does not work), outdated (no longer true), unclear (hard to follow) or idea (a suggestion)"`
 	Text       string `json:"text" jsonschema:"what happened, in a sentence or two, 3 to 2000 characters, written for the owning team"`
 }
@@ -42,7 +42,7 @@ func (s *Server) addReport(srv *mcp.Server) {
 	tool(s, srv, &mcp.Tool{
 		Name:        "report_problem",
 		Annotations: &mcp.ToolAnnotations{Title: "Report a problem", DestructiveHint: &f, OpenWorldHint: &f},
-		Description: "File feedback about a process or standard (or one step or requirement of it) on behalf of the person you act for, the same as the flag in the portal: " +
+		Description: "File feedback about a pattern or standard (or one step or requirement of it) on behalf of the person you act for, the same as the flag in the portal: " +
 			"the owning team is told and sees it with that person as the author. Use it when a step does not work, something is outdated or unclear, or for a suggestion. " +
 			"Say what happened in plain words. Each person can report at most " + strconv.Itoa(feedback.MaxPerHour) + " items an hour, in the portal and through agents together.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in ReportInput) (Report, string, error) {
@@ -69,10 +69,10 @@ func (s *Server) report(ctx context.Context, who actor, in ReportInput) (Report,
 		kind = docs.Process
 	}
 	if kind != docs.Process && kind != docs.Standard {
-		return Report{}, problem("targetKind must be process or standard.")
+		return Report{}, problem(`targetKind must be "process" (a pattern) or "standard".`)
 	}
 	id, item := strings.TrimSpace(in.TargetID), strings.TrimSpace(in.ItemID)
-	what, part := "process", "step"
+	what, part := "pattern", "step"
 	if kind == docs.Standard {
 		what, part = "standard", "requirement"
 	}
@@ -91,7 +91,7 @@ func (s *Server) report(ctx context.Context, who actor, in ReportInput) (Report,
 	case !found || t.Status == "draft":
 		return Report{}, notFound(kind, id)
 	case item != "" && t.Items[item] == "":
-		return Report{}, problemf("The %s “%s” has no %s “%s”. Use get_%s to see the ids of its %ss.", what, id, part, item, what, part)
+		return Report{}, problemf("The %s “%s” has no %s “%s”. Use get_%s to see the ids of its %ss.", what, id, part, item, kind, part)
 	case !feedback.ValidKind(in.Kind):
 		return Report{}, problem("Choose what kind of problem this is: " + strings.Join(feedback.Kinds, ", ") + ".")
 	case textProblem != "":

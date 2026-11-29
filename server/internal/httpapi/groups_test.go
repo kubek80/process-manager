@@ -130,20 +130,20 @@ func TestAMemberIsToldWhoCanPublish(t *testing.T) {
 	e.storeDraft("pub1", "active")
 	m := e.as(morgan)
 	for _, c := range []struct{ method, path, body, want string }{
-		{"POST", "/api/processes/pub1/publish?rev=1", "", "Only an owner of the platform “Google Cloud”, or a process editor, can publish this process. Your draft is saved for them."},
-		{"PUT", "/api/processes/np1?base=1", e.variant("np1", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can publish this process. Save it as a draft for them."},
-		{"PUT", "/api/processes/np1?base=1", e.variant("np1", "deprecated", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can retire this process."},
-		{"PUT", "/api/processes/pub1?base=1", e.variant("pub1", "draft", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can hide this process from readers."},
-		{"PUT", "/api/processes/old?base=1", e.variant("old", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can bring back this process."},
-		{"PUT", "/api/processes/old?base=1", e.variant("old", "deprecated", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can change this process as readers see it. Save your changes as a draft for them."},
-		{"PUT", "/api/processes/pub1?base=1", e.variant("pub1", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can change this process as readers see it. Save your changes as a draft for them."},
-		{"PUT", "/api/processes/pub1?base=1", e.variant("pub1", "deprecated", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can retire this process."},
-		{"PUT", "/api/processes/brand-new?base=0", e.variant("brand-new", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can publish this process. Save it as a draft for them."},
-		{"PUT", "/api/processes/np1?base=1&draft=1", e.variant("np1", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a process editor, can publish this process. Your draft is saved for them."},
+		{"POST", "/api/processes/pub1/publish?rev=1", "", "Only an owner of the platform “Google Cloud”, or a pattern editor, can publish this pattern. Your draft is saved for them."},
+		{"PUT", "/api/processes/np1?base=1", e.variant("np1", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can publish this pattern. Save it as a draft for them."},
+		{"PUT", "/api/processes/np1?base=1", e.variant("np1", "deprecated", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can retire this pattern."},
+		{"PUT", "/api/processes/pub1?base=1", e.variant("pub1", "draft", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can hide this pattern from readers."},
+		{"PUT", "/api/processes/old?base=1", e.variant("old", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can bring back this pattern."},
+		{"PUT", "/api/processes/old?base=1", e.variant("old", "deprecated", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can change this pattern as readers see it. Save your changes as a draft for them."},
+		{"PUT", "/api/processes/pub1?base=1", e.variant("pub1", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can change this pattern as readers see it. Save your changes as a draft for them."},
+		{"PUT", "/api/processes/pub1?base=1", e.variant("pub1", "deprecated", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can retire this pattern."},
+		{"PUT", "/api/processes/brand-new?base=0", e.variant("brand-new", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can publish this pattern. Save it as a draft for them."},
+		{"PUT", "/api/processes/np1?base=1&draft=1", e.variant("np1", "active", "Xxx"), "Only an owner of the platform “Google Cloud”, or a pattern editor, can publish this pattern. Your draft is saved for them."},
 		// a standard of the platform and the practice: published, either owner can; first published, an owner of both
 		{"PUT", "/api/standards/" + iac + "?base=1", e.body(docs.Standard, iac, `"summary": "`, `"summary": "Changed. `), "Only an owner of the platform “Google Cloud”, an owner of the practice “Engineering”, or a standards editor, can change this standard as readers see it. Save your changes as a draft for them."},
 		{"PUT", "/api/standards/sx1?base=0", strings.Replace(e.body(docs.Standard, iac, `"id": "`+iac+`"`, `"id": "sx1"`), `"status": "active"`, `"status": "active"`, 1), "Only somebody who owns both the platform “Google Cloud” and the practice “Engineering”, or a standards editor, can publish this standard. Save it as a draft for them."},
-		{"DELETE", "/api/processes/np1?base=1", "", "Only an owner of the platform “Google Cloud”, or a process editor, can delete this process."},
+		{"DELETE", "/api/processes/np1?base=1", "", "Only an owner of the platform “Google Cloud”, or a pattern editor, can delete this pattern."},
 		// a standard of the platform and the practice: either owner can
 		{"POST", "/api/standards/" + iac + "/review?base=1", "", "Only the team that owns this, and the people who can edit it, can confirm its review."},
 		{"DELETE", "/api/standards/" + iac + "?base=1", "", "Only an owner of the platform “Google Cloud”, an owner of the practice “Engineering”, or a standards editor, can delete this standard."},
@@ -168,7 +168,7 @@ func TestAMemberPutsDraftsOnlyWhereTheyAreAMemberOrOwner(t *testing.T) {
 	m := e.as(morgan)
 	// on a platform that is not theirs: refused by what the body says, whether the id exists or not
 	status, out := m.do("PUT", "/api/processes/x?base=0", strings.Replace(e.variant("x", "draft", "X"), `"platform": "google-cloud"`, `"platform": "azure"`, 1))
-	if status != 403 || out["error"] != "You can only save a draft of a process that belongs to a platform or practice you are a member of." {
+	if status != 403 || out["error"] != "You can only save a draft of a pattern that belongs to a platform or practice you are a member of." {
 		t.Fatalf("%d %v", status, out)
 	}
 	// in their practice, but onto a platform that is not theirs
@@ -176,7 +176,7 @@ func TestAMemberPutsDraftsOnlyWhereTheyAreAMemberOrOwner(t *testing.T) {
 	status, out = m.do("PUT", "/api/processes/eng?base=0", eng)
 	wantStatus(t, status, 200, out)
 	status, out = m.do("PUT", "/api/processes/eng?base=1", strings.Replace(eng, `"practice": "engineering",`, `"practice": "engineering", "platform": "azure",`, 1))
-	if status != 403 || out["error"] != "Only an owner or member of the platform “Azure”, or a process editor, can put this process on that platform or take it off it." {
+	if status != 403 || out["error"] != "Only an owner or member of the platform “Azure”, or a pattern editor, can put this pattern on that platform or take it off it." {
 		t.Fatalf("%d %v", status, out)
 	}
 	// the same through unpublished changes: the published library is in their practice, on GitHub
@@ -515,7 +515,7 @@ func TestTheFirstPublicationNeedsTheWholePlacement(t *testing.T) {
 	shared := func(id, status, practice string) string {
 		return strings.Replace(e.variant(id, status, "Shared "+id), `"platform": "google-cloud",`, `"platform": "google-cloud", "practice": "`+practice+`",`, 1)
 	}
-	const both = "Only somebody who owns both the platform “Google Cloud” and the practice “Cyber security”, or a process editor, can publish this process."
+	const both = "Only somebody who owns both the platform “Google Cloud” and the practice “Cyber security”, or a pattern editor, can publish this pattern."
 	r := e.as(riley)
 	status, out := r.do("PUT", "/api/processes/rx1?base=0", shared("rx1", "active", "security"))
 	if status != 403 || out["error"] != both+" Save it as a draft for them." {
@@ -555,11 +555,11 @@ func TestTheFirstPublicationNeedsTheWholePlacement(t *testing.T) {
 		wantStatus(t, status, 200, out)
 	}
 	status, out = e.as(casey).do("POST", draftPath(docs.Process, "co1", "publish", 1), nil)
-	if status != 403 || out["error"] != "Only somebody who owns both the platform “Google Cloud” and the practice “Engineering”, or a process editor, can publish this process. Your draft is saved for them." {
+	if status != 403 || out["error"] != "Only somebody who owns both the platform “Google Cloud” and the practice “Engineering”, or a pattern editor, can publish this pattern. Your draft is saved for them." {
 		t.Fatalf("an owner of one: %d %v", status, out)
 	}
 	status, out = e.as(casey).do("PUT", "/api/processes/co1?base=1", shared("co1", "active", "engineering"))
-	if status != 403 || out["error"] != "Only somebody who owns both the platform “Google Cloud” and the practice “Engineering”, or a process editor, can publish this process. Save it as a draft for them." {
+	if status != 403 || out["error"] != "Only somebody who owns both the platform “Google Cloud” and the practice “Engineering”, or a pattern editor, can publish this pattern. Save it as a draft for them." {
 		t.Fatalf("%d %v", status, out)
 	}
 	status, out = e.as(morgan).do("POST", draftPath(docs.Process, "co1", "publish", 1), nil)
@@ -592,7 +592,7 @@ func TestPublishingAMovedWorkingDraftChecksTheMove(t *testing.T) {
 	status, out := e.as(morgan).do("PUT", drafts+"?rev=0", moved)
 	wantStatus(t, status, 200, out)
 	status, out = e.as(riley).do("POST", "/api/processes/"+gcp+"/publish?rev=1", nil)
-	if status != 403 || out["error"] != "Only an owner of the practice “Engineering”, or a process editor, can put this process in that practice or take it out of it." {
+	if status != 403 || out["error"] != "Only an owner of the practice “Engineering”, or a pattern editor, can put this pattern in that practice or take it out of it." {
 		t.Fatalf("%d %v", status, out)
 	}
 	status, out = e.as(jordan).do("POST", "/api/processes/"+gcp+"/publish?rev=1", nil)
@@ -713,9 +713,9 @@ func TestAPublicationRecordsWhoSavedTheChanges(t *testing.T) {
 	status, out = j.do("POST", "/api/processes/"+gcp+"/publish?rev=1&note=Looks+right", nil)
 	wantStatus(t, status, 200, out)
 	// a never-published draft by morgan, stored as the document, published by jordan with a plain save
-	status, out = m.do("PUT", "/api/processes/m1?base=0", e.variant("m1", "draft", "Morgan's process"))
+	status, out = m.do("PUT", "/api/processes/m1?base=0", e.variant("m1", "draft", "Morgan's pattern"))
 	wantStatus(t, status, 200, out)
-	status, out = j.do("PUT", "/api/processes/m1?base=1", e.variant("m1", "active", "Morgan's process"))
+	status, out = j.do("PUT", "/api/processes/m1?base=1", e.variant("m1", "active", "Morgan's pattern"))
 	wantStatus(t, status, 200, out)
 	// one through its working draft (draft=R)
 	status, out = m.do("PUT", "/api/processes/m2?base=0", e.variant("m2", "draft", "Second"))

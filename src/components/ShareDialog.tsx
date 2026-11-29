@@ -4,6 +4,7 @@ import { appBase, canShareNatively, copiedStatus, linkAndTitle, mailtoLink, nati
 import { copyText } from "../lib/store";
 import { Modal } from "./ui";
 import "../share.css";
+import { kindNoun } from "../lib/kinds";
 
 type What = "link" | "title";
 
@@ -40,7 +41,7 @@ export function ShareDialog({ info, onClose }: { info: ShareInfo; onClose: () =>
       if (!shareCancelled(e)) setProblem("This device could not share it. Copy the link instead.");
     }
   };
-  const noun = info.kind === "process" ? "process" : "standard";
+  const noun = kindNoun(info.kind);
   const done = (what: What) => copied === what;
   return (
     <Modal title={`Share “${info.title}”`} subtitle={`Send the ${noun} to a colleague. Nothing is posted for you.`} onClose={onClose}>

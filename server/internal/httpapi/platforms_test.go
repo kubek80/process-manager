@@ -18,12 +18,12 @@ const (
 	notTheirs = "Only %s editors and the owners of its platform or practice can change this %s."
 )
 
-func notYoursFor(kind string) string { return fmt.Sprintf(notYours, kind) }
+func notYoursFor(kind string) string { return fmt.Sprintf(notYours, word[kind]) }
 func notTheirsFor(kind string) string {
 	if kind == docs.Standard {
 		return fmt.Sprintf(notTheirs, "standards", kind)
 	}
-	return fmt.Sprintf(notTheirs, kind, kind)
+	return fmt.Sprintf(notTheirs, word[kind], word[kind])
 }
 
 func wantError(t *testing.T, status int, body map[string]any, wantStatus int, wantText string) {

@@ -52,7 +52,7 @@ export function GovernedSections<T extends Process | Standard>({ kind, doc, save
       </EditSection>
       {/* a tag, not a limit; with no patterns listed only whoever may add them is told where */}
       {((catalog.patterns ?? []).length > 0 || (doc.patterns ?? []).length > 0 || canManageLists(perms)) && (
-        <EditSection title="Architecture patterns" hint="Tag it with the ways of building systems it is about, such as event-driven or microservices, so that people who build that way find it. A tag hides nothing from anybody: most are tagged with none." folded={!has("patterns")}
+        <EditSection title="Architectures" hint="Tag it with the ways of building systems it is about, such as event-driven or microservices, so that people who build that way find it. A tag hides nothing from anybody: most are tagged with none." folded={!has("patterns")}
           summary={doc.patterns?.length ? patternLabel(catalog, doc.patterns) : none("Not tagged")}>
           <PatternsEditor value={doc.patterns} onChange={(patterns) => set({ patterns } as Partial<T>)} />
         </EditSection>
@@ -139,8 +139,8 @@ export function ProcessBefore({ process, all, set }: { process: Process; all: Pr
                 <textarea rows={1} className="grow" value={q.description ?? ""} maxLength={400} placeholder="Why it is needed, how to check" aria-label={`About prerequisite ${i + 1}`} onChange={(e) => upd({ description: e.target.value })} />
               </div>
               <div className="row indent">
-                <select value={q.processId ?? ""} aria-label={`Process that provides prerequisite ${i + 1}`} onChange={(e) => upd({ processId: e.target.value || undefined })}>
-                  <option value="">No process for this</option>
+                <select value={q.processId ?? ""} aria-label={`Pattern that provides prerequisite ${i + 1}`} onChange={(e) => upd({ processId: e.target.value || undefined })}>
+                  <option value="">No pattern for this</option>
                   {all.filter((p) => p.id !== process.id).map((p) => <option key={p.id} value={p.id}>Get it via: {p.title}</option>)}
                 </select>
               </div>
@@ -180,7 +180,7 @@ export function ProcessPeople({ process, set }: { process: Process; set: Set }) 
                 onChange={(e) => set({ actors: actors.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
             </div>
             <div className="row indent">
-              <textarea rows={1} className="grow" value={a.description ?? ""} maxLength={200} placeholder={i === 0 ? "The person following this process" : "How to reach them"} aria-label={`About participant ${i + 1}`}
+              <textarea rows={1} className="grow" value={a.description ?? ""} maxLength={200} placeholder={i === 0 ? "The person following this pattern" : "How to reach them"} aria-label={`About participant ${i + 1}`}
                 onChange={(e) => set({ actors: actors.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)) })} />
             </div>
             {i > 0 && (
@@ -231,7 +231,7 @@ export function ProcessLinks({ process, set }: { process: Process; set: Set }) {
 /** The standards following this process helps to meet. */
 export function ProcessStandards({ process, standards, set }: { process: Process; standards: Standard[]; set: Set }) {
   return (
-    <EditSection title="Standards it helps to meet" hint="Shown on the process and on each standard, so readers of a standard find the way to comply.">
+    <EditSection title="Standards it helps to meet" hint="Shown on the pattern and on each standard, so readers of a standard find the way to comply.">
       <div className="chips" role="group" aria-label="Standards it helps to meet">
         {standards.map((s) => {
           const on = process.standards?.includes(s.id) ?? false;

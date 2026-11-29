@@ -51,7 +51,7 @@ func otherNameClashes(paths []Named) []string {
 // otherPatternNameClashes: the same for the architecture patterns (patternNameClashes in
 // src/lib/patterns.ts).
 func otherPatternNameClashes(patterns []Named) []string {
-	return nameClashes("patterns", "architecture pattern", "architecture patterns", patterns)
+	return nameClashes("patterns", "architecture", "architectures", patterns)
 }
 
 func nameClashes(key, one, many string, entries []Named) []string {

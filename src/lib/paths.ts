@@ -67,7 +67,7 @@ export function pathsOf<T extends { id: string; name: string } = PathEntry>(list
 
 /** "This process is for Greenfield and Paved path." / "This standard applies whatever the path." */
 export function pathsSentence(kind: TargetKind, entries: Pick<PathEntry, "name">[]): string {
-  const subject = kind === "process" ? "This process" : "This standard";
+  const subject = kind === "process" ? "This pattern" : "This standard";
   if (!entries.length) return `${subject} applies whatever the path.`;
   const names = entries.map((e) => e.name);
   const said = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;

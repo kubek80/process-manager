@@ -246,7 +246,7 @@ func TestStatisticsAsASpreadsheet(t *testing.T) {
 	if len(records) != 11 || strings.Join(records[0], "|") != "Type|Title|Id|Status|Owning team|Platform|Practice|Category|Views|People|Skill downloads|Upvotes in the period|Upvotes in total|Open feedback|Feedback handled in the period" {
 		t.Fatalf("header: %v (%d lines)", records[0], len(records))
 	}
-	if got := strings.Join(records[1], "|"); got != "Process|Request a GCP project|request-gcp-project|Active|Cloud Platform team|Google Cloud||Cloud|2|2|1|1|2|1|1" {
+	if got := strings.Join(records[1], "|"); got != "Pattern|Request a GCP project|request-gcp-project|Active|Cloud Platform team|Google Cloud||Cloud|2|2|1|1|2|1|1" {
 		t.Fatalf("first row: %s", got)
 	}
 	found := false

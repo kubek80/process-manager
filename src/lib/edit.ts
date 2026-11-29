@@ -489,7 +489,7 @@ export function blankProcess(existingIds: string[], title = "", belongs: Belongs
     $schema: "../schema/process.schema.json",
     schemaVersion: "1.0",
     id: uniqueId(slugify(title) || "new-process", existingIds),
-    title: title.trim() || "New process",
+    title: title.trim() || "New pattern",
     summary: EXAMPLE.processSummary,
     ...belongs,
     updatedAt: today(),

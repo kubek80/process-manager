@@ -69,7 +69,7 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
         {narrowed && <span className="req-only">Only for <DimTags doc={r} compact /></span>}
         {r.processId && (
           <button className="prereq-link" disabled={!helper || !!onSelect} onClick={() => helper && go({ page: "process", id: helper.id, tab: "flow" })}>
-            <Workflow size={13} />{helper ? <>How: {helper.title}</> : <>Process “{r.processId}” not described yet</>}
+            <Workflow size={13} />{helper ? <>How: {helper.title}</> : <>Pattern “{r.processId}” not described yet</>}
           </button>
         )}
         {r.review && (
@@ -213,7 +213,7 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
       </div>
       <EditSection title="How to comply">
         <Rows label="Steps to comply" hint="One action per item" items={r.guidance ?? []} onChange={(guidance) => onChange({ guidance })} placeholder="e.g. Use the logging library's redaction list." />
-        <Field label="Process that helps to comply">
+        <Field label="Pattern that helps to comply">
           <select value={r.processId ?? ""} onChange={(e) => onChange({ processId: e.target.value || undefined })}>
             <option value="">None</option>
             {processes.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}

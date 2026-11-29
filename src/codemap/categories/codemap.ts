@@ -92,9 +92,9 @@ export const codemap: CodeCategory = {
     },
     {
       path: "src/codemap/chart.ts",
-      role: "`flow` and `s`: a chart of the map is an ordinary process, drawn by the same map as the Guide's.",
+      role: "`flow` and `s`: a chart of the map is an ordinary pattern, drawn by the same map as the Guide's.",
       requirements: [
-        { text: "The note under a step's title travels in the step's `duration`, which the map shows under the title; a chart is never stored or validated as a real process.", at: "id, title, actor, type, ...(note ? { duration: note } : {})," },
+        { text: "The note under a step's title travels in the step's `duration`, which the map shows under the title; a chart is never stored or validated as a real pattern.", at: "id, title, actor, type, ...(note ? { duration: note } : {})," },
       ],
     },
     {

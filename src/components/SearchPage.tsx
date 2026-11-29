@@ -264,7 +264,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
 
   return (
     <div className="page search-page">
-      <h1 className="sr-only">Search processes and standards</h1>
+      <h1 className="sr-only">Search patterns and standards</h1>
       <div className="search-head">
         <SearchBox big value={text} onChange={type} onSubmit={submit} autoFocus={!q && !chosen.length} />
         {offered && <SearchModeSwitch mode={mode} onChange={setMode} provider={providerOf(me.search?.provider)} />}
@@ -323,7 +323,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
                   <span className="list-empty-icon" aria-hidden="true"><SearchX size={22} /></span>
                   <h2>Nothing found</h2>
                   <p className="muted">{otherKind > 0
-                    ? `None of the closest by meaning is a ${tab === "process" ? "process" : "standard"}${chosen.length ? " with these filters" : ""}. All kinds together give ${plural(otherKind, "result")}.`
+                    ? `None of the closest by meaning is a ${tab === "process" ? "pattern" : "standard"}${chosen.length ? " with these filters" : ""}. All kinds together give ${plural(otherKind, "result")}.`
                     : `None of the ${plural(closestAll, "closest result")} by meaning matches these filters.`}</p>
                   <div className="btn-row">
                     {otherKind > 0
@@ -349,12 +349,12 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
             <div className="list-empty search-empty">
               <span className="list-empty-icon" aria-hidden="true"><SearchX size={22} /></span>
               <h2>Nothing found</h2>
-              {processes.length + standards.length === 0 ? <p className="muted">There are no processes or standards yet.</p> : (
+              {processes.length + standards.length === 0 ? <p className="muted">There are no patterns or standards yet.</p> : (
                 <>
                   {/* the tab hides what the other kind gives: say so, and offer all kinds first */}
                   {otherKind > 0 && (
                     <p className="muted search-other-kind">
-                      {`No ${tab === "process" ? "process" : "standard"} ${shownQ.trim() ? `matches “${shownQ.trim()}”` : "matches"}${chosen.length ? " with these filters" : ""}. All kinds together give ${plural(otherKind, "result")}.`}
+                      {`No ${tab === "process" ? "pattern" : "standard"} ${shownQ.trim() ? `matches “${shownQ.trim()}”` : "matches"}${chosen.length ? " with these filters" : ""}. All kinds together give ${plural(otherKind, "result")}.`}
                     </p>
                   )}
                   {otherKind > 0 && (
@@ -383,7 +383,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
                     </p>
                   )}
                   <p className="muted small search-empty-browse">
-                    Or browse <a href={href({ page: "library" })}>all processes</a> and <a href={href({ page: "standards" })}>all standards</a>.
+                    Or browse <a href={href({ page: "library" })}>all patterns</a> and <a href={href({ page: "standards" })}>all standards</a>.
                   </p>
                   <AskForIt />
                 </>

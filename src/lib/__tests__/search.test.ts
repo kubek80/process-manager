@@ -129,7 +129,7 @@ describe("search: filters", () => {
       ["azure", 1, true], ["google-cloud", 2, false], ["unused", 0, false],
     ]);
     // the other filters are counted within the chosen platform
-    expect(out.options.type.map((o) => [o.label, o.count])).toEqual([["Processes", 1], ["Standards", 0]]);
+    expect(out.options.type.map((o) => [o.label, o.count])).toEqual([["Patterns", 1], ["Standards", 0]]);
     expect(out.options.rigour.map((o) => o.count)).toEqual([1, 0, 0]);
     expect(count("", {}, "category", "network")).toBe(2);
     expect(count("logs", {}, "category", "network")).toBe(1);
@@ -226,7 +226,7 @@ describe("search: labels and highlighting", () => {
 });
 
 describe("search: the sample content", () => {
-  it("finds every sample process and standard by its own title", () => {
+  it("finds every sample pattern and standard by its own title", () => {
     for (const d of [...sampleProcesses, ...sampleStandards]) {
       const out = search({ processes: sampleProcesses, standards: sampleStandards, catalog: sampleCatalog, q: d.title, drafts: true });
       expect(out.results[0]?.doc.id, d.title).toBe(d.id);
@@ -235,12 +235,12 @@ describe("search: the sample content", () => {
 });
 
 describe("addresses of home and search", () => {
-  it("home is the start, the process library has its own address", () => {
+  it("home is the start, the pattern library has its own address", () => {
     expect(parseRoute("")).toEqual({ page: "home" });
     expect(parseRoute("#/")).toEqual({ page: "home" });
     expect(parseRoute("#/processes")).toEqual({ page: "library" });
     expect(href({ page: "home" })).toBe("#/");
-    expect(href({ page: "library" })).toBe("#/processes");
+    expect(href({ page: "library" })).toBe("#/patterns");
   });
   it("the results page carries the whole search", () => {
     const routes: Route[] = [
@@ -312,7 +312,7 @@ describe("filters of an old link", () => {
     expect(knownFilters({ platform: ["gcp", "google-cloud"], practice: ["nope"] }, cat, used))
       .toEqual({ filters: { platform: ["google-cloud"] }, dropped: 2 });
   });
-  it("keeps what a process or standard still uses, and what has no category", () => {
+  it("keeps what a pattern or standard still uses, and what has no category", () => {
     expect(knownFilters({ owner: ["old-team"], platform: ["azure"], category: [NO_CATEGORY] }, cat, used))
       .toEqual({ filters: { owner: ["old-team"], platform: ["azure"], category: [NO_CATEGORY] }, dropped: 0 });
   });

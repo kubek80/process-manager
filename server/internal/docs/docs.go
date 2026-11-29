@@ -691,6 +691,15 @@ func Fingerprint(v any) string {
 	return hex.EncodeToString(sum[:8])
 }
 
+// KindWord is what a kind is called in a sentence for people and agents: the kind "process" is a
+// pattern (the data, the API and the activity's actions keep "process").
+func KindWord(kind string) string {
+	if kind == Process {
+		return "pattern"
+	}
+	return kind
+}
+
 // Named is an entry of one of the lists.
 type Named struct {
 	ID      string `json:"id"`

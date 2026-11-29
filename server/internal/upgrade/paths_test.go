@@ -68,7 +68,7 @@ func TestListsWithoutPathsGetThemOnce(t *testing.T) {
 	valid(t, set, l, docs.Catalog, "the lists", cat.Body)
 	// a document without paths is valid as it is: not rewritten
 	if _, p := f.body(t, docs.Process, "p"); p.Version != 1 {
-		t.Fatalf("process v%d", p.Version)
+		t.Fatalf("pattern v%d", p.Version)
 	}
 	logged := activity(t, pool)
 	if !strings.Contains(logged, "content.convert lists "+upgrade.PathsSummary) {

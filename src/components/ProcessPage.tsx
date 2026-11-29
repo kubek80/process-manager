@@ -120,8 +120,8 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         </>}
         notice={(status === "deprecated" || ((editor || manages) && review.state === "overdue")) && <>
           {status === "deprecated" && (
-            <Alert tone="warning" className="banner" title="This process is retired">
-              {replacement ? <>Use <a className="kind-link process" href={`#/p/${replacement.id}/flow`}>{replacement.title}</a> instead.</> : "It is kept for reference only."}
+            <Alert tone="warning" className="banner" title="This pattern is retired">
+              {replacement ? <>Use <a className="kind-link pattern" href={`#/p/${replacement.id}/flow`}>{replacement.title}</a> instead.</> : "It is kept for reference only."}
             </Alert>
           )}
           {(editor || manages) && review.state === "overdue" && (
@@ -131,14 +131,14 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         actions={<>
           {/* the review belongs to the team that owns the process, and to whoever may edit it */}
           {(editor || manages) && review.state !== "none" && status !== "draft" && <button className={`btn ${review.state === "soon" || review.state === "overdue" ? "review-due" : "quiet"}`} onClick={() => onReviewed(meta?.version ?? 0)}
-            disabled={!!blocked} title={blocked || "Confirm that this process is still correct. Restarts the review interval."}><CalendarCheck size={16} />Mark as reviewed</button>}
+            disabled={!!blocked} title={blocked || "Confirm that this pattern is still correct. Restarts the review interval."}><CalendarCheck size={16} />Mark as reviewed</button>}
           {drafts && <a className="btn primary" href={editHref}><Pencil size={16} />Edit</a>}
         </>}>
         {status !== "draft" && <DocEngagement kind="process" id={process.id} title={doc.title} summary={doc.summary} actions={!actionsOnTabs}
           open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={giveFeedback} />}
       </DocHead>
 
-      <DraftLine meta={meta} status={status} editHref={drafts ? editHref : undefined} noun="process"
+      <DraftLine meta={meta} status={status} editHref={drafts ? editHref : undefined} noun="pattern"
         publisher={drafts && !editor ? ownerOfWords([process.platform && platformName(catalog, process.platform), process.practice && practiceName(catalog, process.practice)].filter((x): x is string => !!x)) : undefined} />
 
       <div className="tabs-row">
@@ -207,7 +207,7 @@ export function PrereqGrid({ process, all, hasPre, tickPre, compact }: {
               {q.url && <a href={q.url} target="_blank" rel="noopener noreferrer">More information<ArrowUpRight size={13} /></a>}
               {q.processId && (
                 <button className="prereq-link" onClick={() => src && go({ page: "process", id: src.id, tab: "flow" })} disabled={!src || !tickPre}>
-                  <Workflow size={13} />{src ? <>Don’t have it? {src.title}</> : <>Process “{q.processId}” not described yet</>}
+                  <Workflow size={13} />{src ? <>Don’t have it? {src.title}</> : <>Pattern “{q.processId}” not described yet</>}
                 </button>
               )}
             </div>

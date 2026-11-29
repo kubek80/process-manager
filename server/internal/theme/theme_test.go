@@ -93,7 +93,7 @@ func TestDescribeSaysWhatChanged(t *testing.T) {
 		{theme.Look{Logo: logo}, theme.Look{Logo: other}, "logo replaced"},
 		{theme.Look{Logo: logo, Name: "A"}, theme.Look{Name: "A"}, "logo removed"},
 		{theme.Look{Name: "A", Process: "#111111"}, theme.Look{Name: "B", Standard: "#222222", Appearance: "device"},
-			"name “B”; colour of processes back to the default (teal); colour of standards #222222; appearance for new visitors as the device is set"},
+			"name “B”; colour of patterns back to the default (teal); colour of standards #222222; appearance for new visitors as the device is set"},
 		{theme.Look{Success: "#166534", Font: "inter"}, theme.Look{MainButton: "#15803d", OtherButtons: "#0369a1", Warning: "#ea580c", Info: "#2563eb", Problem: "#b91c1c"},
 			"colour of main buttons #15803d; colour of other buttons #0369a1; colour of success back to the default (Land); colour of warnings #ea580c; colour of information #2563eb; colour of problems #b91c1c; font back to the default (Roboto)"},
 		{theme.Look{}, theme.Look{Font: "inter"}, "font Inter"},

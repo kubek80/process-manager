@@ -99,16 +99,16 @@ export function StatisticsSection() {
         </section>
 
         <section className="admin-card" aria-labelledby="stat-docs">
-          <h2 id="stat-docs">Per process and standard <span>{rows.length}</span></h2>
+          <h2 id="stat-docs">Per pattern and standard <span>{rows.length}</span></h2>
           <div className="seg stat-seg" role="group" aria-label="Kind">
             {(["all", "process", "standard"] as const).map((k) => (
               <button key={k} className={`seg-item ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {k === "all" ? "All" : k === "process" ? "Processes" : "Standards"}<span className="seg-n">{stats.rows.filter((r) => k === "all" || r.kind === k).length}</span>
+                {k === "all" ? "All" : k === "process" ? "Patterns" : "Standards"}<span className="seg-n">{stats.rows.filter((r) => k === "all" || r.kind === k).length}</span>
               </button>
             ))}
           </div>
           {rows.length === 0 ? <p className="muted">Nothing to count yet.</p> : (
-            <div className="stat-table-wrap" tabIndex={0} role="region" aria-label="Statistics per process and standard">
+            <div className="stat-table-wrap" tabIndex={0} role="region" aria-label="Statistics per pattern and standard">
               <table className="stat-table">
                 <thead><tr>
                   <SortHead k="title" label="Name" />
@@ -155,7 +155,7 @@ export function StatisticsSection() {
           {groups.length === 0 ? <p className="muted">Nothing to count yet.</p> : (
             <div className="stat-table-wrap" tabIndex={0} role="region" aria-label={`Totals ${GROUP_LABEL[by].toLowerCase()}`}>
               <table className="stat-table">
-                <thead><tr><th>{GROUP_HEAD[by]}</th><th className="num">Processes and standards</th><th className="num">Views</th><th className="num" title="Different people; one person who read several counts once where the portal can tell">People</th><th className="num">Skill downloads</th><th className="num">Upvotes</th><th className="num">Feedback handled</th></tr></thead>
+                <thead><tr><th>{GROUP_HEAD[by]}</th><th className="num">Patterns and standards</th><th className="num">Views</th><th className="num" title="Different people; one person who read several counts once where the portal can tell">People</th><th className="num">Skill downloads</th><th className="num">Upvotes</th><th className="num">Feedback handled</th></tr></thead>
                 <tbody>
                   {groups.map((g) => (
                     <tr key={g.id || "none"} className={g.id ? "" : "stat-none"}>

@@ -367,7 +367,7 @@ func TestSearchProcessesByWords(t *testing.T) {
 	mustRefuse(t, cs, "search_processes", map[string]any{"category": "space travel"}, "There is no category “space travel”. Use get_catalog to see the categories.")
 	// words of the draft find nothing
 	text = mustCall(t, cs, "search_processes", map[string]any{"query": "secret plan"}, &out)
-	if out.Total != 0 || text != "No active processes match. Try fewer words or filters." {
+	if out.Total != 0 || text != "No active patterns match. Try fewer words or filters." {
 		t.Fatalf("%s %+v", text, out)
 	}
 }
@@ -462,7 +462,7 @@ func TestGetProcess(t *testing.T) {
 	cs := e.session(nil)
 	var p Process
 	text := mustCall(t, cs, "get_process", map[string]any{"id": "request-gcp-project"}, &p)
-	if !strings.HasPrefix(text, "Process “Request a GCP project” (request-gcp-project, version 1, owned by Cloud Platform team)") {
+	if !strings.HasPrefix(text, "Pattern “Request a GCP project” (request-gcp-project, version 1, owned by Cloud Platform team)") {
 		t.Fatalf("%s", text)
 	}
 	if p.Version != 1 || p.Actors[0].ID != "me" || p.Owner.Name != "Cloud Platform team" || p.Category.Name != "Cloud" || p.Rigour != "mandatory" || p.Notice != "" {
@@ -525,7 +525,7 @@ func TestGetProcess(t *testing.T) {
 
 	// a draft is exactly like nothing
 	want := func(id string) string {
-		return "There is no process “" + id + "”. Use search_processes to find the id."
+		return "There is no pattern “" + id + "”. Use search_processes to find the id."
 	}
 	mustRefuse(t, cs, "get_process", map[string]any{"id": draftProcess}, want(draftProcess))
 	mustRefuse(t, cs, "get_process", map[string]any{"id": "no-such-thing"}, want("no-such-thing"))
@@ -576,7 +576,7 @@ func TestGetMySteps(t *testing.T) {
 		len(add.After) != 1 || add.After[0].ID != "review-pull-request" {
 		t.Fatalf("%+v", add)
 	}
-	if !strings.HasPrefix(text, "5 steps of You in process “Request a GCP project”") {
+	if !strings.HasPrefix(text, "5 steps of You in pattern “Request a GCP project”") {
 		t.Fatalf("%s", text)
 	}
 	// another participant, by name; approvals are not for the agent
@@ -585,10 +585,10 @@ func TestGetMySteps(t *testing.T) {
 		t.Fatalf("%+v", m.Steps)
 	}
 	text, refused := call(t, cs, "get_my_steps", map[string]any{"id": "request-gcp-project", "actor": "the moon"}, nil)
-	if !refused || !strings.HasPrefix(text, "The process “request-gcp-project” has no participant “the moon”. Its participants are: me (You), budget-owner (Budget owner)") {
+	if !refused || !strings.HasPrefix(text, "The pattern “request-gcp-project” has no participant “the moon”. Its participants are: me (You), budget-owner (Budget owner)") {
 		t.Fatalf("%s", text)
 	}
-	mustRefuse(t, cs, "get_my_steps", map[string]any{"id": draftProcess}, "There is no process “"+draftProcess+"”. Use search_processes to find the id.")
+	mustRefuse(t, cs, "get_my_steps", map[string]any{"id": draftProcess}, "There is no pattern “"+draftProcess+"”. Use search_processes to find the id.")
 }
 
 func TestGetSkill(t *testing.T) {
@@ -606,7 +606,7 @@ func TestGetSkill(t *testing.T) {
 	}
 	mustRefuse(t, cs, "get_skill", map[string]any{"id": "process-request-gcp-project", "version": 7}, "The skill “process-request-gcp-project” has no version 7. Its latest version is 1.")
 	missing := func(id string) string {
-		return "There is no skill “" + id + "”. The skills of a process or standard are listed by get_process and get_standard."
+		return "There is no skill “" + id + "”. The skills of a pattern or standard are listed by get_process and get_standard."
 	}
 	mustRefuse(t, cs, "get_skill", map[string]any{"id": "process-nothing"}, missing("process-nothing"))
 	// a published process becomes a draft again: its skills, old versions included, are gone for agents
@@ -756,15 +756,15 @@ func TestReportProblem(t *testing.T) {
 	mustCall(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": retired, "kind": "idea", "text": "Remove this one."}, nil)
 
 	// refused: a draft (as if it did not exist), something unknown, a step that is not there, bad text
-	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": draftProcess, "kind": "idea", "text": "Looks good"}, "There is no process “"+draftProcess+"”. Use search_processes to find the id.")
+	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": draftProcess, "kind": "idea", "text": "Looks good"}, "There is no pattern “"+draftProcess+"”. Use search_processes to find the id.")
 	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "standard", "targetId": draftStandard, "kind": "idea", "text": "Looks good"}, "There is no standard “"+draftStandard+"”. Use search_standards to find the id.")
-	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": "nope", "kind": "idea", "text": "Looks good"}, "There is no process “nope”. Use search_processes to find the id.")
+	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": "nope", "kind": "idea", "text": "Looks good"}, "There is no pattern “nope”. Use search_processes to find the id.")
 	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": "request-gcp-project", "itemId": "fly", "kind": "broken", "text": "It broke"},
-		"The process “request-gcp-project” has no step “fly”. Use get_process to see the ids of its steps.")
+		"The pattern “request-gcp-project” has no step “fly”. Use get_process to see the ids of its steps.")
 	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": "request-gcp-project", "kind": "angry", "text": "It broke"}, "Choose what kind of problem this is: broken, outdated, unclear, idea.")
 	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": "request-gcp-project", "kind": "broken", "text": "no"}, "Say in a sentence what happened.")
 	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "process", "targetId": "request-gcp-project", "kind": "broken", "text": "bad ‮ text"}, "The text contains characters that change the reading direction. Remove them and try again.")
-	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "team", "targetId": "security", "kind": "broken", "text": "It broke"}, "targetKind must be process or standard.")
+	mustRefuse(t, cs, "report_problem", map[string]any{"targetKind": "team", "targetId": "security", "kind": "broken", "text": "It broke"}, `targetKind must be "process" (a pattern) or "standard".`)
 	if n, _ := e.fb.Count(ctx); n != 3 {
 		t.Fatalf("%d items", n)
 	}

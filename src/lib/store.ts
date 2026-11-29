@@ -367,7 +367,7 @@ function listsPath(base: string, v: CatalogView): string {
   // the services are one list: Admin's address names the entry right after the place
   // (`#/admin/services/dns-record-change`); readers have the place and a page of their own
   if (place === "services") return base === "#/" ? (v.id ? `#/service/${v.id}` : "#/services") : `${base}services${v.id ? `/${v.id}` : ""}`;
-  const list = v.list && (v.id || v.list !== PLACE_LISTS[place][0]) ? `/${v.list}${v.id ? `/${v.id}` : ""}` : "";
+  const list = v.list && (v.id || v.list !== PLACE_LISTS[place][0]) ? `/${LIST_TO_ADDRESS[v.list] ?? v.list}${v.id ? `/${v.id}` : ""}` : "";
   return `${base}${place}${list}`;
 }
 /** A reader's address of the lists: the services have a place and a page of their own. */
@@ -386,7 +386,7 @@ function parseServicesQuery(query: string): ServicesView {
 }
 /** A place of the lists read from an address: `teams` or `tools`, then a list and an entry; anything not known is left out. */
 function parseLists(place: ListPlace | undefined, list: string | undefined, id: string | undefined): CatalogView {
-  const known = (CATALOG_LISTS as readonly string[]).includes(list ?? "") ? (list as CatalogList) : undefined;
+  const known = listOfAddress(list);
   if (!known) return place ? { place } : {};
   return { place: placeOfList(known), list: known, ...(id ? { id } : {}) };
 }
@@ -422,6 +422,29 @@ export type ListState = Omit<SearchState, "type" | "mode">;
 /** Only what a list keeps of a search address. */
 const listOf = (r: SearchState): ListState => { const { type: _t, mode: _m, ...rest } = r; void _t; void _m; return rest; };
 const SEARCH_LISTS = ["type", "rigour", "category", "practice", "platform", "owner", "path", "pattern"] as const;
+/**
+ * The address has words of its own where the data keeps older ones: the kind "process" is a
+ * pattern in the address (`type=pattern`), the tag the data calls "patterns" is an architecture
+ * (`architecture=api-first`, `#/tools/architectures/…`). Both directions are mapped here and only
+ * here; the older words (`type=process`, `pattern=…`, `#/processes`, `#/tools/patterns`) are still
+ * read, and `correctedAddress` replaces them.
+ */
+const ADDRESS_KEY: Partial<Record<(typeof SEARCH_LISTS)[number], string>> = { pattern: "architecture" };
+/** A key of the address to the filter it means: the new word, or the older one. */
+const KEY_OF_ADDRESS: Record<string, (typeof SEARCH_LISTS)[number]> = {
+  ...Object.fromEntries(SEARCH_LISTS.map((k) => [ADDRESS_KEY[k] ?? k, k])), pattern: "pattern" /* older: the tag */,
+};
+/** A kind in the address and in the data. */
+const KIND_TO_ADDRESS: Record<string, string> = { process: "pattern", standard: "standard" };
+const KIND_OF_ADDRESS: Record<string, string> = { pattern: "process", process: "process" /* older */, standard: "standard" };
+/** A list in the address and in the data: the tag's list is "architectures" in the address. */
+const LIST_TO_ADDRESS: Partial<Record<string, string>> = { patterns: "architectures" };
+const LIST_OF_ADDRESS: Record<string, string> = { architectures: "patterns" };
+/** The list of the data an address's word names (`architectures`, or the older `patterns`); undefined for a word that names none. */
+export const listOfAddress = (word: string | undefined): CatalogList | undefined => {
+  const list = word ? LIST_OF_ADDRESS[word] ?? word : undefined;
+  return list && (CATALOG_LISTS as readonly string[]).includes(list) ? (list as CatalogList) : undefined;
+};
 const SEARCH_SIZES = [12, 24, 48];
 const SEARCH_ALLOWED: Partial<Record<(typeof SEARCH_LISTS)[number], string[]>> = { type: ["process", "standard"], rigour: ["mandatory", "recommended", "optional"] };
 /**
@@ -446,9 +469,11 @@ function parseSearch(query: string): Route {
     if (key === "size") { if (SEARCH_SIZES.includes(Number(raw)) && /^\d+$/.test(raw)) r.size = Number(raw); continue; }
     if (key === "mode") { if (raw === "meaning" || raw === "both") r.mode = raw; continue; }
     if (key === "sort") { if (raw === "newest" || raw === "updated") r.sort = raw; continue; }
-    if (!(SEARCH_LISTS as readonly string[]).includes(key)) continue;
-    const k = key as (typeof SEARCH_LISTS)[number];
-    const values = [...new Set(raw.split(",").map((v) => decode(v).trim()).filter((v) => v && (!SEARCH_ALLOWED[k] || SEARCH_ALLOWED[k]!.includes(v))))];
+    const k = KEY_OF_ADDRESS[key];
+    if (!k) continue;
+    const read = raw.split(",").map((v) => decode(v).trim()).map((v) => (k === "type" ? KIND_OF_ADDRESS[v] ?? "" : v));
+    // the new and the older key of one filter (`architecture=` beside `pattern=`) add up
+    const values = [...new Set([...((r[k] as string[] | undefined) ?? []), ...read.filter((v) => v && (!SEARCH_ALLOWED[k] || SEARCH_ALLOWED[k]!.includes(v)))])];
     if (values.length) r[k] = values as never; // checked against the allowed values above
   }
   return r;
@@ -456,7 +481,9 @@ function parseSearch(query: string): Route {
 function searchHref(r: SearchState, path = "#/search"): string {
   const parts: string[] = [];
   if (r.q?.trim()) parts.push(`q=${encodeURIComponent(r.q)}`);
-  for (const k of SEARCH_LISTS) if (r[k]?.length) parts.push(`${k}=${(r[k] as string[]).map(encodeURIComponent).join(",")}`);
+  for (const k of SEARCH_LISTS) {
+    if (r[k]?.length) parts.push(`${ADDRESS_KEY[k] ?? k}=${(r[k] as string[]).map((v) => (k === "type" ? KIND_TO_ADDRESS[v] ?? v : v)).map(encodeURIComponent).join(",")}`);
+  }
   if (r.pageNo && Number.isInteger(r.pageNo) && r.pageNo > 1) parts.push(`page=${r.pageNo}`);
   if (r.size && SEARCH_SIZES.includes(r.size)) parts.push(`size=${r.size}`);
   if (r.mode === "meaning" || r.mode === "both") parts.push(`mode=${r.mode}`);
@@ -490,13 +517,14 @@ function codeHref(v: CodeView): string {
 const parse = (h: string = location.hash): Route => {
   const search = h.match(/^#\/search(?:\?(.*))?$/);
   if (search) return parseSearch(search[1] ?? "");
-  const list = h.match(/^#\/(processes|standards)(?:\?(.*))?$/);
+  // the list of patterns (`#/patterns`; the older `#/processes` is read the same and corrected)
+  const list = h.match(/^#\/(patterns|processes|standards)(?:\?(.*))?$/);
   if (list) {
     const { page: _p, ...state } = parseSearch(list[2] ?? "") as { page: "search" } & SearchState;
     void _p;
-    return { page: list[1] === "processes" ? "library" : "standards", ...listOf(state) };
+    return { page: list[1] === "standards" ? "standards" : "library", ...listOf(state) };
   }
-  if (h.startsWith("#/processes")) return { page: "library" };
+  if (h.startsWith("#/processes") || h.startsWith("#/patterns")) return { page: "library" };
   // Teams and Tools; the older one place "Teams & tools" (#/catalog…) leads to the same list and entry
   const place = h.match(/^#\/(teams|tools)(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?\/?$/);
   if (place) return readerLists(parseLists(place[1] as ListPlace, place[2], place[3]));
@@ -528,7 +556,7 @@ const parse = (h: string = location.hash): Route => {
   const adminServices = h.match(/^#\/admin\/services(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/?$/);
   if (adminServices) {
     // another list and its entry (`#/admin/services/teams/x`) is that list's entry, in its own place
-    if (adminServices[2] && adminServices[1] !== "services" && (CATALOG_LISTS as readonly string[]).includes(adminServices[1]))
+    if (adminServices[2] && adminServices[1] !== "services" && listOfAddress(adminServices[1]))
       return { page: "admin", section: "lists", ...parseLists(undefined, adminServices[1], adminServices[2]) };
     const id = adminServices[2] ? (adminServices[1] === "services" ? adminServices[2] : undefined) : adminServices[1];
     // without an entry it names only the place: Admin goes back to the service last shown there
@@ -702,7 +730,7 @@ export const href = (r: Route): string => {
   switch (r.page) {
     case "home": return "#/";
     case "search": return searchHref(r);
-    case "library": return searchHref(listOf(r), "#/processes");
+    case "library": return searchHref(listOf(r), "#/patterns");
     case "standards": return searchHref(listOf(r), "#/standards");
     case "catalog": return listsPath("#/", r);
     case "guide": return "#/guide";
@@ -742,6 +770,21 @@ export function correctedListsAddress(hash: string): string | null {
   const right = href(r);
   return right === hash ? null : right;
 }
+/**
+ * The right address for one written with the older words: the list of patterns as `#/processes`,
+ * `type=process` and the tag's filter as `pattern=` in a search or a list, and every older address
+ * of the lists (`correctedListsAddress`, also `#/tools/patterns/…`). Null when the address is
+ * right already, so that a correction is never corrected again.
+ */
+export function correctedAddress(hash: string): string | null {
+  const lists = correctedListsAddress(hash);
+  if (lists) return lists;
+  const older = /^#\/processes(\/|\?|$)/.test(hash)
+    || (/^#\/(search|patterns|standards)\?/.test(hash) && /[?&](pattern=|type=([^&]*,)?process(,|&|$))/.test(hash));
+  if (!older) return null;
+  const right = href(parse(hash));
+  return right === hash ? null : right;
+}
 export const go = (r: Route, opts: { replace?: boolean } = {}) => { void moveTo(href(r), opts.replace); };
 
 /** What the browser tab says for a page: the thing being read first, the portal's name (Admin › Theming) last. */
@@ -763,9 +806,9 @@ export function pageTitle(r: Route, names: { process?: string; standard?: string
     case "admin": here = r.section === "lists" ? `${PLACE_WORD[placeOfView(r)]} · Admin`
       : r.section !== "code" ? `${r.section.slice(0, 1).toUpperCase()}${r.section.slice(1)} · Admin`
       : `${r.file ? `${r.file.split("/").pop()} · ` : ""}Code map · Admin`; break;
-    case "process": here = of(names.process, "Process not found"); break;
+    case "process": here = of(names.process, "Pattern not found"); break;
     case "standard": here = of(names.standard, "Standard not found"); break;
-    case "edit-process": here = names.process ? `Editing ${names.process}` : of(undefined, "Process not found"); break;
+    case "edit-process": here = names.process ? `Editing ${names.process}` : of(undefined, "Pattern not found"); break;
     case "edit-standard": here = names.standard ? `Editing ${names.standard}` : of(undefined, "Standard not found"); break;
     case "group": here = of(names.group, `${r.kind === "team" ? "Team" : r.kind === "platform" ? "Platform" : "Practice"} not found`); break;
     case "pillar": case "tribe": case "domain": here = of(names.group, `${r.page === "pillar" ? "Pillar" : r.page === "tribe" ? "Tribe" : "Domain"} not found`); break;

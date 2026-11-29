@@ -188,13 +188,13 @@ func TestSearchNeverReturnsADraftOrSomethingDeleted(t *testing.T) {
 	wantStatus(t, status, 200, body)
 	first := func(ids []string) bool { return len(ids) > 0 && ids[0] == "order-office-plants" }
 	if ids := eventually(t, e.as(sam), "office plants", first); !first(ids) {
-		t.Fatalf("a new process: %v", ids)
+		t.Fatalf("a new pattern: %v", ids)
 	}
 	// deleted: gone at once
 	status, body = e.as(alex).do("DELETE", "/api/processes/order-office-plants", nil)
 	wantStatus(t, status, 200, body)
 	if ids := searchIDs(t, e.as(sam), "office plants"); has(ids, "order-office-plants") {
-		t.Fatalf("a deleted process: %v", ids)
+		t.Fatalf("a deleted pattern: %v", ids)
 	}
 	var n int
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
@@ -204,7 +204,7 @@ func TestSearchNeverReturnsADraftOrSomethingDeleted(t *testing.T) {
 		}
 	}
 	if n != 0 {
-		t.Fatalf("parts of a deleted process left: %d", n)
+		t.Fatalf("parts of a deleted pattern left: %d", n)
 	}
 }
 

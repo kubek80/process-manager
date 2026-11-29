@@ -13,7 +13,7 @@ export const SKILL_KIND = { skill: { label: "Skill", icon: Sparkles }, "review-a
 export function skillPurpose(kind: keyof typeof SKILL_KIND, sourceKind: TargetKind): string {
   if (kind === "review-agent") return "Lets an AI assistant check a pull request against this standard and point out what does not meet it.";
   return sourceKind === "process"
-    ? "Lets an AI coding assistant walk a person through this process: it does their steps and says who does the others."
+    ? "Lets an AI coding assistant walk a person through this pattern: it does their steps and says who does the others."
     : "Lets an AI coding assistant write code that meets this standard.";
 }
 
@@ -139,7 +139,7 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   );
   return (
     <div className="skills-tab">
-      <p className="lead small">Generated from this {kind} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the process for you" : "writes and reviews code against the standard"}.</p>
+      <p className="lead small">Generated from this {kind} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.</p>
       <div className="skill-picker" role="tablist">
         {list.map((s) => {
           const K = SKILL_KIND[s.kind];

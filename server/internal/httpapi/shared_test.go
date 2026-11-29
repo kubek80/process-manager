@@ -43,9 +43,9 @@ func TestASharedDocumentStaysWithItsOtherPlatformOrPractice(t *testing.T) {
 
 	// (a) the library belongs to the practice engineering and the platform github
 	status, body := j.do("PUT", "/api/processes/"+library, e.body(docs.Process, library, `"platform": "github"`, `"platform": "azure"`))
-	wantError(t, status, body, 403, fmt.Sprintf(platformMsg, "GitHub", "process", "process"))
+	wantError(t, status, body, 403, fmt.Sprintf(platformMsg, "GitHub", "pattern", "pattern"))
 	status, body = j.do("PUT", "/api/processes/"+library, e.body(docs.Process, library, `"platform": "github",`, ``))
-	wantError(t, status, body, 403, fmt.Sprintf(platformMsg, "GitHub", "process", "process"))
+	wantError(t, status, body, 403, fmt.Sprintf(platformMsg, "GitHub", "pattern", "pattern"))
 	// changing its team, or anything else, is fine
 	status, body = j.do("PUT", "/api/processes/"+library, e.body(docs.Process, library, `"owner": "developer-experience-team"`, `"owner": "cloud-platform-team"`))
 	wantStatus(t, status, 200, body)
@@ -74,7 +74,7 @@ func TestASharedDocumentStaysWithItsOtherPlatformOrPractice(t *testing.T) {
 	}
 
 	// creating (a first publication): every platform and practice set must be one's own
-	const both = "Only somebody who owns both the platform “%s” and the practice “%s”, or a process editor, can publish this process. Save it as a draft for them."
+	const both = "Only somebody who owns both the platform “%s” and the practice “%s”, or a pattern editor, can publish this pattern. Save it as a draft for them."
 	fresh := strings.NewReplacer(`"id": "request-gcp-project"`, `"id": "request-gcp-folder"`, `"practice": "engineering"`, `"practice": "security", "platform": "google-cloud"`).Replace(e.body(docs.Process, gcp, "", ""))
 	status, body = j.do("PUT", "/api/processes/request-gcp-folder?base=0", fresh)
 	wantError(t, status, body, 403, fmt.Sprintf(both, "Google Cloud", "Cyber security"))

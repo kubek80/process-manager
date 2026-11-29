@@ -67,9 +67,9 @@ describe("tidy", () => {
     expect(t.steps[0].instructions).toEqual(["Do it"]);
     expect(t.steps[1]).not.toHaveProperty("instructions");
     expect(t.steps[2].next[0]).toEqual({ to: "done" });
-    expect(t.title).toBe("Demo process");
+    expect(t.title).toBe("Demo pattern");
   });
-  it("keeps replacedBy on a deprecated process and does not change the input", () => {
+  it("keeps replacedBy on a deprecated pattern and does not change the input", () => {
     const p = { ...base(), status: "deprecated" as const, replacedBy: "other" };
     const copy = JSON.stringify(p);
     expect(tidy(p).replacedBy).toBe("other");

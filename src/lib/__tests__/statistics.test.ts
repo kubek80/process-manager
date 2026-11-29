@@ -87,7 +87,7 @@ describe("the server's None entry, partial weeks and deleted documents", () => {
   it("explains totals that include deleted documents", () => {
     expect(deletedNote({})).toBe("");
     expect(deletedNote({ deletedViews: 0, deletedDownloads: 0 })).toBe("");
-    expect(deletedNote({ deletedViews: 12, deletedDownloads: 1 })).toBe("The totals include 12 views and 1 skill download of processes and standards that were deleted since; the table below shows only those that still exist.");
+    expect(deletedNote({ deletedViews: 12, deletedDownloads: 1 })).toBe("The totals include 12 views and 1 skill download of patterns and standards that were deleted since; the table below shows only those that still exist.");
     expect(deletedNote({ deletedViews: 1 })).toMatch(/^The totals include 1 view of/);
   });
 });

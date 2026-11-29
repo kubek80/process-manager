@@ -47,7 +47,7 @@ func TestPrepareFillsAnEmptyDatabaseOnce(t *testing.T) {
 	processes, _ := st.docs.List(ctx, docs.Process)
 	standards, _ := st.docs.List(ctx, docs.Standard)
 	if len(processes) != 7 || len(standards) != 3 {
-		t.Fatalf("imported %d processes, %d standards", len(processes), len(standards))
+		t.Fatalf("imported %d patterns, %d standards", len(processes), len(standards))
 	}
 	if roles, _ := st.roles.Count(ctx); roles != 10 {
 		t.Fatalf("development roles: %d", roles)
@@ -77,7 +77,7 @@ func TestPrepareFillsAnEmptyDatabaseOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	if processes, _ := st.docs.List(ctx, docs.Process); len(processes) != 6 {
-		t.Fatalf("the seed was imported again: %d processes", len(processes))
+		t.Fatalf("the seed was imported again: %d patterns", len(processes))
 	}
 	if roles, _ := st.roles.Count(ctx); roles != 9 {
 		t.Fatalf("roles were re-added: %d", roles)
@@ -96,7 +96,7 @@ func TestPrepareFillsAnEmptyDatabaseOnce(t *testing.T) {
 		t.Fatalf("roles after a built-in user had none: %d", roles)
 	}
 	if sk, _ := st.skills.Get(ctx, "process-request-gcp-project"); sk.Active {
-		t.Fatal("the skill of the deleted process must be withdrawn on start")
+		t.Fatal("the skill of the deleted pattern must be withdrawn on start")
 	}
 }
 
@@ -183,7 +183,7 @@ func TestExportThenImportRoundTrip(t *testing.T) {
 	}
 	apigee, err := os.ReadFile(filepath.Join(out, "processes/onboard-api-to-apigee.json"))
 	if err != nil || !strings.Contains(string(apigee), `"patterns": [`+"\n"+`    "api-first"`) {
-		t.Fatalf("the exported process lost its patterns: %s %v", apigee, err)
+		t.Fatalf("the exported pattern lost its patterns: %s %v", apigee, err)
 	}
 }
 

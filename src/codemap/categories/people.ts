@@ -65,7 +65,7 @@ export const people: CodeCategory = {
   files: [
     {
       path: "src/lib/rights.ts",
-      role: "What the signed-in person may do with a process or standard, a group or the Admin panel, worked out from the rights the server sent; it only shows and hides controls.",
+      role: "What the signed-in person may do with a pattern or standard, a group or the Admin panel, worked out from the rights the server sent; it only shows and hides controls.",
       requirements: [
         { text: "Mirrors `rbac.Perms.CanDraft` (`server/internal/rbac/rbac.go`): whoever may publish it as stored, and the members of its platform or practice. Enforced there; if the two disagreed, a person would see a Save draft the server refuses, or miss one they may use (`rights.test.ts`).", at: "export const canDraft = (" },
         { text: "Mirrors the server's check of a publication (`rbac.Perms.Misplaced` and `notPublisher` in the save's check, `server/internal/httpapi/content.go`): with a new placement, the owners `publishPlaces` names, all of them when `all` is set. Publish… is offered exactly when the server accepts it.", at: "const need = publishPlaces(saved, now, published);" },
@@ -100,7 +100,7 @@ export const people: CodeCategory = {
     },
     {
       path: "src/lib/responsibilities.ts",
-      role: "What somebody answers for, from their roles: the processes and standards of their teams, platforms and practices, and what needs doing about them now.",
+      role: "What somebody answers for, from their roles: the patterns and standards of their teams, platforms and practices, and what needs doing about them now.",
       requirements: [
         { text: "Where the person is only a member, the item asks nothing but its drafts: reviews and feedback are the owners' work.", at: 'if (o.member) { if (o.status === "draft") tasks.push({ kind: "draft", item: o }); continue; }' },
         { text: "\"Waiting for you to publish\" is only what somebody else saved last and the person may publish (`canPublish`, the whole placement for a never-published one); their own changes are their unfinished work instead.", at: "if (w && !same(w.email, me) && publishes) {" },
@@ -119,7 +119,7 @@ export const people: CodeCategory = {
     },
     {
       path: "src/lib/requests.ts",
-      role: "Requests for a process or standard that does not exist yet: their shape, filters, order, the check before sending, similar titles and the address of the list.",
+      role: "Requests for a pattern or standard that does not exist yet: their shape, filters, order, the check before sending, similar titles and the address of the list.",
       requirements: [
         { text: "Before asking, what exists with a similar title is shown: at least two shared words (the only word of a one-word title), best match first.", at: "if (shared >= need) out.push({ item, shared });" },
         { text: "Only a published document that is not retired is offered as the answer. The server refuses a draft (\"Only a published … can answer a request.\") and one the person cannot see, but would accept a retired one.", at: 'return docs.filter((d) => (d.status ?? "active") === "active")' },

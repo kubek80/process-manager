@@ -42,19 +42,19 @@ const FIELD: Record<string, string> = {
   actor: "who does it", type: "kind of step", description: "description", instructions: "what to do", tool: "tool", url: "link", urlLabel: "link text",
   duration: "typical time", outcome: "result", subProcessId: "sub-process", service: "service it requests", next: "what comes next",
   level: "level", statement: "the rule", rationale: "why", guidance: "steps to comply", examples: "examples", verification: "how it is checked",
-  processId: "process that helps", id: "id", name: "name", teamId: "team", lookFor: "signs of a violation", paths: "files", label: "name of the answer", to: "goes to",
-  patterns: "architecture patterns",
+  processId: "pattern that helps", id: "id", name: "name", teamId: "team", lookFor: "signs of a violation", paths: "files", label: "name of the answer", to: "goes to",
+  patterns: "architectures",
 };
 /** Where a field is called otherwise in one place. */
 const IN: Partial<Record<FieldContext, Record<string, string>>> = {
   // a document's paths (greenfield, brownfield…); a requirement's review "paths" are files
   process: { resources: "links and resources", paths: "paths" },
   standard: { owner: "issued by", resources: "background", paths: "paths" },
-  step: { title: "what happens", description: "context", resources: "skills and links", processId: "process" },
-  requirement: { title: "short name", review: "signs of a violation", processId: "process that helps to comply" },
+  step: { title: "what happens", description: "context", resources: "skills and links", processId: "pattern" },
+  requirement: { title: "short name", review: "signs of a violation", processId: "pattern that helps to comply" },
   participant: { description: "how to reach them" },
   link: { title: "name", url: "address", description: "what it does for the reader", kind: "kind" },
-  prerequisite: { description: "why it is needed", processId: "process that provides it" },
+  prerequisite: { description: "why it is needed", processId: "pattern that provides it" },
 };
 const name = (key: string, context?: FieldContext) => (context && IN[context]?.[key]) ?? FIELD[key] ?? key;
 /** A field of a document, a step or a requirement in words, e.g. "who does it" for `actor`; `context` says whose field it is. */

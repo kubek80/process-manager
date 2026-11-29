@@ -74,7 +74,7 @@ var fields = []struct{ key, what string }{
 	{"brand", "The brand colour"},
 	{"secondary", "The second colour"},
 	{"ink", "The ink"},
-	{"process", "The colour of processes"},
+	{"process", "The colour of patterns"},
 	{"standard", "The colour of standards"},
 	{"mainButton", "The colour of main buttons"},
 	{"otherButtons", "The colour of other buttons"},
@@ -200,7 +200,7 @@ func Describe(old, new Look) string {
 	text("brand colour", old.Brand, new.Brand, "Ocean")
 	text("second colour", old.Secondary, new.Secondary, "Sky")
 	text("ink", old.Ink, new.Ink, "Midnight")
-	text("colour of processes", old.Process, new.Process, "teal")
+	text("colour of patterns", old.Process, new.Process, "teal")
 	text("colour of standards", old.Standard, new.Standard, "Berry")
 	text("colour of main buttons", old.MainButton, new.MainButton, "the brand colour")
 	text("colour of other buttons", old.OtherButtons, new.OtherButtons, "neutral")

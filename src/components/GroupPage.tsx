@@ -110,7 +110,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
         </section>
 
         <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} processes={processes} standards={standards} feedback={feedback} meta={meta}
-          empty={kind === "team" ? "This team does not look after any process or standard yet." : `No process or standard belongs to this ${GROUP[kind].noun} yet.`}
+          empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
           tools={news.map((noun) => (
             <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {noun}</button>
           ))} />

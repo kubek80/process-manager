@@ -13,10 +13,11 @@ import { hasErrors, validateProcess, validateStandard } from "../lib/validate";
 import { openCount } from "./Feedback";
 import { DocCard } from "./DocCard";
 import { AskForIt, bookmarksUnknown, ChosenFilters, engagementKnown, FilterPanel, OrderControls, Pager, profileChosen, ResultsBar, ResultsFoot, SearchBox, toResults, useLinkFilters, type Chosen, type FlagControl } from "./Lists";
+import { KIND_NOUN } from "../lib/kinds";
 
 const KEYS: FilterKey[] = ["category", "platform", "practice", "rigour", "path", "pattern", "owner"];
-const NOUN: Record<TargetKind, { one: string; many: string }> = { process: { one: "process", many: "processes" }, standard: { one: "standard", many: "standards" } };
-const PLACEHOLDER: Record<TargetKind, string> = { process: "Search processes: GCP, repository, Akamai…", standard: "Search standards: logging, Terraform, SEC-LOG-01…" };
+const NOUN = KIND_NOUN;
+const PLACEHOLDER: Record<TargetKind, string> = { process: "Search patterns: GCP, repository, Akamai…", standard: "Search standards: logging, Terraform, SEC-LOG-01…" };
 /** On a phone: the examples alone, short enough to be read whole (the heading says what is listed). */
 const SHORT_PLACEHOLDER: Record<TargetKind, string> = { process: "e.g. GCP, repository, Akamai", standard: "e.g. logging, SEC-LOG-01" };
 
@@ -130,7 +131,7 @@ export function DocList({ kind, processes, standards, standardIds, feedback, emp
 
   return (
     <>
-      <SearchBox big live value={text} onChange={type} placeholder={PLACEHOLDER[kind]} shortPlaceholder={SHORT_PLACEHOLDER[kind]} label={kind === "process" ? "Search processes" : "Search standards"} />
+      <SearchBox big live value={text} onChange={type} placeholder={PLACEHOLDER[kind]} shortPlaceholder={SHORT_PLACEHOLDER[kind]} label={kind === "process" ? "Search patterns" : "Search standards"} />
       <div className={`list-layout ${bare ? "no-panel" : ""}`.trim()}>
         <div className="list-head">
           <ResultsBar page={pg} noun={NOUN[kind]} panelId={panelId} open={open} onOpen={setOpen} chosen={chosen.length} size={size} onSize={changeSize}

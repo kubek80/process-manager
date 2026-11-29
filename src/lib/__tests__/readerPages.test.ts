@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arrivalTab, printedLine } from "../media";
 import { skillPreview, skillPurpose } from "../../components/SkillPanel";
 
-describe("the tab a process opens on", () => {
+describe("the tab a pattern opens on", () => {
   it("opens the checklist on a phone when the map would be shown without a step", () => {
     expect(arrivalTab("flow", undefined, true)).toBe("list");
   });
@@ -26,9 +26,9 @@ describe("the last line of a printed page", () => {
 });
 
 describe("the preview of a skill", () => {
-  const file = "---\nname: process-request-gcp-project\ndescription: \"Follow the process\"\n---\n\n# Process: Request a GCP project\n\nText.\n";
+  const file = "---\nname: process-request-gcp-project\ndescription: \"Follow the pattern\"\n---\n\n# Pattern: Request a GCP project\n\nText.\n";
   it("leaves out the front matter (Copy and Download keep the whole file)", () => {
-    expect(skillPreview(file)).toBe("# Process: Request a GCP project\n\nText.\n");
+    expect(skillPreview(file)).toBe("# Pattern: Request a GCP project\n\nText.\n");
   });
   it("keeps a text without front matter as it is, also with a rule further down", () => {
     expect(skillPreview("# Title\n\n---\n\nMore")).toBe("# Title\n\n---\n\nMore");

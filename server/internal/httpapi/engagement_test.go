@@ -71,7 +71,7 @@ func TestAViewCountsOncePerPersonPerDay(t *testing.T) {
 	e.as(alex).view(docs.Standard, logging)
 	got := s.engagement()
 	if c := got.Counts[docs.Process][gcp]; c.Views != 2 || c.People != 2 {
-		t.Fatalf("process: %+v", c)
+		t.Fatalf("pattern: %+v", c)
 	}
 	if c := got.Counts[docs.Standard][logging]; c.Views != 1 || c.People != 1 {
 		t.Fatalf("standard: %+v", c)

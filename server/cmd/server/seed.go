@@ -178,7 +178,7 @@ func seedRequests(ctx context.Context, st stores, now time.Time, exists map[stri
 		votes                                                    []string
 	}{
 		{kind: docs.Process, title: "Get a Kubernetes namespace on the shared cluster", by: "sam@example.com", byName: "Sam Consumer", daysAgo: 24,
-			description: "Teams keep asking in chat how to get a namespace on the shared GKE cluster: who approves it, how quotas are set and how long it takes. A written process would save everyone a round of questions.",
+			description: "Teams keep asking in chat how to get a namespace on the shared GKE cluster: who approves it, how quotas are set and how long it takes. A written pattern would save everyone a round of questions.",
 			platform:    "google-cloud", votes: []string{"alex@example.com", "casey@example.com", "riley@example.com", "colleague-03@example.com", "colleague-11@example.com"}},
 		{kind: docs.Standard, title: "Secrets in build pipelines", by: "jordan@example.com", byName: "Jordan Platform", daysAgo: 40,
 			description: "We need clear rules for where pipeline secrets live, how they are rotated and what a reviewer should look for when a pipeline is changed.",
@@ -190,7 +190,7 @@ func seedRequests(ctx context.Context, st stores, now time.Time, exists map[stri
 			votes: []string{"sam@example.com", "jordan@example.com"}},
 		{kind: docs.Process, title: "Get read access to production logs", by: "riley@example.com", byName: "Riley Security", daysAgo: 33,
 			description: "Developers on call need read access to production logs at night. How do they get it quickly without breaking the rules?",
-			state:       requests.Declined, note: "This is an access request like any other: use the ServiceNow request process.", stateBy: "Alex Editor",
+			state:       requests.Declined, note: "This is an access request like any other: use the ServiceNow request pattern.", stateBy: "Alex Editor",
 			votes: []string{"colleague-02@example.com"}},
 		{kind: docs.Standard, title: "Naming of cloud resources", by: "alex@example.com", byName: "Alex Editor", daysAgo: 3,
 			description: "Every team names projects, buckets and accounts differently, which makes costs and ownership hard to follow. A naming standard for all clouds would help.",

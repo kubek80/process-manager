@@ -34,7 +34,7 @@ describe("the patterns in the sample", () => {
     expect(readJson<Catalog>("demo/catalog/catalog.json").patterns).toEqual(sample.patterns);
     expect(validateCatalog(sample)).toEqual([]);
   });
-  it("tag only the two sample processes that are about one; no sample standard is tagged", () => {
+  it("tag only the two sample patterns that are about one; no sample standard is tagged", () => {
     const tagged = [...sampleProcesses, ...sampleStandards].filter((d) => d.patterns?.length).map((d) => `${d.id}:${d.patterns!.join(",")}`);
     expect(tagged).toEqual(["onboard-api-to-apigee:api-first", "onboard-site-to-akamai:static-site-cdn"]);
   });
@@ -52,20 +52,20 @@ describe("the lists", () => {
     expect(validateCatalog(without)).toEqual([]);
   });
   it("check the patterns like the other lists: unique ids, other names that belong to one pattern", () => {
-    expect(LIST_WORDS.patterns).toEqual({ one: "architecture pattern", many: "architecture patterns" });
+    expect(LIST_WORDS.patterns).toEqual({ one: "architecture", many: "architectures" });
     const twice = validateCatalog({ ...catalog, patterns: [...PATTERNS, { id: "api-first", name: "API first" }] });
-    expect(twice.map((i) => i.message)).toContain("Two architecture patterns have the id “api-first” (“API-first” and “API first”): remove one of them.");
+    expect(twice.map((i) => i.message)).toContain("Two architectures have the id “api-first” (“API-first” and “API first”): remove one of them.");
     const clash = { ...catalog, patterns: [{ id: "a", name: "Event-driven", alsoCalled: ["EDA"] }, { id: "b", name: "Streaming", alsoCalled: ["eda"] }, { id: "c", name: "Reactive", alsoCalled: ["streaming"] }] };
     expect(validateCatalog(clash).map((i) => `${i.path}: ${i.message}`)).toEqual([
-      "patterns[1].alsoCalled: The architecture patterns “Event-driven” and “Streaming” are both also called “eda”: keep it on one of them.",
-      "patterns[2].alsoCalled: The architecture pattern “Reactive” is also called “streaming”, which is the name of the architecture pattern “Streaming”: take it off “Reactive”.",
+      "patterns[1].alsoCalled: The architectures “Event-driven” and “Streaming” are both also called “eda”: keep it on one of them.",
+      "patterns[2].alsoCalled: The architecture “Reactive” is also called “streaming”, which is the name of the architecture “Streaming”: take it off “Reactive”.",
     ]);
     expect(patternNameClashes(PATTERNS)).toEqual([]);
     // a problem of an entry names it by its name, with "an" before "architecture"
-    expect(listEntryWords({ patterns: [{ id: "x" }] }, "patterns", 0)).toBe("the architecture pattern with the id “x”");
-    expect(listEntryWords({ patterns: [{}] }, "patterns", 0)).toBe("an architecture pattern without a name");
+    expect(listEntryWords({ patterns: [{ id: "x" }] }, "patterns", 0)).toBe("the architecture with the id “x”");
+    expect(listEntryWords({ patterns: [{}] }, "patterns", 0)).toBe("an architecture without a name");
     const long = validateCatalog({ ...catalog, patterns: [{ id: "x", name: "X", alsoCalled: ["a", "b", "c", "d", "e", "f"] }] });
-    expect(long.map((i) => issueText(i, "lists", { patterns: [{ id: "x", name: "X" }] }))).toContain("Check the other names of the architecture pattern “X”: at most 5, each written once, none empty and none longer than 40 characters.");
+    expect(long.map((i) => issueText(i, "lists", { patterns: [{ id: "x", name: "X" }] }))).toContain("Check the other names of the architecture “X”: at most 5, each written once, none empty and none longer than 40 characters.");
     // a pattern has no picture
     expect(hasErrors(validateCatalog({ ...catalog, patterns: [{ id: "x", name: "X", symbol: "road" } as never] }))).toBe(true);
   });
@@ -76,44 +76,44 @@ describe("the lists", () => {
     expect(patternsOf(catalog.patterns, "event-driven")).toEqual([]);
     expect(patternTitle(PATTERNS[1])).toBe("Event-driven, also called event-based or EDA");
     expect(valueByName("patterns", ["event-driven", "api-first"], catalog)).toBe("Event-driven, API-first");
-    expect(fieldName("patterns", "process")).toBe("architecture patterns");
+    expect(fieldName("patterns", "process")).toBe("architectures");
   });
 });
 
 describe("the checker", () => {
-  it("refuses a pattern that is not in the list, on a process and on a standard", () => {
-    const p = validateProcess(proc("p-demo", "Demo process", ["api-first", "soa"]), { catalog });
-    expect(p.filter((i) => i.path.startsWith("patterns"))).toEqual([{ level: "error", path: "patterns[1]", message: "“soa” is not one of the architecture patterns. Remove it under “Architecture patterns”." }]);
+  it("refuses a pattern that is not in the list, on a pattern and on a standard", () => {
+    const p = validateProcess(proc("p-demo", "Demo pattern", ["api-first", "soa"]), { catalog });
+    expect(p.filter((i) => i.path.startsWith("patterns"))).toEqual([{ level: "error", path: "patterns[1]", message: "“soa” is not one of the architectures. Remove it under “Architectures”." }]);
     const s = validateStandard(std("s-demo", "Demo standard", ["unknown"]), { catalog });
-    expect(s.filter((i) => i.path.startsWith("patterns"))).toEqual([{ level: "error", path: "patterns[0]", message: "“unknown” is not one of the architecture patterns. Remove it under “Architecture patterns”." }]);
-    expect(validateProcess(proc("p-demo", "Demo process", ["api-first", "microservices"]), { catalog }).filter((i) => i.path.startsWith("patterns"))).toEqual([]);
+    expect(s.filter((i) => i.path.startsWith("patterns"))).toEqual([{ level: "error", path: "patterns[0]", message: "“unknown” is not one of the architectures. Remove it under “Architectures”." }]);
+    expect(validateProcess(proc("p-demo", "Demo pattern", ["api-first", "microservices"]), { catalog }).filter((i) => i.path.startsWith("patterns"))).toEqual([]);
     // lists without patterns: none can be named
-    expect(hasErrors(validateProcess(proc("p-demo", "Demo process", ["api-first"]), { catalog: { ...catalog, patterns: undefined } }))).toBe(true);
+    expect(hasErrors(validateProcess(proc("p-demo", "Demo pattern", ["api-first"]), { catalog: { ...catalog, patterns: undefined } }))).toBe(true);
   });
   it("takes the format from the schema: each once, slugs", () => {
-    const twice = validateProcess(proc("p-demo", "Demo process", ["api-first", "api-first"]), { catalog });
-    expect(twice.map((i) => issueText(i, "process"))).toContain("Name each entry once in the architecture patterns: remove the one named twice.");
+    const twice = validateProcess(proc("p-demo", "Demo pattern", ["api-first", "api-first"]), { catalog });
+    expect(twice.map((i) => issueText(i, "process"))).toContain("Name each entry once in the architectures: remove the one named twice.");
     expect(hasErrors(validateStandard(std("s-demo", "Demo standard", ["Event Driven"]), { catalog }))).toBe(true);
   });
   it("words the server's refusal of an unknown pattern as its own", () => {
-    const error = "patterns[0]: \"soa\" is not a known architecture pattern. Known architecture patterns: api-first, event-driven";
-    expect(refusalIssues(error)).toEqual({ issues: [{ level: "error", path: "patterns[0]", message: "“soa” is not one of the architecture patterns. Remove it under “Architecture patterns”." }], more: 0 });
-    expect(refusalText(error, "process", {})).toBe("“soa” is not one of the architecture patterns. Remove it under “Architecture patterns”.");
+    const error = "patterns[0]: \"soa\" is not a known architecture. Known architectures: api-first, event-driven";
+    expect(refusalIssues(error)).toEqual({ issues: [{ level: "error", path: "patterns[0]", message: "“soa” is not one of the architectures. Remove it under “Architectures”." }], more: 0 });
+    expect(refusalText(error, "process", {})).toBe("“soa” is not one of the architectures. Remove it under “Architectures”.");
   });
   it("leaves empty patterns out of what is saved", () => {
-    expect("patterns" in tidy(proc("p-demo", "Demo process", []))).toBe(false);
+    expect("patterns" in tidy(proc("p-demo", "Demo pattern", []))).toBe(false);
     expect("patterns" in tidyStandard(std("s-demo", "Demo standard", []))).toBe(false);
-    expect(tidy(proc("p-demo", "Demo process", ["api-first"])).patterns).toEqual(["api-first"]);
+    expect(tidy(proc("p-demo", "Demo pattern", ["api-first"])).patterns).toEqual(["api-first"]);
   });
 });
 
 describe("a change of patterns in words", () => {
   it("is said with the names, on the Publish list and in the versions", () => {
-    const a = proc("p-demo", "Demo process"), b = proc("p-demo", "Demo process", ["event-driven", "microservices"]);
-    expect(publishLines("process", a, b, catalog)).toContain("Architecture patterns: nothing → “Event-driven, Microservices”");
-    const c = proc("p-demo", "Demo process", ["event-driven"]);
-    expect(publishLines("process", b, c, catalog)).toContain("Architecture patterns: “Event-driven, Microservices” → “Event-driven”");
-    expect(compare("standard", std("s", "S", ["api-first"]), std("s", "S"), catalog).map(describeChange)).toEqual(["Architecture patterns changed"]);
+    const a = proc("p-demo", "Demo pattern"), b = proc("p-demo", "Demo pattern", ["event-driven", "microservices"]);
+    expect(publishLines("process", a, b, catalog)).toContain("Architectures: nothing → “Event-driven, Microservices”");
+    const c = proc("p-demo", "Demo pattern", ["event-driven"]);
+    expect(publishLines("process", b, c, catalog)).toContain("Architectures: “Event-driven, Microservices” → “Event-driven”");
+    expect(compare("standard", std("s", "S", ["api-first"]), std("s", "S"), catalog).map(describeChange)).toEqual(["Architectures changed"]);
   });
 });
 
@@ -124,7 +124,7 @@ describe("the pattern filter and the search", () => {
 
   it("offers the patterns by name with how many each gives, and no choice for what is not tagged", () => {
     expect(FILTER_KEYS).toContain("pattern");
-    expect(FILTER_LABEL.pattern).toBe("Architecture pattern");
+    expect(FILTER_LABEL.pattern).toBe("Architecture");
     expect(search(input()).options.pattern.map((o) => `${o.label}:${o.count}`)).toEqual(["API-first:1", "Event-driven:2", "Microservices:1"]);
     // a tag, never a fact about the reader's application
     expect(PROFILE_KEYS).not.toContain("pattern" as never);
@@ -140,7 +140,7 @@ describe("the pattern filter and the search", () => {
   it("has nothing to offer when no pattern is listed or named", () => {
     expect(search(input({ catalog: { ...catalog, patterns: [] }, processes: [proc("c", "Gamma")], standards: [] })).options.pattern).toEqual([]);
     expect(search(input({ catalog: { ...catalog, patterns: undefined }, processes: [proc("c", "Gamma")], standards: [] })).options.pattern).toEqual([]);
-    expect(emptyFilterText("pattern", "standard", 3)).toBe("No standard here is tagged with an architecture pattern.");
+    expect(emptyFilterText("pattern", "standard", 3)).toBe("No standard here is tagged with an architecture.");
   });
   it("finds a document by the name of its pattern and by what else it is called", () => {
     expect(ids({ q: "EDA" })).toEqual(["a", "b"]);
@@ -152,7 +152,7 @@ describe("the pattern filter and the search", () => {
   it("keeps the filter in the address, and drops a pattern that no longer exists", () => {
     expect(parseRoute("#/search?pattern=event-driven,api-first&q=x")).toMatchObject({ page: "search", pattern: ["event-driven", "api-first"] });
     expect(parseRoute("#/processes?pattern=microservices")).toMatchObject({ page: "library", pattern: ["microservices"] });
-    expect(href({ page: "standards", pattern: ["event-driven"] })).toBe("#/standards?pattern=event-driven");
+    expect(href({ page: "standards", pattern: ["event-driven"] })).toBe("#/standards?architecture=event-driven");
     const known = knownFilters({ pattern: ["event-driven", "soa"] }, catalog, [...docs.processes, ...docs.standards]);
     expect(known).toEqual({ filters: { pattern: ["event-driven"] }, dropped: 1 });
     // one a document still names, though the list lost it, stays findable under its id

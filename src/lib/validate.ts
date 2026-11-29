@@ -99,7 +99,7 @@ function checkPaths(doc: { paths?: string[] }, cat: Catalog, err: (path: string,
  */
 function checkPatterns(doc: { patterns?: string[] }, cat: Catalog, err: (path: string, message: string) => void) {
   (doc.patterns ?? []).forEach((id, i) => {
-    if (!(cat.patterns ?? []).some((x) => x.id === id)) err(`patterns[${i}]`, NOT_KNOWN["architecture pattern"](id));
+    if (!(cat.patterns ?? []).some((x) => x.id === id)) err(`patterns[${i}]`, NOT_KNOWN["architecture"](id));
   });
 }
 
@@ -147,13 +147,13 @@ export function validateProcess(data: unknown, ctx: CheckContext = {}): Issue[] 
   }
 
   if (p.replacedBy) {
-    if (p.replacedBy === p.id) err("replacedBy", "A process cannot replace itself: choose another one under “Use instead”.");
-    else if (known && !known.has(p.replacedBy)) warn("replacedBy", "The process under “Use instead” does not exist (yet).");
-    if (p.status !== "deprecated") warn("replacedBy", "“Use instead” only counts for a retired process.");
+    if (p.replacedBy === p.id) err("replacedBy", "A pattern cannot replace itself: choose another one under “Use instead”.");
+    else if (known && !known.has(p.replacedBy)) warn("replacedBy", "The pattern under “Use instead” does not exist (yet).");
+    if (p.status !== "deprecated") warn("replacedBy", "“Use instead” only counts for a retired pattern.");
   }
-  if ((p.status ?? "active") === "active" && !p.review) warn("review", "No review rhythm is set, so the owning team is never asked to confirm the process is still right.");
+  if ((p.status ?? "active") === "active" && !p.review) warn("review", "No review rhythm is set, so the owning team is never asked to confirm the pattern is still right.");
   if (p.review?.lastReviewedAt && !isDate(p.review.lastReviewedAt)) err("review.lastReviewedAt", `The date of the last review, “${p.review.lastReviewedAt}”, is not a date.`);
-  if ((p.status ?? "active") === "active" && !p.owner) warn("owner", "Choose the owning team: it reviews the process and answers feedback.");
+  if ((p.status ?? "active") === "active" && !p.owner) warn("owner", "Choose the owning team: it reviews the pattern and answers feedback.");
 
   const knownStandards = ctx.standardIds ? new Set(ctx.standardIds) : null;
   (p.standards ?? []).forEach((sid, i) => {
@@ -190,10 +190,10 @@ export function validateProcess(data: unknown, ctx: CheckContext = {}): Issue[] 
     }
     if (cat && s.tool && !cat.tools.some((t) => t.id === s.tool))
       warn(`${at}.tool`, `The tool “${s.tool}” is not in the list of tools: choose one of the list.`);
-    if (s.type === "subprocess" && !s.subProcessId) err(`${at}.subProcessId`, "A sub-process step needs the process it stands for: choose it under “Explained by sub-process”.");
+    if (s.type === "subprocess" && !s.subProcessId) err(`${at}.subProcessId`, "A sub-pattern step needs the pattern it stands for: choose it under “Explained by sub-pattern”.");
     if (s.subProcessId) {
-      if (s.subProcessId === p.id) err(`${at}.subProcessId`, "A process cannot be its own sub-process.");
-      else if (known && !known.has(s.subProcessId)) warn(`${at}.subProcessId`, "The sub-process does not exist (yet).");
+      if (s.subProcessId === p.id) err(`${at}.subProcessId`, "A pattern cannot be its own sub-pattern.");
+      else if (known && !known.has(s.subProcessId)) warn(`${at}.subProcessId`, "The sub-pattern does not exist (yet).");
     }
     const service = serviceStepIssue(s, cat);
     if (service) err(`${at}.service`, service);
@@ -205,8 +205,8 @@ export function validateProcess(data: unknown, ctx: CheckContext = {}): Issue[] 
   });
 
   p.prerequisites.forEach((q, i) => {
-    if (q.processId === p.id) err(`prerequisites[${i}].processId`, "A process cannot be needed before itself: choose another process that provides it.");
-    else if (q.processId && known && !known.has(q.processId)) warn(`prerequisites[${i}].processId`, "The process that provides it does not exist (yet).");
+    if (q.processId === p.id) err(`prerequisites[${i}].processId`, "A pattern cannot be needed before itself: choose another pattern that provides it.");
+    else if (q.processId && known && !known.has(q.processId)) warn(`prerequisites[${i}].processId`, "The pattern that provides it does not exist (yet).");
   });
 
   p.actors.forEach((a, i) => {
@@ -226,7 +226,7 @@ export function validateProcess(data: unknown, ctx: CheckContext = {}): Issue[] 
   p.steps.forEach((s, i) => {
     if (!reached.has(s.id)) warn(`steps[${i}]`, `${s.title?.trim() ? `“${s.title.trim()}”` : `Step ${i + 1}`} cannot be reached from the first step: let an earlier step lead to it.`);
   });
-  if (!p.steps.some((s) => s.next.length === 0)) warn("steps", "The process never ends: let at least one step have nothing after it.");
+  if (!p.steps.some((s) => s.next.length === 0)) warn("steps", "The pattern never ends: let at least one step have nothing after it.");
 
   return issues;
 }
@@ -256,7 +256,7 @@ export const LIST_WORDS = {
   tiers: { one: "tier", many: "tiers" }, paths: { one: "path", many: "paths" }, environments: { one: "environment", many: "environments" }, languages: { one: "language", many: "languages" },
   teams: { one: "team", many: "teams" }, practices: { one: "practice", many: "practices" }, platforms: { one: "platform", many: "platforms" },
   categories: { one: "category", many: "categories" }, tools: { one: "tool", many: "tools" },
-  patterns: { one: "architecture pattern", many: "architecture patterns" },
+  patterns: { one: "architecture", many: "architectures" },
   pillars: { one: "pillar", many: "pillars" }, tribes: { one: "tribe", many: "tribes" }, domains: { one: "domain", many: "domains" },
   services: { one: "service", many: "services" },
 } as const;
@@ -367,7 +367,7 @@ const NOT_KNOWN: Record<string, (id: string) => string> = {
   language: (id) => `“${id}” is not one of the languages. Remove it under “Where it applies”.`,
   environment: (id) => `“${id}” is not one of the environments. Remove it under “Where it applies”.`,
   path: (id) => `“${id}” is not one of the paths. Remove it under “Which path it is for”.`,
-  "architecture pattern": (id) => `“${id}” is not one of the architecture patterns. Remove it under “Architecture patterns”.`,
+  "architecture": (id) => `“${id}” is not one of the architectures. Remove it under “Architectures”.`,
   category: (id) => `“${id}” is not one of the categories. Choose one of the list under “What it belongs to”.`,
   practice: (id) => `“${id}” is not one of the practices. Choose one of the list under “What it belongs to”.`,
   platform: (id) => `“${id}” is not one of the platforms. Choose one of the list under “What it belongs to”.`,
@@ -375,7 +375,7 @@ const NOT_KNOWN: Record<string, (id: string) => string> = {
 
 function serverMessage(m: string): string {
   let x: RegExpMatchArray | null;
-  if ((x = m.match(/^"(.*)" is not a known (tier|language|environment|path|architecture pattern|category|practice|platform)\. Known /s)) && NOT_KNOWN[x[2]]) return NOT_KNOWN[x[2]](x[1]);
+  if ((x = m.match(/^"(.*)" is not a known (tier|language|environment|path|architecture|category|practice|platform)\. Known /s)) && NOT_KNOWN[x[2]]) return NOT_KNOWN[x[2]](x[1]);
   if (/^items at \d+ and \d+ are equal/.test(m)) return DUPLICATE_ITEMS;
   if ((x = m.match(/^maxItems: got \d+, want (\d+)/))) return `has too many items (maximum ${x[1]})`;
   if ((x = m.match(/^minLength: got (\d+), want (\d+)/))) return x[1] === "0" ? "is empty" : `is too short (minimum ${x[2]} characters)`;
@@ -434,7 +434,7 @@ export function validateStandard(data: unknown, ctx: CheckContext = {}): Issue[]
   }
   if (active && !s.review) warn("review", "No review rhythm is set, so the team that issues it is never asked to confirm the standard is still right.");
   if (s.review?.lastReviewedAt && !isDate(s.review.lastReviewedAt)) err("review.lastReviewedAt", `The date of the last review, “${s.review.lastReviewedAt}”, is not a date.`);
-  if (s.exceptionProcessId && processes && !processes.has(s.exceptionProcessId)) warn("exceptionProcessId", "The process for asking for an exception does not exist (yet).");
+  if (s.exceptionProcessId && processes && !processes.has(s.exceptionProcessId)) warn("exceptionProcessId", "The pattern for asking for an exception does not exist (yet).");
 
   const seen = new Set<string>();
   s.requirements.forEach((r, i) => {
@@ -442,7 +442,7 @@ export function validateStandard(data: unknown, ctx: CheckContext = {}): Issue[]
     if (seen.has(r.id)) err(`${at}.id`, `Two requirements have the id ${r.id}: give this one another id.`);
     seen.add(r.id);
     dims(`${at}.`, r, s);
-    if (r.processId && processes && !processes.has(r.processId)) warn(`${at}.processId`, "The process that helps to comply does not exist (yet).");
+    if (r.processId && processes && !processes.has(r.processId)) warn(`${at}.processId`, "The pattern that helps to comply does not exist (yet).");
     if (r.verification.method === "review" && !r.review?.lookFor.length)
       warn(`${at}.review`, "Say what a reviewer should look for, or it cannot be checked in pull requests.");
     if (r.level === "must" && !r.rationale && !r.guidance?.length)

@@ -145,7 +145,7 @@ func TestANeverPublishedDocumentKeepsWhatCannotBeSavedYet(t *testing.T) {
 	v = e.version(docs.Process, gcp).Version
 	a.startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "Request a GCP project, published", "Request a GCP project, again"))
 	status, body = a.do("PUT", fmt.Sprintf("%s?base=%d&draft=1", path, v), e.body(docs.Process, gcp, "", ""))
-	wantError(t, status, body, 409, "This process is published: its unpublished changes are published with Publish, not saved over it.")
+	wantError(t, status, body, 409, "This pattern is published: its unpublished changes are published with Publish, not saved over it.")
 }
 
 func TestWhoDeletedOrRetiredItIsSaid(t *testing.T) {
@@ -173,7 +173,7 @@ func TestWhoDeletedOrRetiredItIsSaid(t *testing.T) {
 	wantStatus(t, status, 200, body)
 	for _, call := range []string{fmt.Sprintf("%s/draft?rev=1&known=%d", path, v+1), fmt.Sprintf("%s?base=%d", path, v+1)} {
 		status, body = a.do("PUT", call, mine)
-		wantError(t, status, body, 409, "Dana Admin deleted this process while you were working on it.")
+		wantError(t, status, body, 409, "Dana Admin deleted this pattern while you were working on it.")
 		if c := body["conflict"].(map[string]any); c["exists"] != false || c["deletedBy"] != dana || c["deletedByName"] != "Dana Admin" || c["deletedAt"] == nil {
 			t.Fatalf("%s: %v", call, c)
 		}

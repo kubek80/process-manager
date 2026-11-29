@@ -112,7 +112,7 @@ func TestSkillsFollowASaveEvenWhenTheClientIsGone(t *testing.T) {
 	a.syncSkills(gone, docs.Process, repoP)
 	own, _ := e.deps.Skills.Content(bg, "process-"+repoP, 0)
 	other, _ := e.deps.Skills.Content(bg, "process-"+gcp, 0)
-	if !strings.Contains(own, "# Process: Get a repository") || !strings.Contains(other, "“Get a repository”") {
+	if !strings.Contains(own, "# Pattern: Get a repository") || !strings.Contains(other, "“Get a repository”") {
 		t.Fatalf("skills not regenerated: %s", e.logged.String())
 	}
 }

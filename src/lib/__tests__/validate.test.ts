@@ -25,7 +25,7 @@ describe("the content in the repository", () => {
   });
 
   // every flow chart in the guide is a process; a new one is checked without touching this test
-  it.each(Object.entries(guideFlows))("guide flow chart %s is a valid process", (_name, flow) => {
+  it.each(Object.entries(guideFlows))("guide flow chart %s is a valid pattern", (_name, flow) => {
     expect(validateProcess(flow).filter((i) => i.level === "error")).toEqual([]);
   });
 });
@@ -66,7 +66,7 @@ describe("schema errors are explained in plain words", () => {
 describe("rules the schema cannot express", () => {
   const check = (mutate: (p: any) => void, c = ctx) => { const p: any = base(); mutate(p); return validateProcess(p, c); };
 
-  it("a clean process has no findings", () => expect(check(() => {})).toEqual([]));
+  it("a clean pattern has no findings", () => expect(check(() => {})).toEqual([]));
   it("unknown actor", () => expect(find(check((p) => (p.steps[1].actor = "nobody")), "steps[1].actor")[0]).toMatchObject({ level: "error" }));
   it("unknown next step", () => expect(find(check((p) => (p.steps[0].next[0].to = "nowhere")), "steps[0].next[0].to")).toHaveLength(1));
   it("step pointing to itself", () => expect(check((p) => (p.steps[0].next[0].to = "ask")).some((i) => i.message.includes("itself"))).toBe(true));
@@ -75,18 +75,18 @@ describe("rules the schema cannot express", () => {
   it("duplicate actor id", () => expect(check((p) => p.actors.push({ id: "boss", name: "Other" })).some((i) => i.message.includes("Two participants have the same id"))).toBe(true));
   it("decision needs two paths", () => expect(check((p) => p.steps[2].next.pop()).some((i) => i.message.includes("at least two answers"))).toBe(true));
   it("decision paths need labels", () => expect(check((p) => delete p.steps[2].next[0].label).some((i) => i.message.includes("needs a name"))).toBe(true));
-  it("subprocess needs a process", () => expect(find(check((p) => (p.steps[0].type = "subprocess")), "steps[0].subProcessId")[0].level).toBe("error"));
-  it("unknown sub-process is a warning", () => expect(find(check((p) => (p.steps[0].subProcessId = "not-written-yet")), "steps[0].subProcessId")[0].level).toBe("warning"));
-  it("known sub-process is fine", () => expect(check((p) => (p.steps[0].subProcessId = "raise-servicenow-request"))).toEqual([]));
-  it("cannot be its own sub-process or prerequisite", () => {
+  it("subprocess needs a pattern", () => expect(find(check((p) => (p.steps[0].type = "subprocess")), "steps[0].subProcessId")[0].level).toBe("error"));
+  it("unknown sub-pattern is a warning", () => expect(find(check((p) => (p.steps[0].subProcessId = "not-written-yet")), "steps[0].subProcessId")[0].level).toBe("warning"));
+  it("known sub-pattern is fine", () => expect(check((p) => (p.steps[0].subProcessId = "raise-servicenow-request"))).toEqual([]));
+  it("cannot be its own sub-pattern or prerequisite", () => {
     expect(hasErrors(check((p) => (p.steps[0].subProcessId = "demo")))).toBe(true);
     expect(hasErrors(check((p) => p.prerequisites.push({ title: "Itself", processId: "demo" })))).toBe(true);
   });
-  it("unknown prerequisite process is a warning", () => expect(check((p) => p.prerequisites.push({ title: "Later", processId: "later" }))[0].level).toBe("warning"));
+  it("unknown prerequisite pattern is a warning", () => expect(check((p) => p.prerequisites.push({ title: "Later", processId: "later" }))[0].level).toBe("warning"));
   it("my steps need instructions", () => expect(check((p) => delete p.steps[0].instructions)[0]).toMatchObject({ level: "warning", path: "steps[0].instructions" }));
   it("actor without steps", () => expect(check((p) => p.actors.push({ id: "idle", name: "Idle" }))[0].message).toContain("has no steps"));
   it("unreachable step", () => expect(check((p) => p.steps.push({ id: "island", title: "Island", actor: "boss", type: "task", next: [] })).some((i) => i.message.includes("cannot be reached"))).toBe(true));
-  it("process that never ends", () => expect(check((p) => (p.steps[4].next = [{ to: "ask" }])).some((i) => i.message.includes("never ends"))).toBe(true));
+  it("pattern that never ends", () => expect(check((p) => (p.steps[4].next = [{ to: "ask" }])).some((i) => i.message.includes("never ends"))).toBe(true));
 
   it("catalog references", () => {
     expect(find(check((p) => (p.owner = "ghost-team")), "owner")[0].level).toBe("warning");
@@ -168,7 +168,7 @@ describe("extractJson", () => {
 });
 
 describe("can it be drawn?", () => {
-  it("a process with problems can still be drawn, so it is fixed in the editor and not in the JSON tab", () => {
+  it("a pattern with problems can still be drawn, so it is fixed in the editor and not in the JSON tab", () => {
     const p: any = base();
     p.steps[2].next = []; // a decision without paths
     p.steps[0].title = ""; // a name being retyped
@@ -177,7 +177,7 @@ describe("can it be drawn?", () => {
     expect(isDrawableProcess(p)).toBe(true);
     for (const real of processes) expect(isDrawableProcess(real), real.id).toBe(true);
   });
-  it("a process without the structure the map needs cannot", () => {
+  it("a pattern without the structure the map needs cannot", () => {
     const broken: ((p: any) => void)[] = [
       (p) => delete p.steps, (p) => (p.steps = []), (p) => (p.steps[0].type = "magic"), (p) => delete p.steps[0].next, (p) => (p.steps[0].next = [{}]),
       (p) => (p.actors = []), (p) => delete p.actors[0].name, (p) => delete p.prerequisites, (p) => (p.steps[0].instructions = "do it"), (p) => (p.tiers = "tier-0"),
@@ -243,7 +243,7 @@ describe("standards", () => {
     expect(find(check((s) => delete s.requirements[0].review), "requirements[0].review")[0].message).toContain("cannot be checked in pull requests"));
   it("warns when a mandatory rule gives neither a reason nor how to comply", () =>
     expect(find(check((s) => delete s.requirements[0].rationale), "requirements[0].guidance")[0].level).toBe("warning"));
-  it("references to processes and other standards", () => {
+  it("references to patterns and other standards", () => {
     expect(find(check((s) => (s.exceptionProcessId = "later")), "exceptionProcessId")[0].level).toBe("warning");
     expect(find(check((s) => (s.requirements[0].processId = "later")), "requirements[0].processId")[0].level).toBe("warning");
     expect(check((s) => { s.exceptionProcessId = "raise-servicenow-request"; s.requirements[0].processId = "request-gcp-project"; })).toEqual([]);
@@ -273,7 +273,7 @@ describe("the generated checks", () => {
 });
 
 describe("a review date has to be a date", () => {
-  it("is an error in a process and in a standard", () => {
+  it("is an error in a pattern and in a standard", () => {
     const p = { ...base(), review: { intervalMonths: 6, lastReviewedAt: "2026-13-45" } };
     expect(validateProcess(p).filter((i) => i.level === "error").map((i) => `${i.path}: ${i.message}`)).toEqual(["review.lastReviewedAt: The date of the last review, “2026-13-45”, is not a date."]);
     const s = { ...baseStandard(), review: { intervalMonths: 12, lastReviewedAt: "2026-02-30" } };
@@ -283,7 +283,7 @@ describe("a review date has to be a date", () => {
 });
 
 describe("which steps are asked to say exactly what to do", () => {
-  it("one rule: the reader's steps done by hand; never a decision, a wait, an automated step or a sub-process", () => {
+  it("one rule: the reader's steps done by hand; never a decision, a wait, an automated step or a sub-pattern", () => {
     const p = base();
     const kinds = ["task", "form", "decision", "wait", "automation", "verify"] as const;
     p.steps = kinds.map((type, i) => ({ id: `s${i}`, title: `Step ${i}`, actor: "me", type, next: i < kinds.length - 1 ? [{ to: `s${i + 1}`, ...(type === "decision" ? { label: "Yes" } : {}) }, ...(type === "decision" ? [{ to: "s0", label: "No" }] : [])] : [] }));

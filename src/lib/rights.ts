@@ -115,7 +115,7 @@ export const seesDrafts = (p: Perms, kind: TargetKind, doc?: Belongs) => canMana
  * practice, and the Owners of its team. One wording for every place that says it.
  */
 export const draftAudience = (kind: TargetKind) =>
-  `the ${kind === "process" ? "process" : "standards"} editors, the owners and members of its platform or practice, and the Owners of its team`;
+  `the ${kind === "process" ? "pattern" : "standards"} editors, the owners and members of its platform or practice, and the Owners of its team`;
 
 /** Whether somebody is a member (not an owner) of some platform or practice. */
 export const isMember = (p: Perms) => (p.memberPlatforms ?? []).length > 0 || (p.memberPractices ?? []).length > 0;
@@ -220,7 +220,7 @@ export const canChangeDetails = (p: Perms, kind: GroupKind, id: string) =>
 export function roleLabel(p: Perms): string {
   if (p.admin) return "Admin";
   const parts: string[] = [];
-  if (p.processes) parts.push("Process editor");
+  if (p.processes) parts.push("Pattern editor");
   if (p.standards) parts.push("Standards editor");
   if ((p.platforms ?? []).length) parts.push("Platform owner");
   if ((p.practices ?? []).length) parts.push("Practice owner");

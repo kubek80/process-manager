@@ -25,7 +25,7 @@ func TestUsedPatternsCannotBeRemoved(t *testing.T) {
 	status, out = e.as(alex).do("PUT", "/api/catalog", e.catalogWith(func(c map[string]any) {
 		c["patterns"].([]any)[5].(map[string]any)["alsoCalled"] = []string{"microservices"}
 	}))
-	if status != 400 || !strings.Contains(out["error"].(string), "patterns[5].alsoCalled: The architecture pattern “Cell-based” is also called “microservices”, which is the name of the architecture pattern “Microservices”") {
+	if status != 400 || !strings.Contains(out["error"].(string), "patterns[5].alsoCalled: The architecture “Cell-based” is also called “microservices”, which is the name of the architecture “Microservices”") {
 		t.Fatalf("a clash: %d %v", status, out)
 	}
 	// a pattern has no picture
@@ -39,7 +39,7 @@ func TestUsedPatternsCannotBeRemoved(t *testing.T) {
 	// a process tagged with a pattern that is not in the list is refused; one in the list is kept
 	body := e.body("process", "request-gcp-project", `{`, `{"patterns":["soa"],`)
 	status, out = e.as(alex).do("PUT", "/api/processes/request-gcp-project", body)
-	if status != 400 || !strings.Contains(out["error"].(string), `patterns[0]: "soa" is not a known architecture pattern`) {
+	if status != 400 || !strings.Contains(out["error"].(string), `patterns[0]: "soa" is not a known architecture`) {
 		t.Fatalf("an unknown pattern: %d %v", status, out)
 	}
 	body = e.body("process", "request-gcp-project", `{`, `{"patterns":["microservices","cell-based"],`)

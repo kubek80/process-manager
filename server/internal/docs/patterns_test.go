@@ -31,8 +31,8 @@ func TestPatternsMustBeInTheLists(t *testing.T) {
 		{docs.Process, on(process, "network-team", `["api-first","event-driven"]`), ""},
 		{docs.Standard, on(logging, "security", `["microservices"]`), ""},
 		{docs.Process, on(process, "network-team", `[]`), ""},
-		{docs.Process, on(process, "network-team", `["api-first","soa"]`), `patterns[1]: "soa" is not a known architecture pattern. Known architecture patterns: api-first, event-driven, microservices`},
-		{docs.Standard, on(logging, "security", `["EDA"]`), `patterns[0]: "EDA" is not a known architecture pattern`},
+		{docs.Process, on(process, "network-team", `["api-first","soa"]`), `patterns[1]: "soa" is not a known architecture. Known architectures: api-first, event-driven, microservices`},
+		{docs.Standard, on(logging, "security", `["EDA"]`), `patterns[0]: "EDA" is not a known architecture`},
 	} {
 		err := docs.Check(c.kind, c.body, l)
 		if c.wrong == "" && err != nil {
@@ -42,7 +42,7 @@ func TestPatternsMustBeInTheLists(t *testing.T) {
 			t.Errorf("%s: want %q, got %v", c.kind, c.wrong, err)
 		}
 	}
-	if err := docs.Check(docs.Process, on(process, "network-team", `["api-first"]`), listsOf(t, lists)); err == nil || !strings.Contains(err.Error(), "Known architecture patterns: (none)") {
+	if err := docs.Check(docs.Process, on(process, "network-team", `["api-first"]`), listsOf(t, lists)); err == nil || !strings.Contains(err.Error(), "Known architectures: (none)") {
 		t.Fatalf("missing patterns count as empty: %v", err)
 	}
 	if !strings.Contains(docs.EmptyCatalog, `"patterns":[]`) {
@@ -54,7 +54,7 @@ func TestPatternsMustBeInTheLists(t *testing.T) {
 func TestPatternsAreUsesAndCanBeRemoved(t *testing.T) {
 	process := strings.Replace(vpn, `"owner":"network-team"`, `"patterns":["event-driven"],"owner":"network-team"`, 1)
 	if u := docs.UsesOf(docs.Process, []byte(process)); !u.Lists["patterns"]["event-driven"] || len(u.Lists["patterns"]) != 1 {
-		t.Fatalf("process uses: %+v", u.Lists)
+		t.Fatalf("pattern uses: %+v", u.Lists)
 	}
 	std := strings.Replace(logging, `"owner":"security"`, `"patterns":["api-first","microservices"],"owner":"security"`, 1)
 	if u := docs.UsesOf(docs.Standard, []byte(std)); !u.Lists["patterns"]["api-first"] || !u.Lists["patterns"]["microservices"] {
@@ -65,7 +65,7 @@ func TestPatternsAreUsesAndCanBeRemoved(t *testing.T) {
 		t.Fatalf("removed: %v", removed)
 	}
 	twice := strings.Replace(withPatterns, `"name":"Microservices"`, `"name":"Microservices"},{"id":"api-first","name":"API first"`, 1)
-	if err := docs.Check(docs.Catalog, []byte(twice), docs.Lists{}); err == nil || !strings.Contains(err.Error(), "Two architecture patterns have the id “api-first” (“API-first” and “API first”): remove one of them.") {
+	if err := docs.Check(docs.Catalog, []byte(twice), docs.Lists{}); err == nil || !strings.Contains(err.Error(), "Two architectures have the id “api-first” (“API-first” and “API first”): remove one of them.") {
 		t.Fatalf("duplicate pattern: %v", err)
 	}
 }
@@ -84,8 +84,8 @@ func TestOtherNamesOfThePatterns(t *testing.T) {
 		t.Fatal(err)
 	}
 	for body, want := range map[string]string{
-		`[{"id":"a","name":"Event-driven","alsoCalled":["EDA"]},{"id":"b","name":"Streaming","alsoCalled":["eda"]}]`: "patterns[1].alsoCalled: The architecture patterns “Event-driven” and “Streaming” are both also called “eda”: keep it on one of them.",
-		`[{"id":"a","name":"Serverless"},{"id":"b","name":"Functions","alsoCalled":["serverless"]}]`:                 "patterns[1].alsoCalled: The architecture pattern “Functions” is also called “serverless”, which is the name of the architecture pattern “Serverless”: take it off “Functions”.",
+		`[{"id":"a","name":"Event-driven","alsoCalled":["EDA"]},{"id":"b","name":"Streaming","alsoCalled":["eda"]}]`: "patterns[1].alsoCalled: The architectures “Event-driven” and “Streaming” are both also called “eda”: keep it on one of them.",
+		`[{"id":"a","name":"Serverless"},{"id":"b","name":"Functions","alsoCalled":["serverless"]}]`:                 "patterns[1].alsoCalled: The architecture “Functions” is also called “serverless”, which is the name of the architecture “Serverless”: take it off “Functions”.",
 	} {
 		if err := clash(body); !errors.Is(err, docs.ErrInvalid) || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", body, err)

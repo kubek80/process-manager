@@ -78,7 +78,7 @@ func TestARequestIsChecked(t *testing.T) {
 		body map[string]string
 		want string
 	}{
-		{with("kind", "catalog"), "Say whether a process or a standard is requested."},
+		{with("kind", "catalog"), "Say whether a pattern or a standard is requested."},
 		{with("title", "Four"), "Give the request a title of 5 to 120 characters."},
 		{with("title", strings.Repeat("x", 121)), "Give the request a title of 5 to 120 characters."},
 		{with("description", "Too short"), "Describe what is needed and why in 10 to 1000 characters."},
@@ -178,7 +178,7 @@ func TestWhoMayChangeTheStateOfARequest(t *testing.T) {
 	status, body := e.as(sam).do("PUT", path(standard, "/state"), planned)
 	wantError(t, status, body, 403, "Only admins, standards editors and the owners of the platform or practice it names can change the state of this request.")
 	status, body = e.as(sam).do("PUT", path(process, "/state"), planned)
-	wantError(t, status, body, 403, "Only admins, process editors and the owners of the platform or practice it names can change the state of this request.")
+	wantError(t, status, body, 403, "Only admins, pattern editors and the owners of the platform or practice it names can change the state of this request.")
 }
 
 func TestTheStatesOfARequest(t *testing.T) {
@@ -191,9 +191,9 @@ func TestTheStatesOfARequest(t *testing.T) {
 	}{
 		{map[string]string{"state": "finished"}, "The state must be open, planned, done or declined."},
 		{map[string]string{"state": "declined", "note": "   "}, "Say why the request is declined."},
-		{map[string]string{"state": "done"}, "Choose the process that answers this request."},
-		{map[string]string{"state": "done", "linkedId": "nope"}, "There is no process “nope”."},
-		{map[string]string{"state": "done", "linkedId": logging}, "There is no process “secure-logging”."}, // a standard
+		{map[string]string{"state": "done"}, "Choose the pattern that answers this request."},
+		{map[string]string{"state": "done", "linkedId": "nope"}, "There is no pattern “nope”."},
+		{map[string]string{"state": "done", "linkedId": logging}, "There is no pattern “secure-logging”."}, // a standard
 		{map[string]string{"state": "planned", "note": strings.Repeat("n", 1001)}, "Keep the note under 1000 characters."},
 	} {
 		status, body := a.do("PUT", path(q, "/state"), c.body)
@@ -211,7 +211,7 @@ func TestTheStatesOfARequest(t *testing.T) {
 	}
 	entries, _ := e.deps.Audit.Recent(bg, 1)
 	if entries[0].Action != "request.state" || entries[0].Target != fmt.Sprintf("request %v", q["id"]) ||
-		entries[0].Detail != "“Publish a library”: Done, answered by the process “Publish an internal library”" {
+		entries[0].Detail != "“Publish a library”: Done, answered by the pattern “Publish an internal library”" {
 		t.Fatalf("audit: %+v", entries[0])
 	}
 	if body["linkedGone"] != false {
@@ -261,13 +261,13 @@ func TestADraftThatAnswersARequestIsNotNamedToOthers(t *testing.T) {
 	// a draft cannot answer a request, even for somebody who sees it
 	q2 := e.as(sam).request(docs.Process, "Another GCP request", "google-cloud", "")
 	status, body = e.as(jordan).do("PUT", path(q2, "/state"), map[string]string{"state": "done", "linkedId": gcp})
-	wantError(t, status, body, 400, "Only a published process can answer a request. Publish it first.")
+	wantError(t, status, body, 400, "Only a published pattern can answer a request. Publish it first.")
 	// and somebody who cannot see it is told it does not exist
 	status, body = e.as(dana).do("POST", "/api/admin/access", map[string]string{"email": sam, "role": "platform-owner", "scope": "github"})
 	wantStatus(t, status, 200, body)
 	q3 := e.as(alex).request(docs.Process, "A GitHub request here", "github", "")
 	status, body = e.as(sam).do("PUT", path(q3, "/state"), map[string]string{"state": "done", "linkedId": gcp})
-	wantError(t, status, body, 400, "There is no process “request-gcp-project”.")
+	wantError(t, status, body, 400, "There is no pattern “request-gcp-project”.")
 }
 
 func TestWithdrawingARequest(t *testing.T) {

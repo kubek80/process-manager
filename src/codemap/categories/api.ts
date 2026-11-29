@@ -13,7 +13,7 @@ export const api: CodeCategory = {
     "Every route is declared in `httpapi.New` (`api.go`); an unknown `/api/…` path answers 404 `{\"error\": \"no such API endpoint\"}`.",
     "Every JSON answer is written by `writeJSON` with `Cache-Control: no-store`; every error is `{\"error\": \"<one plain sentence>\"}`.",
     "An error the handler does not expect is logged with method and path and answered 500 \"Something went wrong on the server.\"; its cause is never sent to the browser.",
-    "`/healthz` answers 200 while the process runs; `/readyz` answers 503 when the database does not answer within 2 seconds.",
+    "`/healthz` answers 200 while the pattern runs; `/readyz` answers 503 when the database does not answer within 2 seconds.",
     "Every request under `/api/` and `/auth/` is logged with method, path, status and time, and gets 30 seconds; a body of a change is limited to 1 MB (413).",
     "The server refuses to start with settings that do not fit, and says every problem at once (`config.Load`).",
     "Before it serves, the server upgrades the tables and converts older content under the migrations' lock, and fills an empty database from `PM_SEED_DIR` under its own lock, so several instances can start together.",
@@ -73,7 +73,7 @@ export const api: CodeCategory = {
     },
     {
       path: "server/internal/httpapi/content.go",
-      role: "Routes: `GET /api/processes`, `/api/standards`, `/api/catalog`; `PUT` and `DELETE /api/{processes|standards}/{id}`; `PUT /api/catalog`; `POST …/{id}/review`; `GET /api/history/{kind}/{id}[/{version}]`.",
+      role: "Routes: `GET /api/processes`, `/api/standards`, `/api/catalog`; `PUT` and `DELETE /api/{patterns|standards}/{id}`; `PUT /api/catalog`; `POST …/{id}/review`; `GET /api/history/{kind}/{id}[/{version}]`.",
       requirements: [
         { text: "Every save, whatever the call (`PUT`, `?draft=R`, publish, the lists), goes through `save` and `docs.Store.Save`: a second way to save would skip rights, the format or the lists still in use. Test: `TestASaveFromAnOutdatedVersionIsRefused`.", at: "func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {" },
         { text: "A 409 names who saved or deleted first; who deleted something only to somebody who could draft its last version (`CanDraft`) and names a version of it they had (`base` or `known`). Test: `TestWhoDeletedOrRetiredItIsSaid`.", at: "writeJSON(w, 409, map[string]any{\"error\": msg, \"conflict\": info})" },
@@ -86,7 +86,7 @@ export const api: CodeCategory = {
     },
     {
       path: "server/internal/httpapi/drafts.go",
-      role: "Routes: `GET`, `PUT` and `DELETE /api/{processes|standards}/{id}/draft`, `POST …/{id}/publish`.",
+      role: "Routes: `GET`, `PUT` and `DELETE /api/{patterns|standards}/{id}/draft`, `POST …/{id}/publish`.",
       requirements: [
         { text: "`rev` is required on every change of a working draft (0 to start one), so a save made from an older revision is a conflict, never an overwrite.", at: "return n, err == nil && n >= 0" },
         { text: "No working draft is 204 for somebody who may draft the document (an ordinary answer), 404 for everybody else.", at: "w.WriteHeader(http.StatusNoContent)" },

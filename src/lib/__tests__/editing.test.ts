@@ -46,7 +46,7 @@ describe("the state on the editing bar", () => {
 });
 
 describe("the outline", () => {
-  it("of a process lists its sections and every step by number", () => {
+  it("of a pattern lists its sections and every step by number", () => {
     const o = processOutline(base());
     expect(o.filter((e) => e.depth === 0).map((e) => e.label)).toEqual(["About", "Before you start", "Who takes part", "Steps", "Links and resources", "Standards it helps to meet"]);
     const steps = o.filter((e) => e.depth === 1);
@@ -133,7 +133,7 @@ describe("a problem in words", () => {
       ["requirements[0].review.lookFor", "needs at least 1 item(s)", "Write at least one sign of a violation.", "standard"],
       ["title", "is too long (maximum 80 characters)", "Shorten the name: it holds at most 80 characters.", "process"],
       ["updatedAt", "must match the pattern ^\\d{4}-\\d{2}-\\d{2}$", "Write the date as year-month-day, e.g. 2026-11-20.", "process"],
-      ["steps[0]", "has a field \"owner\" that the schema does not allow - remove or rename it", "“owner” is not part of a process: remove it in the JSON (More › JSON).", "process"],
+      ["steps[0]", "has a field \"owner\" that the schema does not allow - remove or rename it", "“owner” is not part of a pattern: remove it in the JSON (More › JSON).", "process"],
       ["steps[0].title", "is still the example: write your own before publishing.", "What happens is still the example text: write your own."],
     ];
     for (const [path, message, said, kind] of cases) {
@@ -175,10 +175,10 @@ describe("the example texts of something new", () => {
 describe("what the Publish dialog lists", () => {
   it("shows short fields as before and after, and long ones by where they changed", () => {
     const a = base(), b = base();
-    b.title = "Demo process renamed";
+    b.title = "Demo pattern renamed";
     b.steps[1] = { ...b.steps[1], title: "Approve it quickly", instructions: ["Read it.", "Approve."] };
     const lines = publishLines("process", a, b);
-    expect(lines).toContain("Name: “Demo process” → “Demo process renamed”");
+    expect(lines).toContain("Name: “Demo pattern” → “Demo pattern renamed”");
     const long = base(), short = base();
     long.summary = "A long summary ".repeat(8).trim();
     short.summary = "Short now.";
@@ -385,15 +385,15 @@ describe("who can publish what a member drafted", () => {
       .toBe("An owner of Engineering publishes this: A, B, C or 2 more. Your draft is saved for them.");
   });
   it("says when nobody owns it yet, and that an editor publishes then", () => {
-    expect(whoPublishesSentence("process", any([gcp([])]), "saved")).toBe("Google Cloud has no owner yet: a process editor publishes this. Your draft is saved for them.");
+    expect(whoPublishesSentence("process", any([gcp([])]), "saved")).toBe("Google Cloud has no owner yet: a pattern editor publishes this. Your draft is saved for them.");
     expect(whoPublishesSentence("standard", any([gcp([]), eng([])]), "saved")).toBe("Google Cloud and Engineering have no owner yet: a standards editor publishes this. Your draft is saved for them.");
-    expect(whoPublishesSentence("process", any([]), "none")).toBe("A process editor publishes this. Save draft keeps your work for them.");
+    expect(whoPublishesSentence("process", any([]), "none")).toBe("A pattern editor publishes this. Save draft keeps your work for them.");
   });
   it("asks for somebody who owns both places where the whole placement counts", () => {
     expect(whoPublishesSentence("process", every([gcp([jordan, ann]), eng([{ email: "JORDAN@example.com" }])]), "saved"))
       .toBe("Somebody who owns both Google Cloud and Engineering publishes this: Jordan Platform. Your draft is saved for them.");
     expect(whoPublishesSentence("process", every([gcp([jordan]), eng([ann])]), "saved"))
-      .toBe("Nobody owns both Google Cloud and Engineering yet: a process editor publishes this. Your draft is saved for them.");
+      .toBe("Nobody owns both Google Cloud and Engineering yet: a pattern editor publishes this. Your draft is saved for them.");
     expect(whoPublishesSentence("standard", every([gcp([]), { kind: "platform", name: "Azure", owners: [] }, eng([])]), "none"))
       .toBe("Nobody owns Google Cloud, Azure and Engineering yet: a standards editor publishes this. Save draft keeps your work for them.");
   });

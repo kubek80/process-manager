@@ -24,11 +24,11 @@ func TestTheSummaryNamesThePatterns(t *testing.T) {
 		return cs[0].Text
 	}
 	p := summary(docs.Process, `{"id":"p","title":"Build a service","summary":"S.","paths":["greenfield"],"patterns":["microservices","event-driven","gone"],"steps":[{"id":"a","title":"A","actor":"me"}]}`)
-	if !strings.HasSuffix(p, "\nMeant for the paths: Greenfield\nArchitecture patterns: Microservices, Event-driven (also called event-based, EDA), gone") {
+	if !strings.HasSuffix(p, "\nMeant for the paths: Greenfield\nArchitectures: Microservices, Event-driven (also called event-based, EDA), gone") {
 		t.Fatalf("process:\n%s", p)
 	}
 	s := summary(docs.Standard, `{"id":"s","title":"Rule","summary":"S.","patterns":["event-driven"],"requirements":[{"id":"R-1","title":"R","level":"must","statement":"Do it."}]}`)
-	if !strings.Contains(s, "\nArchitecture patterns: Event-driven (also called event-based, EDA)") {
+	if !strings.Contains(s, "\nArchitectures: Event-driven (also called event-based, EDA)") {
 		t.Fatalf("standard:\n%s", s)
 	}
 	plain := `{"id":"p","title":"Anything","summary":"S.","steps":[]}`

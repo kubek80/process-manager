@@ -120,7 +120,7 @@ describe("the roles in the account menu", () => {
       .toEqual(["Platform owner for Google Cloud", "Practice owner for Engineering", "Owner for Cloud Platform team"]);
   });
   it("names the editors and the lists manager, and a reader as a reader", () => {
-    expect(accountRoles(perms({ processes: true, catalog: true }), groups)).toEqual(["Lists manager", "Process editor"]);
+    expect(accountRoles(perms({ processes: true, catalog: true }), groups)).toEqual(["Lists manager", "Pattern editor"]);
     expect(accountRoles(perms({}), groups)).toEqual(["Reader"]);
   });
   it("an admin is an admin, with whatever they own besides", () => {

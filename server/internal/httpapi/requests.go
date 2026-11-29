@@ -116,7 +116,7 @@ func (a *api) createRequest(w http.ResponseWriter, r *http.Request) {
 	in.Platform = strings.TrimSpace(in.Platform)
 	in.Practice = strings.TrimSpace(in.Practice)
 	if !countedKind(in.Kind) {
-		writeError(w, 400, "Say whether a process or a standard is requested.")
+		writeError(w, 400, "Say whether a pattern or a standard is requested.")
 		return
 	}
 	var problem string
@@ -165,7 +165,7 @@ func (a *api) createRequest(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	a.record(r, "request.create", requestTarget(q.ID), fmt.Sprintf("Asked for a %s: “%s”", noun[q.Kind], q.Title))
+	a.record(r, "request.create", requestTarget(q.ID), fmt.Sprintf("Asked for a %s: “%s”", word[q.Kind], q.Title))
 	a.writeRequest(w, r, 201, q)
 }
 
@@ -212,7 +212,7 @@ func (a *api) setRequestState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !canManageRequest(s, q) {
-		editors := "process editors"
+		editors := "pattern editors"
 		if q.Kind == docs.Standard {
 			editors = "standards editors"
 		}
@@ -237,7 +237,7 @@ func (a *api) setRequestState(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "Say why the request is declined.")
 		return
 	case in.State == requests.Done && in.LinkedID == "":
-		writeError(w, 400, "Choose the "+noun[q.Kind]+" that answers this request.")
+		writeError(w, 400, "Choose the "+word[q.Kind]+" that answers this request.")
 		return
 	}
 	detail := fmt.Sprintf("“%s”: %s", q.Title, stateWords[in.State])
@@ -250,7 +250,7 @@ func (a *api) setRequestState(w http.ResponseWriter, r *http.Request) {
 			d, err = a.Docs.Get(r.Context(), q.Kind, in.LinkedID)
 		}
 		if errors.Is(err, docs.ErrNotFound) || (err == nil && !canSee(s, q.Kind, d.Body)) {
-			writeError(w, 400, "There is no "+noun[q.Kind]+" “"+in.LinkedID+"”.")
+			writeError(w, 400, "There is no "+word[q.Kind]+" “"+in.LinkedID+"”.")
 			return
 		}
 		if err != nil {
@@ -258,14 +258,14 @@ func (a *api) setRequestState(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if _, status := headOf(d.Body); status == "draft" {
-			writeError(w, 400, "Only a published "+noun[q.Kind]+" can answer a request. Publish it first.")
+			writeError(w, 400, "Only a published "+word[q.Kind]+" can answer a request. Publish it first.")
 			return
 		}
 		title := in.LinkedID
 		if t, ok := docs.TargetOf(d); ok && t.Title != "" {
 			title = t.Title
 		}
-		detail += fmt.Sprintf(", answered by the %s “%s”", noun[q.Kind], title)
+		detail += fmt.Sprintf(", answered by the %s “%s”", word[q.Kind], title)
 	}
 	if in.Note != "" {
 		detail += ". Note: " + in.Note

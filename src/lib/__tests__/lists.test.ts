@@ -26,11 +26,11 @@ describe("pages of a list", () => {
     expect(pageNumbers(10, 10)).toEqual([1, "gap", 9, 10]);
   });
   it("says what is shown", () => {
-    const noun = { one: "process", many: "processes" };
-    expect(showingText(pageOf(57, 2, 12), noun)).toBe("Showing 13–24 of 57 processes");
-    expect(showingText(pageOf(7, 1, 12), noun)).toBe("7 processes");
-    expect(showingText(pageOf(1, 1, 12), noun)).toBe("1 process");
-    expect(showingText(pageOf(0, 1, 12), noun)).toBe("No processes");
+    const noun = { one: "pattern", many: "patterns" };
+    expect(showingText(pageOf(57, 2, 12), noun)).toBe("Showing 13–24 of 57 patterns");
+    expect(showingText(pageOf(7, 1, 12), noun)).toBe("7 patterns");
+    expect(showingText(pageOf(1, 1, 12), noun)).toBe("1 pattern");
+    expect(showingText(pageOf(0, 1, 12), noun)).toBe("No patterns");
   });
   it("accepts only the page sizes it offers", () => {
     expect(sizeOf("48")).toBe(48);
@@ -66,15 +66,15 @@ const std: Standard = {
 const lines = (l: ReturnType<typeof cardLines>) => l.map((x) => `${x.name}: ${x.value}`);
 
 describe("the lines of a card", () => {
-  it("for a process: one fact per line, in a fixed order, only what has something to say", () => {
+  it("for a pattern: one fact per line, in a fixed order, only what has something to say", () => {
     expect(lines(cardLines({ kind: "process", doc: proc, catalog, rigour: { mandatory: 1 }, rules: 0, mayEdit: false }))).toEqual([
       "Owner: Cloud team", "Platform: Google Cloud", "Rigour: Mandatory", "Environments: Staging, Production",
       "Lead time: 2 days", "Steps: 2 of 3 are yours",
     ]);
   });
-  it("names how many processes use it as a sub-process", () => {
+  it("names how many patterns use it as a sub-pattern", () => {
     expect(lines(cardLines({ kind: "process", doc: { ...proc, environments: undefined }, catalog, rigour: {}, rules: 0, mayEdit: false, usedBy: 2 })))
-      .toContain("Used by: 2 processes");
+      .toContain("Used by: 2 patterns");
   });
   it("for a standard: its rigour and requirements, those that apply to my application", () => {
     const base = { kind: "standard" as const, doc: std, catalog, mayEdit: false };
@@ -104,7 +104,7 @@ describe("the lines of a card", () => {
     const odd = { ...proc, steps: "x" as unknown as Process["steps"], environments: "prod" as unknown as string[] };
     expect(lines(cardLines({ kind: "process", doc: odd, catalog, rigour: {}, rules: 0, mayEdit: false }))).toEqual(["Owner: Cloud team", "Platform: Google Cloud", "Rigour: Not stated", "Lead time: 2 days"]);
   });
-  it("gives a retired process without a rigour the same lines as every other card", () => {
+  it("gives a retired pattern without a rigour the same lines as every other card", () => {
     const retired = { ...proc, status: "deprecated" as const, rigour: undefined, platform: undefined, environments: undefined };
     const keys = (l: ReturnType<typeof cardLines>) => l.map((x) => x.key);
     expect(keys(cardLines({ kind: "process", doc: retired, catalog, rigour: {}, rules: 0, mayEdit: false })))

@@ -5,9 +5,9 @@ export const reading: CodeCategory = {
   id: "reading",
   area: "app",
   title: "Reading and finding",
-  summary: "What readers use to find and read: Home, the lists, the search results, the pages of a process, a standard and a group, and the Guide. The three lists share one search (`search()` in `src/lib/search.ts`) and one card (`DocCard`); the map is drawn by one component (`FlowView`) with one set of zoom rules (`src/lib/zoom.ts`). Views, bookmarks and upvotes are read through `useEngagement`; when a review is due is decided by `reviewOf`.",
+  summary: "What readers use to find and read: Home, the lists, the search results, the pages of a pattern, a standard and a group, and the Guide. The three lists share one search (`search()` in `src/lib/search.ts`) and one card (`DocCard`); the map is drawn by one component (`FlowView`) with one set of zoom rules (`src/lib/zoom.ts`). Views, bookmarks and upvotes are read through `useEngagement`; when a review is due is decided by `reviewOf`.",
   requirements: [
-    "The Processes list, the Standards list and the search results use the same `search()` and `DocCard`; a filter, a searched field or the card is changed there once, not per page.",
+    "The Patterns list, the Standards list and the search results use the same `search()` and `DocCard`; a filter, a searched field or the card is changed there once, not per page.",
     "The word search finds a document only when every word of the query is in it somewhere; case and accents do not matter. Several values of one filter mean any of them, different filters all of them.",
     "The app shows every draft the server sends (`search()` is called with `drafts: true`). Hiding a draft from whoever may not see it is enforced by `canSee` in `listDocs` (`server/internal/httpapi/content.go`); the index behind `GET /api/search` holds no draft at all.",
     "A result of search by meaning that is not among the documents the page has is dropped (`fromMeaning`), so the server's answer can never show something the person may not see.",
@@ -36,7 +36,7 @@ export const reading: CodeCategory = {
     },
     {
       caption: "`reviewInfo` in `src/lib/lifecycle.ts`, as every page calls it through `reviewOf`. A stored review date that cannot be read also counts as overdue.",
-      process: flow("code-reading-review", "When a review is due", "How the review state of a process or standard is decided.",
+      process: flow("code-reading-review", "When a review is due", "How the review state of a pattern or standard is decided.",
         [["browser", "Browser"]],
         [
           s("planned", "Active, with an interval?", "browser", "decision", [["none", "No"], ["last", "Yes"]]),
@@ -50,11 +50,11 @@ export const reading: CodeCategory = {
         ]),
     },
     {
-      caption: "Opening the reader's page of a process from a link. The map then opens at the larger of \"fits the width\" and \"fits the height\" (`openingZoom`).",
-      process: flow("code-reading-open", "Opening a process page", "From a link to the map on screen.",
+      caption: "Opening the reader's page of a pattern from a link. The map then opens at the larger of \"fits the width\" and \"fits the height\" (`openingZoom`).",
+      process: flow("code-reading-open", "Opening a pattern page", "From a link to the map on screen.",
         [["reader", "Reader"], ["browser", "Browser"], ["server", "Server"]],
         [
-          s("open", "Open a link to a process", "reader", "task", ["phone"], "#/p/:id/flow/:step"),
+          s("open", "Open a link to a pattern", "reader", "task", ["phone"], "#/p/:id/flow/:step"),
           s("phone", "A phone, the map without a step?", "browser", "decision", [["list", "Yes"], ["draft", "No"]]),
           s("list", "Switch to the checklist in place", "browser", "automation", ["draft"], "arrivalTab"),
           s("draft", "Is it a draft?", "browser", "decision", [["show", "Yes"], ["view", "No"]]),
@@ -66,13 +66,13 @@ export const reading: CodeCategory = {
   ],
   examples: [
     {
-      title: "One address through the Processes list",
-      caption: "The sample process `request-gcp-project`, found from a shared link to the Processes list.",
+      title: "One address through the Patterns list",
+      caption: "The sample pattern `request-gcp-project`, found from a shared link to the Patterns list.",
       stages: [
         { label: "The address", shape: "#/processes?q=gcp%20project&platform=google-cloud&sort=updated&page=1", note: "Shared, reloaded or come back to with Back: the list is the same." },
         { label: "Read by parseRoute", where: "src/lib/store.ts", shape: "{ \"page\": \"library\", \"q\": \"gcp project\", \"platform\": [\"google-cloud\"], \"sort\": \"updated\", \"pageNo\": 1 }", note: "Written back by `href`, page 1 is left out: #/processes?q=gcp%20project&platform=google-cloud&sort=updated" },
         { label: "Searched by search()", where: "src/lib/search.ts", shape: "{\n  \"kind\": \"process\", \"id\": \"request-gcp-project\", \"score\": 225,\n  \"rigour\": { \"mandatory\": 1 }, \"rules\": 0,\n  \"hits\": [\n    { \"where\": \"step\", \"item\": \"raise-request\", \"label\": \"Raise the 'New GCP project' request\" },\n    { \"where\": \"step\", \"item\": \"verify-access\", \"label\": \"Check you can open the project\" },\n    { \"where\": \"prerequisite\", \"label\": \"Google group for your team\",\n      \"snippet\": \"The group becomes owner of the project, e.g. gcp-myteam-admins@example.com.\" }\n  ]\n}", note: "Both words are in the title (100 each) and the title contains the phrase (+25). The platform filter offers Google Cloud with count 1, chosen." },
-        { label: "Paged by pageOf", where: "src/lib/paging.ts", shape: "{ \"page\": 1, \"pages\": 1, \"first\": 1, \"last\": 1, \"total\": 1, \"start\": 0, \"end\": 1 }", note: "One result: the bar says \"1 process\", no pager." },
+        { label: "Paged by pageOf", where: "src/lib/paging.ts", shape: "{ \"page\": 1, \"pages\": 1, \"first\": 1, \"last\": 1, \"total\": 1, \"start\": 0, \"end\": 1 }", note: "One result: the bar says \"1 pattern\", no pager." },
         { label: "Lines of the card", where: "src/lib/cardLines.ts", shape: "[\n  { \"key\": \"owner\", \"name\": \"Owner\", \"value\": \"Cloud Platform team\" },\n  { \"key\": \"platform\", \"name\": \"Platform\", \"value\": \"Google Cloud\" },\n  { \"key\": \"rigour\", \"name\": \"Rigour\", \"value\": \"Mandatory\" },\n  { \"key\": \"lead\", \"name\": \"Lead time\", \"value\": \"3-5 working days\" },\n  { \"key\": \"steps\", \"name\": \"Steps\", \"value\": \"5 of 10 are yours\" }\n]", note: "Reviewed on 2026-11-03 every 6 months: next review 2027-05-03, so an editor sees no review mark yet." },
       ],
     },
@@ -82,7 +82,7 @@ export const reading: CodeCategory = {
     // ---- the shared search and card
     {
       path: "src/lib/search.ts",
-      role: "The one search over processes and standards: words, filters, counts per option, My application, and the marking of the words found.",
+      role: "The one search over patterns and standards: words, filters, counts per option, My application, and the marking of the words found.",
       requirements: [
         { text: "A word found nowhere makes the score 0 and drops the document: every word must match. A field added to the chunk text for search by meaning must also be added here, or the two searches find different things.", at: "if (!best) return 0;" },
         { text: "The count of an option is worked out with its own filter skipped, so choosing one platform still shows how many each other platform would give.", at: "return k === skip || !chosen?.length || d.values[k].some((v) => (chosen as string[]).includes(v));" },
@@ -94,7 +94,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/DocCard.tsx",
-      role: "One process or standard in a list, as a card or as a row: kind, category, tiers, title, summary, facts, places found, marks, feedback, upvote and bookmark.",
+      role: "One pattern or standard in a list, as a card or as a row: kind, category, tiers, title, summary, facts, places found, marks, feedback, upvote and bookmark.",
       requirements: [
         { text: "Marked words are React elements around slices of the text, never HTML: a title containing markup stays text.", at: "className=\"search-mark\">{text.slice(a, b)}</mark>" },
         { text: "\"Unpublished changes\" shows only when `meta.draft` is set, which the server sends only to people with `CanDraft` (`listDocs`); here it is only shown.", at: "const changes = !!meta?.draft && status !== \"draft\";" },
@@ -113,7 +113,7 @@ export const reading: CodeCategory = {
     // ---- the lists and the search results
     {
       path: "src/components/DocList.tsx",
-      role: "The list of all processes or all standards: search box, filter panel, cards or rows, order and pages.",
+      role: "The list of all patterns or all standards: search box, filter panel, cards or rows, order and pages.",
       requirements: [
         { text: "The list is read from the address on every render, so a shared link, a reload and Back show the same list.", at: "const route = parseRoute(location.hash) as ListState & { page: string };" },
         { text: "A size or order in the address wins over the one this person chose last in this browser.", at: "const size = state.size ? sizeOf(state.size) : mySize;" },
@@ -123,7 +123,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/Library.tsx",
-      role: "The Processes page: its heading, the buttons to create one, and the list.",
+      role: "The Patterns page: its heading, the buttons to create one, and the list.",
       requirements: [
         { text: "The buttons to create appear by `canCreate`; creating is refused by the server for anybody else anyway.", at: "const editor = canCreate(perms, \"process\");" },
       ],
@@ -137,7 +137,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/SearchPage.tsx",
-      role: "The search results: processes and standards together, by words, by meaning or both, with the type tabs, filters, order and pages in the address.",
+      role: "The search results: patterns and standards together, by words, by meaning or both, with the type tabs, filters, order and pages in the address.",
       requirements: [
         { text: "By meaning and both, the server is asked only when the search is run, and an answer is reused only for the same content (`contentStamp`): after a save the next search asks again.", at: "const meaning = useMeaningSearch(asked, needsServer(mode, asked, offered), attempt, stamp);" },
         { text: "Drafts are never in the index, so an editor searching by meaning is told to use Words or Both to find their drafts.", at: "Drafts are not searched by meaning." },
@@ -175,7 +175,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/lib/cardLines.ts",
-      role: "What a card says about a process or standard: one fact per line, in a fixed order, only the lines that have something to say.",
+      role: "What a card says about a pattern or standard: one fact per line, in a fixed order, only the lines that have something to say.",
       requirements: [
         { text: "The review line is added only for whoever manages the document; readers never see review dates on cards.", at: "if (f.mayEdit) add(\"review\", \"Review\", reviewLine(doc, f.today, f.dates), true);" },
       ],
@@ -192,18 +192,18 @@ export const reading: CodeCategory = {
     // ---- the reader's page of a process
     {
       path: "src/components/ProcessPage.tsx",
-      role: "The reader's page of a process: head, map, checklist, feedback and skills tabs, the open step in a side panel, Before you start.",
+      role: "The reader's page of a pattern: head, map, checklist, feedback and skills tabs, the open step in a side panel, Before you start.",
       requirements: [
         { text: "Edit appears by `canDraft`, so members of its platform or practice get it too (they save drafts, an owner publishes); the server refuses everyone else.", at: "{drafts && <a className=\"btn primary\" href={editHref}><Pencil size={16} />Edit</a>}" },
         { text: "A draft has no use line, so the app never records a view of a draft (the server alone would count one from whoever may see it).", at: "{status !== \"draft\" && <DocEngagement kind=\"process\"" },
         { text: "Printed, the page is the checklist with every step, whatever tab is open.", at: "{printing && <ListView process={doc}" },
-        { text: "A process stored broken is not drawn (the map would fail); whoever may draft it gets a link to repair it.", at: "const renderable = useMemo(() => isDrawableProcess(doc), [doc]);" },
+        { text: "A pattern stored broken is not drawn (the map would fail); whoever may draft it gets a link to repair it.", at: "const renderable = useMemo(() => isDrawableProcess(doc), [doc]);" },
       ],
       tests: ["e2e/consumer.spec.ts", "e2e/map.spec.ts", "e2e/pages.spec.ts"],
     },
     {
       path: "src/components/FlowView.tsx",
-      role: "The swim-lane map of a process: on the reader's page, on the editing screen and, as a picture (`picture`), in the Guide and the code map through `ProcessPicture`.",
+      role: "The swim-lane map of a pattern: on the reader's page, on the editing screen and, as a picture (`picture`), in the Guide and the code map through `ProcessPicture`.",
       requirements: [
         { text: "Only the current block has `tabIndex` 0: the map is one Tab stop, so Tab leaves it at once however many steps it has.", at: "tabIndex: tabStop === s.id ? 0 : -1" },
         { text: "The arrow keys, Home and End move between steps in the order of the flow.", at: "const to = e.key === \"ArrowRight\" || e.key === \"ArrowDown\" ? at + 1" },
@@ -220,14 +220,14 @@ export const reading: CodeCategory = {
       requirements: [
         { text: "The map opens at the larger of \"fits the width\" and \"fits the height\", so a long flow opens readable and scrolls sideways instead of shrinking to boxes.", at: "return Math.max(byWidth, byHeight);" },
         { text: "Fit may go down to 10%, below the usual 40%; zooming out from there goes no further.", at: "export const ZOOM_FLOOR = 0.1;" },
-        { text: "Fit is temporary: selecting a step or changing the process returns to the working zoom.", at: "return { fitted: false, zoom: state.working };" },
+        { text: "Fit is temporary: selecting a step or changing the pattern returns to the working zoom.", at: "return { fitted: false, zoom: state.working };" },
         { text: "One wheel event never changes the zoom by more than a quarter, whatever the device sends.", at: "const step = Math.max(-0.25, Math.min(0.25, -px * 0.001));" },
       ],
       tests: ["src/lib/__tests__/zoom.test.ts", "e2e/map.spec.ts"],
     },
     {
       path: "src/lib/layout.ts",
-      role: "Lays a process out as swim lanes: one row per participant, time from left to right, loops found and drawn back.",
+      role: "Lays a pattern out as swim lanes: one row per participant, time from left to right, loops found and drawn back.",
       requirements: [
         { text: "Loops are found first (a depth-first search marks back edges), so a step that leads back does not push the columns to the right forever.", at: "if (state[j] === 1) back.add(`${i}>${j}`);" },
         { text: "A block's height is added up from what it holds at the type scale (kicker, two title lines of 20 px, the meta line, padding and border): change the type in `styles.css` and this together, or titles run into the line under them. Test: `blockFit.test.ts`, which also compares these measures with the CSS.", at: "export const BLOCK_MIN_H =" },
@@ -236,9 +236,9 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/ListView.tsx",
-      role: "The checklist of a process (each step with what to do, ticks for the reader) and the body of a step shared with the side panel.",
+      role: "The checklist of a pattern (each step with what to do, ticks for the reader) and the body of a step shared with the side panel.",
       requirements: [
-        { text: "A tick only changes `done` from `useProgress`, kept in this browser; nothing is sent to the server and the process is never changed.", at: "aria-label={`Mark as done: ${s.title}`}" },
+        { text: "A tick only changes `done` from `useProgress`, kept in this browser; nothing is sent to the server and the pattern is never changed.", at: "aria-label={`Mark as done: ${s.title}`}" },
         { text: "A service step shows its service as a box (`ServiceBox`) with the front-door form first; the step's own link only when it leads elsewhere.", at: "{step.url && step.url !== serviceForm && (" },
       ],
       tests: ["e2e/consumer.spec.ts"],
@@ -288,7 +288,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/lib/lifecycle.ts",
-      role: "Status and review: when the owner must next confirm a process or standard is still correct.",
+      role: "Status and review: when the owner must next confirm a pattern or standard is still correct.",
       requirements: [
         { text: "Never reviewed and no known first publication: overdue at once, since nobody knows how long it went unreviewed.", at: "if (!last && !isDate(start)) return { state: \"overdue\", label: \"Never reviewed\" };" },
         { text: "A stored review date that cannot be read counts as overdue instead of taking the page down.", at: "if (last && !isDate(last)) return { state: \"overdue\", label: \"Review date cannot be read\" };" },
@@ -298,7 +298,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/ProcessSections.tsx",
-      role: "The sections of a process on the editing screen other than its steps (About, Before you start, participants, links, standards), shared in part with standards.",
+      role: "The sections of a pattern on the editing screen other than its steps (About, Before you start, participants, links, standards), shared in part with standards.",
       requirements: [
         { text: "A folded section opens by itself when the checker flags a field in it, so a problem is never hidden in a closed section.", at: "const flaggedKeys = (issues: Issue[]) =>" },
       ],
@@ -333,7 +333,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/ShareDialog.tsx",
-      role: "Sharing a process or standard: copy the link, the link with its title, an e-mail, or the device's share sheet.",
+      role: "Sharing a pattern or standard: copy the link, the link with its title, an e-mail, or the device's share sheet.",
       requirements: [
         { text: "Where the browser does not allow copying, the text is shown selected to copy by hand, instead of failing silently.", at: "setCopied(null); setManual({ what, text });" },
       ],
@@ -349,7 +349,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/Feedback.tsx",
-      role: "Feedback on a process or standard: the form, one piece of feedback, and the feedback tab.",
+      role: "Feedback on a pattern or standard: the form, one piece of feedback, and the feedback tab.",
       requirements: [
         { text: "Mark as fixed and Reopen appear only when the server marked the item `canManage`; the app works out no right of its own here.", at: "{item.canManage && (" },
       ],
@@ -357,7 +357,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/SkillPanel.tsx",
-      role: "The Skills tab: the generated skill and review agent of a process or standard, their versions, download and extra guidance.",
+      role: "The Skills tab: the generated skill and review agent of a pattern or standard, their versions, download and extra guidance.",
       requirements: [
         { text: "Download is a link to the server, which counts it; a copy made with Copy is not counted.", at: "/api/skills/${skill.id}/download" },
       ],
@@ -368,7 +368,7 @@ export const reading: CodeCategory = {
       path: "src/components/GroupPage.tsx",
       role: "The page of a team, a platform or a practice: what it is, how to reach it, who is behind it, and what belongs to it. For a team, also the tribe and domain it is part of (`partOf`). `GroupDocs`, what belongs to it, is shared with the page of a tribe or domain.",
       requirements: [
-        { text: "What belongs to it is found by the same `search()` with the group's filter, so the page and \"Show in the search\" always agree. Drafts are only those the server sent this person: no second way to decide who sees one.", at: "search({ processes, standards, catalog, filters, drafts: true })" },
+        { text: "What belongs to it is found by the same `search()` with the group's filter, so the page and \"Show in the search\" always agree. Drafts are only those the server sent this person: no second way to decide who sees one.", at: "search({ patterns, standards, catalog, filters, drafts: true })" },
         { text: "Details are saved only through `/api/groups/…`, where `server/internal/httpapi/groups.go` checks who may change them; `canChangeDetails` here only shows the button.", at: "await putGroupDetails(kind, id, {" },
         { text: "A team's page lists the services it performs, a quiet section only when there are any.", at: "{kind === \"team\" && servicesOfTeam(catalog, id).length > 0 && (" },
       ],
@@ -388,7 +388,7 @@ export const reading: CodeCategory = {
       role: "The place Services (`#/services`: every service with its summary, the team that performs it as a link and its request button; a search and a choice of team in the address) and the page of one (`#/service/:id`: its quiet mark, summary, team with its place, the one main button that opens the front-door form, the description through `RichText`, and where it is used).",
       requirements: [
         { text: "The front-door form opens in a new tab with `rel=\"noopener noreferrer\"`; on a service's page it is the one main button of the view.", at: "<a className=\"btn primary svc-request\" href={s.form} target=\"_blank\" rel=\"noopener noreferrer\">" },
-        { text: "\"Used in\" lists only published processes (`serviceUses`): a draft is never revealed, also to those who may see it elsewhere.", at: "const uses = serviceUses(processes, id);" },
+        { text: "\"Used in\" lists only published patterns (`serviceUses`): a draft is never revealed, also to those who may see it elsewhere.", at: "const uses = serviceUses(patterns, id);" },
         { text: "With no services the place says so, and tells a lists manager where to add one.", at: "{manager && <p className=\"muted\">Add the first one in" },
       ],
       tests: ["e2e/services.spec.ts", "src/lib/__tests__/services.test.ts"],
@@ -397,7 +397,7 @@ export const reading: CodeCategory = {
       path: "src/lib/services.ts",
       role: "The pure parts of the services: the button's words, a team's services, the search of the list (name, summary, team, the words of the description), the teams to choose from, and where a service is used.",
       requirements: [
-        { text: "Where a service is used is the published processes only; a retired one comes last, marked.", at: ".filter((p) => (p.status ?? \"active\") !== \"draft\" && Array.isArray(p.steps))" },
+        { text: "Where a service is used is the published patterns only; a retired one comes last, marked.", at: ".filter((p) => (p.status ?? \"active\") !== \"draft\" && Array.isArray(p.steps))" },
       ],
       tests: ["src/lib/__tests__/services.test.ts"],
     },
@@ -454,9 +454,9 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/ProcessPicture.tsx",
-      role: "A process drawn as a picture in a text (the Guide's and the code map's charts): the box, the caption, the map's tools, Enlarge and printing, written once.",
+      role: "A pattern drawn as a picture in a text (the Guide's and the code map's charts): the box, the caption, the map's tools, Enlarge and printing, written once.",
       requirements: [
-        { text: "Draws with `FlowView` (`picture`), never with a drawing of its own: a picture looks and moves exactly like the map of a process, with one set of zoom rules (`src/lib/zoom.ts`).", at: "<FlowView key={printing ? \"print\" : \"screen\"} picture={printing ? \"print\" : \"inline\"}" },
+        { text: "Draws with `FlowView` (`picture`), never with a drawing of its own: a picture looks and moves exactly like the map of a pattern, with one set of zoom rules (`src/lib/zoom.ts`).", at: "<FlowView key={printing ? \"print\" : \"screen\"} picture={printing ? \"print\" : \"inline\"}" },
         { text: "Enlarge opens the same flow in a dialog as large as the window (`picture-dialog`); Escape closes it and gives the focus back to Enlarge.", at: "<Modal title={name} subtitle={caption} onClose={() => setBig(false)} className=\"picture-dialog\">" },
         { text: "Printing draws every picture again, whole and fitted to the paper, before the browser lays out the page; one set of window listeners serves all the pictures of a page.", at: "function watchPrinting(changed: () => void) {" },
       ],
@@ -472,9 +472,9 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/guide/flows.ts",
-      role: "The Guide's flow charts, written as ordinary processes.",
+      role: "The Guide's flow charts, written as ordinary patterns.",
       requirements: [
-        { text: "Each chart must be a valid process: `validate.test.ts` checks them like stored content.", at: "export const followFlow = flow(" },
+        { text: "Each chart must be a valid pattern: `validate.test.ts` checks them like stored content.", at: "export const followFlow = flow(" },
       ],
       tests: ["src/lib/__tests__/validate.test.ts", "src/lib/__tests__/layout.test.ts"],
     },

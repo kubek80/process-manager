@@ -45,7 +45,7 @@ type patterns struct {
 func (p patterns) check(l Lists, add func(string, ...any)) {
 	for i, id := range p.Patterns {
 		if !has(l.Patterns, id) {
-			add("patterns[%d]: %q is not a known architecture pattern. Known architecture patterns: %s", i, id, ids(l.Patterns))
+			add("patterns[%d]: %q is not a known architecture. Known architectures: %s", i, id, ids(l.Patterns))
 		}
 	}
 }
@@ -181,7 +181,7 @@ func Check(kind string, body []byte, l Lists) error {
 	case Process:
 		var p processShape
 		if err := json.Unmarshal(body, &p); err != nil {
-			return fmt.Errorf("%w: not a process: %v", ErrInvalid, err)
+			return fmt.Errorf("%w: not a pattern: %v", ErrInvalid, err)
 		}
 		p.dims.check("", l, add)
 		p.paths.check(l, add)
@@ -189,7 +189,7 @@ func Check(kind string, body []byte, l Lists) error {
 		p.belongs.check(l, add)
 		p.lifecycle.check(add)
 		if p.ReplacedBy != "" && p.ReplacedBy == p.ID {
-			add("replacedBy: A process cannot replace itself: choose another one under “Use instead”.")
+			add("replacedBy: A pattern cannot replace itself: choose another one under “Use instead”.")
 		}
 		actors := map[string]bool{}
 		for i, a := range p.Actors {
@@ -233,10 +233,10 @@ func Check(kind string, body []byte, l Lists) error {
 				}
 			}
 			if s.Type == "subprocess" && s.SubProcessID == "" {
-				add("steps[%d].subProcessId: A sub-process step needs the process it stands for: choose it under “Explained by sub-process”.", i)
+				add("steps[%d].subProcessId: A sub-pattern step needs the pattern it stands for: choose it under “Explained by sub-pattern”.", i)
 			}
 			if s.SubProcessID != "" && s.SubProcessID == p.ID {
-				add("steps[%d].subProcessId: A process cannot be its own sub-process.", i)
+				add("steps[%d].subProcessId: A pattern cannot be its own sub-pattern.", i)
 			}
 			// a service step requests a service of the list (serviceStepIssues in src/lib/validate.ts)
 			switch {
@@ -250,7 +250,7 @@ func Check(kind string, body []byte, l Lists) error {
 		}
 		for i, q := range p.Prerequisites {
 			if q.ProcessID != "" && q.ProcessID == p.ID {
-				add("prerequisites[%d].processId: A process cannot be needed before itself: choose another process that provides it.", i)
+				add("prerequisites[%d].processId: A pattern cannot be needed before itself: choose another pattern that provides it.", i)
 			}
 		}
 	case Standard:
@@ -295,7 +295,7 @@ func Check(kind string, body []byte, l Lists) error {
 					}
 					many := key
 					if key == "patterns" {
-						many = "architecture patterns" // LIST_WORDS in src/lib/validate.ts
+						many = "architectures" // LIST_WORDS in src/lib/validate.ts
 					}
 					add("%s[%d].id: Two %s have the id “%s”%s: remove one of them.", key, i, many, n.ID, both)
 					continue

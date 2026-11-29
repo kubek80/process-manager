@@ -24,7 +24,7 @@ describe("the order of a list", () => {
   it("puts the most recently updated first", () => {
     expect(sortResults(list, "updated", m).map((x) => x.doc.id)).toEqual(["a", "b", "c", "d"]);
   });
-  it("tells processes and standards with the same id apart, and orders the same date by name", () => {
+  it("tells patterns and standards with the same id apart, and orders the same date by name", () => {
     const same = [r("process", "x", "Zulu"), r("standard", "x", "Yankee"), r("process", "y", "Alpha")];
     const t = "2026-05-05T00:00:00Z";
     const mm: MetaByKind = { process: { x: meta(t, t), y: meta(t, t) }, standard: { x: meta("2026-09-09T00:00:00Z", t) } };
@@ -53,13 +53,13 @@ describe("a filter with nothing to choose", () => {
     expect(nothingToChoose([])).toBe(false);
   });
   it("says why in the words of each filter", () => {
-    expect(emptyFilterText("rigour", "process", 5)).toBe("No process here says how binding it is.");
+    expect(emptyFilterText("rigour", "process", 5)).toBe("No pattern here says how binding it is.");
     expect(emptyFilterText("rigour", "standard", 5)).toBe("No standard here gives its requirements a level (must, should or may).");
     expect(emptyFilterText("rigour", "any", 5)).toBe("Nothing here says how binding it is.");
     expect(emptyFilterText("platform", "standard", 5)).toBe("No standard here belongs to a platform.");
-    expect(emptyFilterText("practice", "process", 5)).toBe("No process here belongs to a practice.");
+    expect(emptyFilterText("practice", "process", 5)).toBe("No pattern here belongs to a practice.");
     expect(emptyFilterText("owner", "any", 5)).toBe("Nothing here names the team that maintains it.");
-    expect(emptyFilterText("category", "process", 5)).toBe("No process here has a category.");
+    expect(emptyFilterText("category", "process", 5)).toBe("No pattern here has a category.");
   });
   it("says that it is the other choices when nothing is left at all", () => {
     expect(emptyFilterText("rigour", "process", 0)).toBe("Nothing matches the other choices, so there is nothing to choose here.");

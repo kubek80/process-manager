@@ -71,7 +71,7 @@ describe("adding from the outline", () => {
     expect(flow(r.process)).toBe("a>b b>c c>d d>e e>check-the-laptop check-the-laptop>");
     expect(r.process.steps.at(-1)).toMatchObject({ title: "Check the laptop", actor: "me", type: "task" });
   });
-  it("on a blank process, the first name replaces the example step", () => {
+  it("on a blank pattern, the first name replaces the example step", () => {
     const r = appendStep(blankProcess([], "Order a laptop"), "Choose a model");
     expect(r.id).toBe("choose-a-model");
     expect(r.process.steps).toHaveLength(1);
@@ -86,7 +86,7 @@ describe("adding from the outline", () => {
     expect(r.standard.requirements[0]).toMatchObject({ id: "REQ-01", title: "Encrypt supplier data", statement: EXAMPLE.statement });
     expect(appendRequirement(r.standard, "Delete it after a year").standard.requirements.map((x) => x.id)).toEqual(["REQ-01", "REQ-02"]);
   });
-  it("adds the first step of an empty process", () => {
+  it("adds the first step of an empty pattern", () => {
     const r = appendStep({ ...line(), steps: [] }, "Start");
     expect(r.process.steps).toEqual([{ id: "start", title: "Start", actor: "me", type: "task", next: [] }]);
   });

@@ -5,15 +5,15 @@ export const admin: CodeCategory = {
   id: "admin",
   area: "app",
   title: "Admin",
-  summary: "The Admin panel (`#/admin/{section}`): who may do what, the lists, skills, health, activity, statistics, look and set-up of the portal. Each section is a view over calls the server guards (every `/api/admin/…` route is for admins only, `server/internal/httpapi/api.go`); the lists are edited with the same `useDraft` as a process, and the activity log is put into words by `src/lib/activity.ts`.",
+  summary: "The Admin panel (`#/admin/{section}`): who may do what, the lists, skills, health, activity, statistics, look and set-up of the portal. Each section is a view over calls the server guards (every `/api/admin/…` route is for admins only, `server/internal/httpapi/api.go`); the lists are edited with the same `useDraft` as a pattern, and the activity log is put into words by `src/lib/activity.ts`.",
   requirements: [
     "A section is shown only to whom it is for: those marked `admin` (Access, Activity, Statistics, Theming, System, Code map) to admins only, Lists to whoever manages the lists (every admin does: `rbac.PermsFrom` sets `Catalog` for an admin), Skills and Health to everyone who reaches the panel; the panel itself is reached only by admins and lists managers (`canOpenAdmin`). This only hides: the server guards every `/api/admin/…` call again (`admin(…)` in `server/internal/httpapi/api.go`).",
     "The lists are saved as a whole through `useDraft` (`PUT /api/catalog?base=N`): a save from an outdated version is refused (`409`) and compared, never overwritten; Save is off while `validateCatalog` finds an error.",
-    "An entry of the lists that a visible process or standard uses, or that still has owners or members, cannot be removed in the app (`usesOf`, `removeHint`); the server refuses the same (`stillUsed` in `server/internal/httpapi/content.go`, `400`), counting drafts the person cannot see without naming them.",
+    "An entry of the lists that a visible pattern or standard uses, or that still has owners or members, cannot be removed in the app (`usesOf`, `removeHint`); the server refuses the same (`stillUsed` in `server/internal/httpapi/content.go`, `400`), counting drafts the person cannot see without naming them.",
     "Removing an entry takes effect only when the lists are saved, and says so with Undo, which puts the entry back where it was.",
     "Every action the server writes to the activity log has words in `ACTION` (`src/lib/activity.ts`), checked by its unit test; an action without words still shows, as its name.",
     "Activity names a person by name where the page knows it (people with roles, people in the log, people who gave feedback), else by address, and names a document by its title with its id as the hint.",
-    "Statistics shows counts per process and standard and per platform, practice or team for a chosen period; it never shows who viewed or downloaded what. The chosen period is remembered only in this browser (`pm:statistics-period`).",
+    "Statistics shows counts per pattern and standard and per platform, practice or team for a chosen period; it never shows who viewed or downloaded what. The chosen period is remembered only in this browser (`pm:statistics-period`).",
     "An icon of a tool or language is uploaded at once (`POST /api/icons`, checked by `server/internal/icons`) and its id goes into the entry: an unsaved change of the lists like any other.",
   ],
   charts: [
@@ -82,10 +82,10 @@ export const admin: CodeCategory = {
     },
     {
       path: "src/components/CatalogPage.tsx",
-      role: "The thirteen lists in their two places, Teams and Tools (`PLACE_LISTS`), each with its own heading and lead (`PLACE_HEAD`) and its tabs in one row of two sets (`GROUPS`): a directory for everyone (the teams under their domain, each pillar with its tribe, when there are pillars; an empty optional list left out for readers), and in Admin the two entries Teams and Tools as one page with one draft (a path with its picture and other names, an architecture pattern with its other names, a team's pillar, a pillar's tribe, a tribe's domain).",
+      role: "The thirteen lists in their two places, Teams and Tools (`PLACE_LISTS`), each with its own heading and lead (`PLACE_HEAD`) and its tabs in one row of two sets (`GROUPS`): a directory for everyone (the teams under their domain, each pillar with its tribe, when there are pillars; an empty optional list left out for readers), and in Admin the two entries Teams and Tools as one page with one draft (a path with its picture and other names, an architecture with its other names, a team's pillar, a pillar's tribe, a tribe's domain).",
       requirements: [
-        { text: "The lists are edited as one document through `useDraft`, as a process is: Undo, Redo, a conflict when somebody else saved first, a question before leaving with unsaved changes.", at: "const d = useDraft<Catalog>(" },
-        { text: "`usesOf` sees only the processes and standards the person sees, so it can miss a draft; the server's `stillUsed` counts those too and refuses the save.", at: "function usesOf(key: Key, id: string" },
+        { text: "The lists are edited as one document through `useDraft`, as a pattern is: Undo, Redo, a conflict when somebody else saved first, a question before leaving with unsaved changes.", at: "const d = useDraft<Catalog>(" },
+        { text: "`usesOf` sees only the patterns and standards the person sees, so it can miss a draft; the server's `stillUsed` counts those too and refuses the save.", at: "function usesOf(key: Key, id: string" },
         { text: "Remove is off while the entry is used, still has owners or members, (a tribe, a domain) still groups teams or tribes, or (a team) still performs a service: removing it would leave documents, roles or entries pointing at nothing. One of two entries with the same id (lists imported with a mistake) can be removed, and only that one: what uses the id keeps the other.", at: "disabled={!twin && (uses.length > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0)}" },
         { text: "Admin › Services is the third place of the same page and the same draft: one list, so no row of tabs; a service's fields are `ServiceFields` and its description is edited by `RichEditor`, loaded only here.", at: "const RichEditor = lazy(() => import(\"./RichEditor\"));" },
         { text: "Undo of a removal puts the entry back at its old place only if it is not there already: pressing the message's Undo twice adds no second entry with the same id.", at: "if (have.some((r) => r.id === entry.id)) return;" },
@@ -116,7 +116,7 @@ export const admin: CodeCategory = {
     },
     {
       path: "src/components/StatisticsPage.tsx",
-      role: "Admin › Statistics: totals, a chart of views per week, totals per platform, practice or team, and a table per process and standard, for a chosen period.",
+      role: "Admin › Statistics: totals, a chart of views per week, totals per platform, practice or team, and a table per pattern and standard, for a chosen period.",
       requirements: [
         { text: "The numbers come from `GET /api/admin/statistics?period=…` (admins only); the same as CSV from `/api/admin/statistics.csv`. Neither names who viewed or downloaded anything.", at: "export function StatisticsSection()" },
         { text: "The period is remembered in browser storage inside `try`: in a private window the page still works, with the default period.", at: "try { localStorage.setItem(PERIOD_KEY, p); } catch" },

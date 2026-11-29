@@ -328,8 +328,8 @@ export const providerOf = (p: unknown): Provider => (p === "builtin" || p === "v
  * cautious wording, which holds for both.
  */
 export function meaningHelp(provider: Provider): string {
-  if (provider === "builtin") return "compares the words and parts of words you type with the text of every process and standard, and shows the closest first, even when none is really close. It does not know that different words can mean the same thing.";
-  if (provider === "vertex") return "finds processes and standards about what you type, even when they use other words, and shows the closest first.";
+  if (provider === "builtin") return "compares the words and parts of words you type with the text of every pattern and standard, and shows the closest first, even when none is really close. It does not know that different words can mean the same thing.";
+  if (provider === "vertex") return "finds patterns and standards about what you type, even when they use other words, and shows the closest first.";
   return "puts first what comes closest to what you type, even when not every word is in it.";
 }
 

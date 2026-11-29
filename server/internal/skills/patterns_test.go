@@ -15,7 +15,7 @@ func TestSkillsNameTheirArchitecturePatterns(t *testing.T) {
 	if err != nil || len(out) != 1 {
 		t.Fatalf("got %d, %v", len(out), err)
 	}
-	wantAll(t, out[0].Body, "- Meant for the paths: Paved path (also called golden path, paved road)\n- Architecture patterns: API-first (also called contract-first, API-led)\n")
+	wantAll(t, out[0].Body, "- Meant for the paths: Paved path (also called golden path, paved road)\n- Architectures: API-first (also called contract-first, API-led)\n")
 
 	// no sample standard is tagged: one that is, on the skill and on the review agent
 	body := strings.Replace(string(read(t, "standards/infrastructure-as-code.json")), `"scope":`, `"patterns": ["microservices", "serverless"], "scope":`, 1)
@@ -24,14 +24,14 @@ func TestSkillsNameTheirArchitecturePatterns(t *testing.T) {
 		t.Fatalf("got %d, %v", len(std), err)
 	}
 	for _, g := range std {
-		wantAll(t, g.Body, "- Architecture patterns: Microservices (also called microservice architecture), Serverless (also called functions as a service, FaaS)\n")
+		wantAll(t, g.Body, "- Architectures: Microservices (also called microservice architecture), Serverless (also called functions as a service, FaaS)\n")
 	}
 
 	none, err := skills.ForProcess(read(t, "processes/raise-servicenow-request.json"), c, nil)
 	if err != nil || len(none) != 1 {
 		t.Fatalf("got %d, %v", len(none), err)
 	}
-	if strings.Contains(none[0].Body, "Architecture patterns") {
-		t.Fatalf("a process tagged with none names patterns:\n%s", none[0].Body)
+	if strings.Contains(none[0].Body, "Architectures") {
+		t.Fatalf("a pattern tagged with none names patterns:\n%s", none[0].Body)
 	}
 }

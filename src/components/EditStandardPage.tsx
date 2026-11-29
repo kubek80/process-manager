@@ -166,7 +166,7 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
           <Field label="How to ask for an exception" hint="Readers who cannot comply follow this">
             <select value={draft.exceptionProcessId ?? ""} onChange={(e) => set({ exceptionProcessId: e.target.value || undefined })}>
               <option value="">Ask the issuing team directly</option>
-              {processes.map((p) => <option key={p.id} value={p.id}>Process: {p.title}</option>)}
+              {processes.map((p) => <option key={p.id} value={p.id}>Pattern: {p.title}</option>)}
             </select>
           </Field>
         </EditSection>
@@ -253,7 +253,7 @@ function PreviewIntro({ standard, on, open, onToggle, onChoose, intro }: {
   const links = (standard.resources ?? []).filter((r) => typeof r.title === "string" && r.title.trim()).length;
   const parts: { section: StandardSection; text: string; set: boolean }[] = [
     { section: "scope", text: standard.scope?.trim() ? "scope written" : "no scope", set: !!standard.scope?.trim() },
-    { section: "scope", text: standard.exceptionProcessId ? "exceptions by a process" : "exceptions: ask the issuing team", set: true },
+    { section: "scope", text: standard.exceptionProcessId ? "exceptions by a pattern" : "exceptions: ask the issuing team", set: true },
     { section: "background", text: links ? `${links} ${links === 1 ? "background link" : "background links"}` : "no background", set: links > 0 },
   ];
   return (

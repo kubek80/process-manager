@@ -17,7 +17,7 @@ func TestSkillsSayWhichPathsTheyAreFor(t *testing.T) {
 		t.Fatalf("got %d, %v", len(out), err)
 	}
 	wantAll(t, out[0].Body, "- Applies to: all tiers; any language; all environments\n- Meant for the paths: Greenfield (also called green field), Paved path (also called golden path, paved road)\n",
-		`- A "Meant for the paths" line above means this process is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.`)
+		`- A "Meant for the paths" line above means this pattern is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.`)
 
 	// no sample standard names a path (they apply to everyone): one that does
 	body := strings.Replace(string(read(t, "standards/infrastructure-as-code.json")), `"scope":`, `"paths": ["paved-path"], "scope":`, 1)
@@ -34,6 +34,6 @@ func TestSkillsSayWhichPathsTheyAreFor(t *testing.T) {
 		t.Fatalf("got %d, %v", len(none), err)
 	}
 	if strings.Contains(none[0].Body, "- Meant for the paths:") {
-		t.Fatalf("a process for any path names paths:\n%s", none[0].Body)
+		t.Fatalf("a pattern for any path names paths:\n%s", none[0].Body)
 	}
 }

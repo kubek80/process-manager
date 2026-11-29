@@ -93,7 +93,7 @@ func draftAuthor(d docs.WorkingDraft) string {
 // the answer is a draft conflict, so that the app asks whether to continue from it or to save
 // over it (with draft=<revision>).
 func draftPending(w http.ResponseWriter, kind string, p *docs.DraftPending) {
-	n := noun[kind]
+	n := word[kind]
 	by := draftAuthor(p.Draft)
 	if p.Status == "draft" {
 		info := map[string]any{"exists": true, "draft": true, "version": p.Draft.Revision, "updatedAt": p.Draft.UpdatedAt, "updatedBy": p.Draft.UpdatedBy}
@@ -263,7 +263,7 @@ func (a *api) deleteDraft(kind string) http.HandlerFunc {
 			func(ctx context.Context, tx pgx.Tx, d docs.WorkingDraft) error {
 				detail := fmt.Sprintf("unpublished changes last saved by %s; readers keep version %d", d.UpdatedBy, d.Base)
 				if !docs.Published(stored.Body) {
-					detail = fmt.Sprintf("changes kept in its draft, last saved by %s; the %s stays as stored in version %d, which readers do not see", d.UpdatedBy, noun[kind], stored.Version)
+					detail = fmt.Sprintf("changes kept in its draft, last saved by %s; the %s stays as stored in version %d, which readers do not see", d.UpdatedBy, word[kind], stored.Version)
 				}
 				return audit.AddIn(ctx, tx, s.Email, s.Name, noun[kind]+".discard", id, detail)
 			})

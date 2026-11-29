@@ -17,18 +17,18 @@ export function Library({ processes, standardIds, onNew, onAi, feedback, meta }:
       <section className="hero list-hero">
         <div>
           <h1>Patterns</h1>
-          <p className="lead">The company’s processes, the proven ways of getting something done: step by step, who does what, and your own checklist.</p>
+          <p className="lead">The company’s patterns, the proven ways of getting something done: step by step, who does what, and your own checklist.</p>
         </div>
         {editor && (
           <div className="hero-actions">
             {/* the usual way is a blank one; writing it from a text with AI is the other choice */}
             <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={onAi}><Sparkles size={16} />Create from text with AI</button>
-            <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={onNew}><Plus size={16} />New process</button>
+            <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={onNew}><Plus size={16} />New pattern</button>
           </div>
         )}
       </section>
       <DocList kind="process" processes={processes} standards={[]} standardIds={standardIds} feedback={feedback} meta={meta}
-        empty={editor ? "There are no processes yet. Create the first one with the buttons above." : "There are no processes yet."} />
+        empty={editor ? "There are no patterns yet. Create the first one with the buttons above." : "There are no patterns yet."} />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import type { Notice } from "./EditSession";
 import { FeedbackItem, type FeedbackTarget } from "./Feedback";
 import { Modal, notify, TypeIcon, useLayer } from "./ui";
 import "../edit.css";
+import { kindNoun } from "../lib/kinds";
 
 /**
  * The editing screen of a process or a standard: a separate full-height screen, visibly not the
@@ -621,7 +622,7 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
   stepper?: Stepper;
 }) {
   const off = (unavailable: boolean) => (unavailable ? { "aria-disabled": true, className: "eb-icon off" } : { className: "eb-icon" });
-  const noun = kind === "process" ? "process" : "standard";
+  const noun = kindNoun(kind);
   // on a phone the bar has two rows: Undo, Redo and Discard move into More
   const phone = useNarrow();
   // the outline as a narrow rail, to give the map the width: only when the person chose it (remembered per person)

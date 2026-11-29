@@ -105,14 +105,14 @@ export function PatternsEditor({ value, onChange }: { value: string[] | undefine
   if (!all.length) {
     return (
       <p className="muted small patterns-none">
-        No architecture patterns are listed yet.{canManageLists(perms) ? <> Add the ones your organisation uses in <a href={href({ page: "admin", section: "lists", list: "patterns" })}>Admin › Tools</a>, under Architecture patterns.</> : null}
+        No architectures are listed yet.{canManageLists(perms) ? <> Add the ones your organisation uses in <a href={href({ page: "admin", section: "lists", list: "patterns" })}>Admin › Tools</a>, under Architectures.</> : null}
       </p>
     );
   }
   return (
     <div className="field">
-      <span className="field-label">Architecture patterns<em>{picked.length ? "tagged with the selected patterns" : "not tagged"}</em></span>
-      <div className="chips" role="group" aria-label="Architecture patterns">
+      <span className="field-label">Architectures<em>{picked.length ? "tagged with the selected architectures" : "not tagged"}</em></span>
+      <div className="chips" role="group" aria-label="Architectures">
         {all.map((x) => (
           <button key={x.id} className={`chip ${picked.includes(x.id) ? "on" : ""}`} aria-pressed={picked.includes(x.id)} title={x.description ? `${patternTitle(x)}: ${x.description}` : patternTitle(x)}
             onClick={() => {
@@ -227,7 +227,7 @@ export function WhereFacts({ doc, links }: { doc: Governed; links?: boolean }) {
       {!!doc.environments?.length && <Fact icon={Server} label="Environments">{environmentLabel(catalog, doc.environments)}</Fact>}
       {!!doc.languages?.length && <Fact icon={Code2} label="Languages">{languageLabel(catalog, doc.languages)}</Fact>}
       {patternsOf(catalog.patterns, doc.patterns).length > 0 && (
-        <Fact icon={Shapes} label="Architecture patterns" title={`Architecture patterns: ${patternsOf(catalog.patterns, doc.patterns).map(patternTitle).join("; ")}`}>{patternLabel(catalog, doc.patterns)}</Fact>
+        <Fact icon={Shapes} label="Architectures" title={`Architectures: ${patternsOf(catalog.patterns, doc.patterns).map(patternTitle).join("; ")}`}>{patternLabel(catalog, doc.patterns)}</Fact>
       )}
     </>
   );

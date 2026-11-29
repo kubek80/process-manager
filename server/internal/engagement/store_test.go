@@ -122,7 +122,7 @@ func TestViewsBookmarksUpvotesAndDownloads(t *testing.T) {
 		t.Fatal(err)
 	}
 	if c := counts[Key{Process, "p"}]; c.Views != 3 || c.People != 2 {
-		t.Fatalf("process: %+v", c)
+		t.Fatalf("pattern: %+v", c)
 	}
 	if c := counts[Key{Standard, "s"}]; c.Upvotes != 1 || c.Downloads != 6 {
 		t.Fatalf("standard: %+v", c)

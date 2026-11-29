@@ -14,7 +14,7 @@ describe("an item without a name", () => {
     expect(itemWords({ what: "Step", label: undefined as unknown as string })).toBe("Step (no name yet)");
   });
 
-  it("is described in every kind of change of a process", () => {
+  it("is described in every kind of change of a pattern", () => {
     const p = base();
     const q: Process = structuredClone(p);
     q.prerequisites = [{ title: "" }];

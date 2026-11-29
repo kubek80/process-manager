@@ -178,7 +178,7 @@ func (s *Store) SyncSource(ctx context.Context, kind, id string, c Context) erro
 				continue
 			}
 			version++
-			content := g.Body + "\n---\n\n" + FooterMark + fmt.Sprintf(footer, kind, id, sourceVersion, version)
+			content := g.Body + "\n---\n\n" + FooterMark + fmt.Sprintf(footer, docs.KindWord(kind), id, sourceVersion, version)
 			if _, err := tx.Exec(ctx, `insert into skill_versions (skill_id, version, content, content_hash, source_version) values ($1, $2, $3, $4, $5)`, g.ID, version, content, h, sourceVersion); err != nil {
 				return err
 			}

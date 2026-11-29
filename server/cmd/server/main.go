@@ -57,7 +57,7 @@ func main() {
 	flag.StringVar(&o.importDir, "import", "", "load processes/, standards/ and catalog/ (with the icons in catalog/icons/) from this folder into the database, then exit")
 	flag.BoolVar(&o.migrate, "migrate", false, "upgrade the tables, convert content stored by an earlier version and regenerate the skills, print what was done, then exit")
 	flag.BoolVar(&o.reindex, "reindex", false, "bring the index of search by meaning up to date (all of it again when its settings changed), print what was done, then exit")
-	flag.StringVar(&o.exportDir, "export", "", "write processes, standards, lists, the icons the lists name and generated skills to this folder, then exit")
+	flag.StringVar(&o.exportDir, "export", "", "write patterns, standards, lists, the icons the lists name and generated skills to this folder, then exit")
 	flag.Parse()
 	// PM_LOG_FORMAT=json gives one JSON object per line, which log collectors prefer
 	var handler slog.Handler = slog.NewTextHandler(os.Stderr, nil)
@@ -291,7 +291,7 @@ func logSearch(log *slog.Logger, e config.Embeddings, ix *retrieval.Index) {
 	case !ix.Enabled():
 		log.Info("search by meaning is off (PM_EMBEDDINGS=off): people search by words only")
 	case ix.Outside():
-		log.Warn("search by meaning is on with Vertex AI: the text of published processes and standards and every search query is sent to Google Cloud",
+		log.Warn("search by meaning is on with Vertex AI: the text of published patterns and standards and every search query is sent to Google Cloud",
 			"project", e.Project, "location", e.Location, "model", e.Model, "dimensions", e.Dimensions)
 	default:
 		log.Info("search by meaning is on with the built-in embedder: nothing leaves this server", "dimensions", e.Dimensions)

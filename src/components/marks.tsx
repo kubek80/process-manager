@@ -64,7 +64,7 @@ import "../paths.css";
  */
 
 const KIND: Record<TargetKind, { word: string; Icon: LucideIcon }> = {
-  process: { word: "Process", Icon: Workflow },
+  process: { word: "Pattern", Icon: Workflow },
   standard: { word: "Standard", Icon: ShieldCheck },
 };
 export const kindWord = (kind: TargetKind) => KIND[kind].word;

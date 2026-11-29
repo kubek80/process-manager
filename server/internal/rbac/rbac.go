@@ -369,7 +369,7 @@ func Label(role string) string {
 	case CatalogManager:
 		return "Lists manager"
 	case ProcessEditor:
-		return "Process editor"
+		return "Pattern editor"
 	case StandardsEditor:
 		return "Standards editor"
 	case Owner:
@@ -390,7 +390,7 @@ func Label(role string) string {
 var covers = map[string]string{
 	Admin:           "An admin always covers everything",
 	CatalogManager:  "A lists manager always covers all the lists",
-	ProcessEditor:   "A process editor always covers all processes",
+	ProcessEditor:   "A pattern editor always covers all patterns",
 	StandardsEditor: "A standards editor always covers all standards",
 }
 

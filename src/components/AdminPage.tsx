@@ -29,7 +29,7 @@ const SECTIONS: { id: AdminSection; label: string; icon: typeof List; admin?: bo
   { id: "skills", label: "Skills", icon: Sparkles, hint: "Generated skills and review agents" },
   { id: "health", label: "Health", icon: CalendarCheck, hint: "Reviews due and open feedback" },
   { id: "activity", label: "Activity", icon: Activity, admin: true, hint: "Who changed what" },
-  { id: "statistics", label: "Statistics", icon: ChartColumn, admin: true, hint: "How much each process and standard is used" },
+  { id: "statistics", label: "Statistics", icon: ChartColumn, admin: true, hint: "How much each pattern and standard is used" },
   { id: "theming", label: "Theming", icon: Palette, admin: true, hint: "The name, logo and colours everyone sees" },
   { id: "system", label: "System", icon: Server, admin: true, hint: "How this installation is set up" },
   { id: "code", label: "Code map", icon: CodeXml, admin: true, hint: "How the portal is built, for whoever reviews its code" },
@@ -48,7 +48,7 @@ function SkillsSection() {
 
   return (
     <div className="admin-section">
-      <p className="lead small">A skill tells an AI coding assistant how to do the work; a review agent tells it what to check in a pull request. Both are generated from a process or a standard and get a new version every time their source is saved.</p>
+      <p className="lead small">A skill tells an AI coding assistant how to do the work; a review agent tells it what to check in a pull request. Both are generated from a pattern or a standard and get a new version every time their source is saved.</p>
       {error && <LoadError what="The skills could not be loaded." error={error} onRetry={reload} />}
       {!skills && !error && <Loading />}
       {skills && <div className="cat-split skills-split">
@@ -85,7 +85,7 @@ function SkillsSection() {
             <a className="btn small ghost source-link" href={href(current.sourceKind === "process" ? { page: "process", id: current.sourceId, tab: "flow" } : { page: "standard", id: current.sourceId, tab: "doc" })}>
               {current.sourceKind === "process" ? <Workflow size={14} /> : <ShieldCheck size={14} />}Open the {current.sourceKind} it comes from
             </a>
-          </> : <p className="muted cat-empty">{skills.length ? "No skill matches your search." : "Nothing generated yet. Skills appear when a process or standard is active."}</p>}
+          </> : <p className="muted cat-empty">{skills.length ? "No skill matches your search." : "Nothing generated yet. Skills appear when a pattern or standard is active."}</p>}
         </section>
       </div>}
     </div>

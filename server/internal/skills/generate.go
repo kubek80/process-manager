@@ -200,7 +200,7 @@ func (c Context) paths(b *strings.Builder, ids []string) {
 // when it names none (the skill stays as it was before there were patterns).
 func (c Context) patterns(b *strings.Builder, ids []string) {
 	if len(ids) > 0 {
-		fmt.Fprintf(b, "- Architecture patterns: %s\n", docs.PatternNames(c.Lists.Patterns, ids))
+		fmt.Fprintf(b, "- Architectures: %s\n", docs.PatternNames(c.Lists.Patterns, ids))
 	}
 }
 
@@ -296,8 +296,8 @@ func ForProcess(body []byte, c Context, extra map[string]string) ([]Generated, e
 	}
 
 	var b strings.Builder
-	b.WriteString(frontMatter(id, fmt.Sprintf("Follow the company process “%s” on behalf of a person: %s Use when someone asks for this, or asks how to get it.", p.Title, p.Summary)))
-	fmt.Fprintf(&b, "# Process: %s\n\n%s\n\n", p.Title, p.Summary)
+	b.WriteString(frontMatter(id, fmt.Sprintf("Follow the company pattern “%s” on behalf of a person: %s Use when someone asks for this, or asks how to get it.", p.Title, p.Summary)))
+	fmt.Fprintf(&b, "# Pattern: %s\n\n%s\n\n", p.Title, p.Summary)
 	fmt.Fprintf(&b, "- Owner: %s\n", c.team(p.Owner))
 	c.placement(&b, p.Category, p.Practice, p.Platform)
 	if text := rigour[p.Rigour]; text != "" {
@@ -318,7 +318,7 @@ You act for the person who needs the result. In the steps below they are **You**
 - Never perform a step of another participant, and never approve anything. When the next step belongs to someone else, tell the person what you are waiting for and from whom, then stop.
 - Before a step that submits a request, opens a pull request or changes something outside the repository, show the person what you are about to send and wait for their go-ahead.
 - If a step does not match reality, do not improvise. Tell the person and suggest they report it on the step in Pattern Catalog.
-- A "Meant for the paths" line above means this process is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.
+- A "Meant for the paths" line above means this pattern is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.
 
 `)
 	if len(p.Prerequisites) > 0 {
@@ -329,7 +329,7 @@ You act for the person who needs the result. In the steps below they are **You**
 				b.WriteString(" - " + q.Description)
 			}
 			if q.ProcessID != "" {
-				fmt.Fprintf(&b, " If missing: follow the process “%s”%s.", c.title(docs.Process, q.ProcessID), c.skill(docs.Process, q.ProcessID, ProcessSkillID(q.ProcessID)))
+				fmt.Fprintf(&b, " If missing: follow the pattern “%s”%s.", c.title(docs.Process, q.ProcessID), c.skill(docs.Process, q.ProcessID, ProcessSkillID(q.ProcessID)))
 			}
 			if q.URL != "" {
 				fmt.Fprintf(&b, " <%s>", q.URL)
@@ -371,9 +371,9 @@ You act for the person who needs the result. In the steps below they are **You**
 		}
 		if s.SubProcessID != "" {
 			if c.skill(docs.Process, s.SubProcessID, "") != "" {
-				fmt.Fprintf(&b, "   - This step is the process “%s”: follow the skill `%s`.\n", c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
+				fmt.Fprintf(&b, "   - This step is the pattern “%s”: follow the skill `%s`.\n", c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
 			} else {
-				fmt.Fprintf(&b, "   - This step is the process “%s”, which has no skill at the moment: ask the person how to do it.\n", c.title(docs.Process, s.SubProcessID))
+				fmt.Fprintf(&b, "   - This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", c.title(docs.Process, s.SubProcessID))
 			}
 		}
 		if s.Service != "" {
@@ -392,7 +392,7 @@ You act for the person who needs the result. In the steps below they are **You**
 		}
 		switch len(s.Next) {
 		case 0:
-			b.WriteString("   - This ends the process.\n")
+			b.WriteString("   - This ends the pattern.\n")
 		case 1:
 			if number[s.Next[0].To] != i+2 {
 				fmt.Fprintf(&b, "   - Then go to step %d.\n", number[s.Next[0].To])
@@ -409,13 +409,13 @@ You act for the person who needs the result. In the steps below they are **You**
 	}
 
 	if len(p.Standards) > 0 {
-		b.WriteString("\n## Standards this process helps to meet\n\n")
+		b.WriteString("\n## Standards this pattern helps to meet\n\n")
 		for _, sid := range p.Standards {
 			fmt.Fprintf(&b, "- %s%s\n", c.title(docs.Standard, sid), c.skill(docs.Standard, sid, StandardSkillID(sid)))
 		}
 	}
 	b.WriteString(extraSection(extra[id]))
-	return []Generated{{ID: id, Kind: KindSkill, Title: "Process: " + p.Title, Body: b.String()}}, nil
+	return []Generated{{ID: id, Kind: KindSkill, Title: "Pattern: " + p.Title, Body: b.String()}}, nil
 }
 
 func (c Context) title(kind, id string) string {
@@ -474,7 +474,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 	team := c.team(s.Owner)
 	exception := "Ask " + team + "."
 	if s.ExceptionProcessID != "" {
-		exception = fmt.Sprintf("Follow the process “%s”%s.", c.title(docs.Process, s.ExceptionProcessID), c.skill(docs.Process, s.ExceptionProcessID, ProcessSkillID(s.ExceptionProcessID)))
+		exception = fmt.Sprintf("Follow the pattern “%s”%s.", c.title(docs.Process, s.ExceptionProcessID), c.skill(docs.Process, s.ExceptionProcessID, ProcessSkillID(s.ExceptionProcessID)))
 	}
 	head := func(b *strings.Builder) {
 		fmt.Fprintf(b, "- Issued by: %s\n", team)
@@ -529,7 +529,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 		}
 		fmt.Fprintf(&b, "Checked: %s\n\n", check)
 		if r.ProcessID != "" {
-			fmt.Fprintf(&b, "Helpful process: “%s”%s.\n\n", c.title(docs.Process, r.ProcessID), c.skill(docs.Process, r.ProcessID, ProcessSkillID(r.ProcessID)))
+			fmt.Fprintf(&b, "Helpful pattern: “%s”%s.\n\n", c.title(docs.Process, r.ProcessID), c.skill(docs.Process, r.ProcessID, ProcessSkillID(r.ProcessID)))
 		}
 	}
 	fmt.Fprintf(&b, "## Exceptions\n\nA MUST can only be waived by the team that issued the standard. %s\n", exception)

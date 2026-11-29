@@ -12,8 +12,9 @@ import { confirmDialog, Field, LoadError, Loading, Modal, notify, useLayer } fro
 import { KindTag } from "./marks";
 import "../requests.css";
 import { formatDate } from "../lib/dates";
+import { kindNoun } from "../lib/kinds";
 
-const NOUN: Record<TargetKind, string> = { process: "process", standard: "standard" };
+const NOUN: Record<TargetKind, string> = { process: kindNoun("process"), standard: kindNoun("standard") };
 const day = formatDate;
 const docHref = (kind: TargetKind, id: string) => href(kind === "process" ? { page: "process", id, tab: "flow" } : { page: "standard", id, tab: "doc" });
 /** What can be done with a request in the list. */
@@ -44,7 +45,7 @@ const ACT_ICON: Record<RequestAct, typeof Check> = { planned: CalendarClock, don
 const KindIcon = ({ kind, size = 14 }: { kind: TargetKind; size?: number }) => (kind === "process" ? <Workflow size={size} aria-hidden="true" /> : <ShieldCheck size={size} aria-hidden="true" />);
 
 /**
- * Requests for processes and standards that do not exist yet: anyone asks and votes, whoever
+ * Requests for patterns and standards that do not exist yet: anyone asks and votes, whoever
  * could make it plans it, links what answers it, or says why not. Most wanted first.
  */
 export function RequestsPage({ state, kind, processes, standards }: {
@@ -118,9 +119,9 @@ export function RequestsPage({ state, kind, processes, standards }: {
       <header className="req-hero">
         <div>
           <h1>Requests</h1>
-          <p className="lead">Missing a process or standard? Ask for it, and vote for what others asked for: the most wanted come first. Whoever looks after that kind of content plans it, makes it, or says why not.</p>
+          <p className="lead">Missing a pattern or standard? Ask for it, and vote for what others asked for: the most wanted come first. Whoever looks after that kind of content plans it, makes it, or says why not.</p>
         </div>
-        <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={16} />Ask for a process or standard</button>
+        <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={16} />Ask for a pattern or standard</button>
       </header>
 
       <div className="req-filters">
@@ -134,7 +135,7 @@ export function RequestsPage({ state, kind, processes, standards }: {
         <div className="seg" role="group" aria-label="Kind">
           {([undefined, "process", "standard"] as const).map((k) => (
             <button key={k ?? "all"} className={`seg-item ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => view(filter, k)}>
-              {k && <KindIcon kind={k} />}{k === undefined ? "Processes and standards" : k === "process" ? "Processes" : "Standards"}
+              {k && <KindIcon kind={k} />}{k === undefined ? "Patterns and standards" : k === "process" ? "Patterns" : "Standards"}
             </button>
           ))}
         </div>
@@ -146,9 +147,9 @@ export function RequestsPage({ state, kind, processes, standards }: {
         <div className="req-empty">
           <Lightbulb size={22} aria-hidden="true" />
           {requests.length === 0
-            ? <p><b>Nothing has been asked for yet.</b> Missing a process or a standard? Be the first to ask: others can vote for it.</p>
+            ? <p><b>Nothing has been asked for yet.</b> Missing a pattern or a standard? Be the first to ask: others can vote for it.</p>
             : <p><b>No {filter === "all" ? "" : `${STATE_LABEL[filter].toLowerCase()} `}requests{kind ? ` for ${kind === "process" ? "processes" : "standards"}` : ""}.</b> {filter === "open" ? "Missing something? Ask for it." : "Choose another state above to see the others."}</p>}
-          <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={15} />Ask for a process or standard</button>
+          <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={15} />Ask for a pattern or standard</button>
         </div>
       )}
       {requests && shown.length > 0 && (
@@ -324,7 +325,7 @@ function AskDialog({ processes, standards, requests, onVote, onSent, onClose }: 
   };
 
   return (
-    <Modal wide title="Ask for a process or standard" subtitle="Say what is missing and why. Everyone can see your request and vote for it." onClose={onClose}
+    <Modal wide title="Ask for a pattern or standard" subtitle="Say what is missing and why. Everyone can see your request and vote for it." onClose={onClose}
       footer={<><span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || (tried && !ok)} onClick={send}>Send request</button></>}>
       <form className="form req-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <div className="field">
@@ -332,7 +333,7 @@ function AskDialog({ processes, standards, requests, onVote, onSent, onClose }: 
           <div className="chips" role="group" aria-labelledby="req-kind-label">
             {(["process", "standard"] as const).map((k) => (
               <button type="button" key={k} className={`chip ${draft.kind === k ? "on" : ""}`} aria-pressed={draft.kind === k} onClick={() => set({ kind: k })}>
-                <KindIcon kind={k} />{k === "process" ? "A process: how to get something done" : "A standard: a rule to follow"}
+                <KindIcon kind={k} />{k === "process" ? "A pattern: how to get something done" : "A standard: a rule to follow"}
               </button>
             ))}
           </div>
@@ -350,7 +351,7 @@ function AskDialog({ processes, standards, requests, onVote, onSent, onClose }: 
                 <li key={`d-${d.kind}-${d.id}`}>
                   <KindIcon kind={d.kind} />
                   <a href={docHref(d.kind, d.id)} target="_blank" rel="noopener noreferrer">{d.title}</a>
-                  <span className="muted">{d.kind === "process" ? "Process" : "Standard"} · exists</span>
+                  <span className="muted">{d.kind === "process" ? "Pattern" : "Standard"} · exists</span>
                 </li>
               ))}
               {similarAsked.map((r) => (
@@ -369,7 +370,7 @@ function AskDialog({ processes, standards, requests, onVote, onSent, onClose }: 
 
         <Field label="What is needed and why" hint={`${draft.description.trim().length} / ${TEXT_MAX}`}>
           <textarea rows={5} value={draft.description} maxLength={TEXT_MAX} aria-invalid={tried && !!problems.description}
-            placeholder={draft.kind === "process" ? "What do you want to get done, and what goes wrong without a process today?" : "What should be the rule, and what risk or confusion does it prevent?"}
+            placeholder={draft.kind === "process" ? "What do you want to get done, and what goes wrong without a pattern today?" : "What should be the rule, and what risk or confusion does it prevent?"}
             onChange={(e) => set({ description: e.target.value })} />
         </Field>
         {tried && problems.description && <p className="field-error">{problems.description}</p>}
@@ -427,7 +428,7 @@ function StateDialog({ request, to, processes, standards, onClose, onDone }: {
             </select>
           </Field>
         )}
-        {to === "done" && <p className="muted small">{docs.length ? `Only published ${noun === "process" ? "processes" : "standards"} are offered: a draft cannot answer a request until it is published.` : `There is no published ${noun} yet. Create and publish it first, then come back and mark this request as done.`}</p>}
+        {to === "done" && <p className="muted small">{docs.length ? `Only published ${noun === "process" ? "patterns" : "standards"} are offered: a draft cannot answer a request until it is published.` : `There is no published ${noun} yet. Create and publish it first, then come back and mark this request as done.`}</p>}
         <Field label={to === "declined" ? "Why not" : "Note"} hint={to === "declined" ? "required: the person who asked and everyone who voted read it" : "optional, for example when to expect it"}>
           <textarea data-autofocus={to !== "done" ? "" : undefined} rows={3} value={note} maxLength={TEXT_MAX} onChange={(e) => setNote(e.target.value)} />
         </Field>

@@ -227,12 +227,12 @@ export function StandardIntro({ standard, processes, helpers, background }: { st
       <div className="intro-exceptions">
         <h2>Exceptions</h2>
         <p>A mandatory requirement can only be waived by {teamName(catalog, standard.owner)}.{" "}
-          {exception ? <a className="kind-link process" href={href({ page: "process", id: exception.id, tab: "flow" })}><Workflow size={13} aria-hidden="true" />Follow “{exception.title}”</a>
-            : standard.exceptionProcessId ? `The process “${standard.exceptionProcessId}” is not described yet.` : "Ask them directly."}</p>
+          {exception ? <a className="kind-link pattern" href={href({ page: "process", id: exception.id, tab: "flow" })}><Workflow size={13} aria-hidden="true" />Follow “{exception.title}”</a>
+            : standard.exceptionProcessId ? `The pattern “${standard.exceptionProcessId}” is not described yet.` : "Ask them directly."}</p>
       </div>
       {helpers.length > 0 && (
-        <div className="intro-helpers"><h2>Processes that help</h2>
-          <ul className="link-list">{helpers.map((p) => <li key={p.id}><a className="kind-link process" href={href({ page: "process", id: p.id, tab: "flow" })}><Workflow size={13} aria-hidden="true" />{p.title}</a></li>)}</ul>
+        <div className="intro-helpers"><h2>Patterns that help</h2>
+          <ul className="link-list">{helpers.map((p) => <li key={p.id}><a className="kind-link pattern" href={href({ page: "process", id: p.id, tab: "flow" })}><Workflow size={13} aria-hidden="true" />{p.title}</a></li>)}</ul>
         </div>
       )}
       {reading.length > 0 && (
