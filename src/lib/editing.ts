@@ -308,7 +308,7 @@ export function issueText(issue: Issue, kind?: TargetKind | "lists", doc?: unkno
   if (/full link/.test(message)) return say("Start the address with https://");
   if (/upper case with dashes/.test(message)) return "Write the id in capitals and digits joined by dashes, e.g. SEC-LOG-01.";
   if (/kebab-case/.test(message)) return say("Use only lowercase letters, digits and dashes here.");
-  if (/pattern \^\\d\{4\}/.test(message)) return say("Write the date as year-month-day, e.g. 2026-11-20.");
+  if (/(?:pattern|form) \^\\d\{4\}/.test(message)) return say("Write the date as year-month-day, e.g. 2026-11-20.");
   if (/^must be one of/.test(message)) return say(`Choose ${theField(field)} from the list.`);
   if (message === DUPLICATE_ITEMS) return say(`Name each entry once in ${theField(field)}: remove the one named twice.`);
   const extra = message.match(/^has a field "([^"]+)"/);
@@ -317,7 +317,7 @@ export function issueText(issue: Issue, kind?: TargetKind | "lists", doc?: unkno
   if (few) return MIN_ITEMS[last.key] ?? say(`Add ${theField(field)}.`);
   const many = message.match(/^has too many items \(maximum (\d+)\)/);
   if (many) return say(`Keep at most ${many[1]} ${field}: remove some.`);
-  if (/^must be of type|^must be exactly|^must match/.test(message)) return say(`${cap(theField(field))} is not in a form the portal can use: repair it in the JSON (More › JSON).`);
+  if (/^must be of type|^must be exactly|^must match|^must have the form/.test(message)) return say(`${cap(theField(field))} is not in a form the portal can use: repair it in the JSON (More › JSON).`);
   if (message === EXAMPLE_MESSAGE) return say(`${cap(field)} is still the example text: write your own.`);
   return last.key && path !== "(root)" ? say(`${cap(field)} ${message}`) : cap(message);
 }

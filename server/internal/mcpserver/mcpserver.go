@@ -375,6 +375,7 @@ func lower(l slog.Level) slog.Level {
 
 // instructions is what every agent is told when it connects: the rules from docs/mcp.md.
 const instructions = `Pattern Catalog holds the company's patterns (how to get something done, e.g. request a GCP project) and standards (rules that code and infrastructure must meet). Rules:
+- The tools and fields keep an older name: a pattern is called a process there (search_processes, get_process, kind and targetKind "process", subProcess, exceptionProcess, skill ids process-<id>), and the architectures a document is tagged with are the field patterns.
 - Find with search_processes / search_standards, then read with get_process / get_standard / get_my_steps. Ids come from search results.
 - actors[0] of a pattern is always "me": the person you act for. Only do steps of "me" that are not approvals (agentMayDo: true). Approvals and steps of other actors are not yours: wait for them and tell the person.
 - A step with subProcess is described by another pattern: read it with get_process.

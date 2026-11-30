@@ -779,7 +779,8 @@ export function correctedListsAddress(hash: string): string | null {
 export function correctedAddress(hash: string): string | null {
   const lists = correctedListsAddress(hash);
   if (lists) return lists;
-  const older = /^#\/processes(\/|\?|$)/.test(hash)
+  // `#/patterns/` and `#/patterns/<anything>` open the list too and are put right like `#/processes/…`
+  const older = /^#\/processes(\/|\?|$)/.test(hash) || /^#\/patterns\//.test(hash)
     || (/^#\/(search|patterns|standards)\?/.test(hash) && /[?&](pattern=|type=([^&]*,)?process(,|&|$))/.test(hash))
     || /^#\/requests\?(.*&)?kind=process(&|$)/.test(hash);
   if (!older) return null;

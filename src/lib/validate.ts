@@ -58,7 +58,7 @@ function describe(e: ErrorObject): string {
           ? "must be a full link starting with http:// or https://"
           : String(e.params.pattern).includes("@")
           ? "must be an email address"
-          : `must match the pattern ${e.params.pattern}`;
+          : `must have the form ${e.params.pattern}`;
     case "type": return `must be of type ${e.params.type}`;
     case "minLength": return e.params.limit === 1 ? "is empty" : `is too short (minimum ${e.params.limit} characters)`;
     case "maxLength": return `is too long (maximum ${e.params.limit} characters)`;

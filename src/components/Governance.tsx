@@ -4,7 +4,7 @@ import { ArrowLeft, CalendarCheck, Code2, Compass, Layers, Rows3, Server, Shapes
 import type { DocMeta, Governed, Rigour, TargetKind } from "../types";
 import { environmentLabel, languageLabel, ownedBy, platformName, practiceName, tierLabel, useCatalog } from "../lib/catalog";
 import { belongsChoice, belongsRefused, canManageLists, placesOf, wouldLoseEdit, type Belongs, type BelongsField } from "../lib/rights";
-import { patternLabel, patternsOf, patternTitle } from "../lib/patterns";
+import { patternFactName, patternLabel, patternsOf, patternTitle } from "../lib/patterns";
 import { teamChoices } from "../lib/groups";
 import { href } from "../lib/store";
 import { usePerms } from "../lib/session";
@@ -220,6 +220,7 @@ export function WhereFacts({ doc, links }: { doc: Governed; links?: boolean }) {
   const { catalog } = useCatalog();
   // on the reader's page the platform and the practice lead to their pages (not in the editing preview, which is a button)
   const named = (kind: "platform" | "practice", id: string, name: string) => (links ? <GroupLink kind={kind} id={id}>{name}</GroupLink> : name);
+  const tags = patternsOf(catalog.patterns, doc.patterns);
   return (
     <>
       {doc.platform && <Fact icon={Layers} label="Platform" title={`Platform: ${platformName(catalog, doc.platform)}`}>{named("platform", doc.platform, platformName(catalog, doc.platform))}</Fact>}
@@ -227,8 +228,8 @@ export function WhereFacts({ doc, links }: { doc: Governed; links?: boolean }) {
       <Fact icon={Rows3} label="Application tiers">{tierLabel(catalog, doc.tiers)}</Fact>
       {!!doc.environments?.length && <Fact icon={Server} label="Environments">{environmentLabel(catalog, doc.environments)}</Fact>}
       {!!doc.languages?.length && <Fact icon={Code2} label="Languages">{languageLabel(catalog, doc.languages)}</Fact>}
-      {patternsOf(catalog.patterns, doc.patterns).length > 0 && (
-        <Fact icon={Shapes} label="Architectures" title={`Architectures: ${patternsOf(catalog.patterns, doc.patterns).map(patternTitle).join("; ")}`}>{patternLabel(catalog, doc.patterns)}</Fact>
+      {tags.length > 0 && (
+        <Fact icon={Shapes} label={patternFactName(tags.length)} title={`${patternFactName(tags.length)}: ${tags.map(patternTitle).join("; ")}`}>{patternLabel(catalog, doc.patterns)}</Fact>
       )}
     </>
   );

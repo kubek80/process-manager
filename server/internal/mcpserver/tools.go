@@ -465,7 +465,7 @@ type Catalog struct {
 	Environments []Ref        `json:"environments"`
 	Languages    []Ref        `json:"languages"`
 	Patterns     []PatternRef `json:"patterns" jsonschema:"the architectures patterns and standards can be tagged with (such as event-driven or microservices); empty when the company lists none"`
-	Services     []Service    `json:"services" jsonschema:"what teams do for others on request, each with the team that performs it and its front-door form; a pattern step can request one; empty when the company lists none"`
+	Services     []Service    `json:"services" jsonschema:"what teams do for others on request, each with the team that performs it and its front-door form; a step of a pattern can request one; empty when the company lists none"`
 	MembersShown bool         `json:"membersShown" jsonschema:"false: members are only given to callers that present the shared secret"`
 }
 

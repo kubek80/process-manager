@@ -448,7 +448,7 @@ server/internal/engagement     views, bookmarks, upvotes, skill downloads; the c
 server/internal/requests       requests and their votes
 server/internal/audit          activity log
 server/internal/notify         log and webhook notifiers
-server/internal/chunking       cuts a process or standard into the parts search by meaning compares
+server/internal/chunking       cuts a pattern or standard into the parts search by meaning compares
 server/internal/embedding      turns text into vectors: built-in or Vertex AI
 server/internal/retrieval      the search index in pgvector: keeping it up to date, searching it
 server/internal/httpapi        routes, permissions, viewing as somebody else, working drafts, icons, the look, people and roles, the members and details of teams, platforms and practices, views, statistics, the CSV file, search, the source files of Admin › Code map

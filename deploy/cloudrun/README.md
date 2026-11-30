@@ -19,7 +19,7 @@ Cloud Run service SERVICE  [Go server, port 8080]
    |  /srv/www (read-only)    \  private address, through the VPC connector
    v                          v
 bucket BUCKET              Postgres
-(the app's files)          (processes, standards, roles, ...)
+(the app's files)          (patterns, standards, roles, ...)
 ```
 
 **Read "Not tested" at the end first.** Nothing here has been run against a real project: the

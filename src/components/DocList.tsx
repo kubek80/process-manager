@@ -22,8 +22,8 @@ const PLACEHOLDER: Record<TargetKind, string> = { process: "Search patterns: GCP
 const SHORT_PLACEHOLDER: Record<TargetKind, string> = { process: "e.g. GCP, repository, Akamai", standard: "e.g. logging, SEC-LOG-01" };
 
 /**
- * The list of all processes, or all standards: the filters on the left, the cards, the pages.
- * The search, the filters, the page and a chosen order are in the address (`#/processes?q=…&
+ * The list of all patterns, or all standards: the filters on the left, the cards, the pages.
+ * The search, the filters, the page and a chosen order are in the address (`#/patterns?q=…&
  * platform=…&page=2`, the same names as the search page), so that a list can be shared, reloaded
  * and come back to with Back. "Only my bookmarks" and "Only what needs a review" are remembered in
  * this browser tab; "My application" and the page size in this browser.

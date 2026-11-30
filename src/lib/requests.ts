@@ -103,7 +103,7 @@ export function similarTitles<T extends { title: string }>(title: string, candid
   return out.sort((a, b) => b.shared - a.shared || a.item.title.localeCompare(b.item.title)).slice(0, limit);
 }
 
-// ---------- the address: #/requests?state=done&kind=process
+// ---------- the address: #/requests?state=done&kind=pattern (the earlier kind=process is read too)
 
 export interface RequestsView { state?: RequestFilter; kind?: TargetKind }
 

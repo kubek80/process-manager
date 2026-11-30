@@ -122,7 +122,7 @@ export const skills: CodeCategory = {
           label: "The registry row",
           where: "server/internal/skills/store.go",
           shape: `skills: id = 'process-request-gcp-project', kind = 'skill', source_kind = 'process',
-        source_id = 'request-gcp-project', title = 'Process: Request a GCP project', active = true
+        source_id = 'request-gcp-project', title = 'Pattern: Request a GCP project', active = true
 path in a repository: .claude/skills/process-request-gcp-project/SKILL.md`,
         },
         {

@@ -25,7 +25,7 @@ From both, the portal generates **skills for AI coding assistants** and, for sta
 
 ![The same results as rows](docs/search-rows.png)
 
-![Patterns: the list of patterns](docs/processes.png)
+![Patterns: the list of patterns](docs/patterns.png)
 
 ![Map view](docs/map.png)
 
@@ -150,7 +150,7 @@ The first admins are named in the server setting `PM_ADMINS`.
 
 ![Admin › Tools: the paths, with their pictures and other names](docs/paths-list.png)
 
-![Patterns narrowed down by an architecture](docs/patterns.png)
+![Patterns narrowed down by an architecture](docs/architectures.png)
 
 ![Teams: teams grouped under their domain, tribe and pillar](docs/tribes.png)
 

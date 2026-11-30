@@ -677,7 +677,7 @@ type Requirement struct {
 	Verification string    `json:"verification" jsonschema:"automated, review or manual"`
 	VerifiedBy   string    `json:"verifiedBy,omitempty"`
 	LookFor      []string  `json:"lookFor" jsonschema:"signs of a violation in a pull request"`
-	Paths        []string  `json:"paths" jsonschema:"file patterns where it matters; empty: all files"`
+	Paths        []string  `json:"paths" jsonschema:"the files where it matters, as globs such as **/*.go; empty: all files"`
 	Severity     string    `json:"severity,omitempty"`
 	AppliesTo    AppliesTo `json:"appliesTo"`
 	Process      *DocRef   `json:"process,omitempty" jsonschema:"a pattern that helps to meet it"`

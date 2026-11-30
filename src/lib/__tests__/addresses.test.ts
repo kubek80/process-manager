@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { correctedAddress, href, parseRoute } from "../store";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { correctAddressInPlace, correctedAddress, href, parseRoute } from "../store";
 
 // The address has its own words: the list of patterns is #/patterns, the kind is type=pattern, the
 // tag (the data's "patterns") is architecture=… and #/tools/architectures. Every older address, in
@@ -9,6 +9,10 @@ const OLD_TO_NEW: [string, string][] = [
   // the list of patterns
   ["#/processes", "#/patterns"],
   ["#/processes/", "#/patterns"],
+  ["#/processes/x", "#/patterns"],
+  // the list of patterns with a slash or a tail: the same rule
+  ["#/patterns/", "#/patterns"],
+  ["#/patterns/anything", "#/patterns"],
   ["#/processes?q=gcp", "#/patterns?q=gcp"],
   ["#/processes?q=gcp&platform=google-cloud,github&rigour=mandatory&page=2&size=24&sort=newest", "#/patterns?q=gcp&rigour=mandatory&platform=google-cloud,github&page=2&size=24&sort=newest"],
   ["#/processes?pattern=api-first", "#/patterns?architecture=api-first"],
@@ -72,5 +76,42 @@ describe("the older addresses", () => {
     // ViewAsBand keeps the address to return to in sessionStorage and reads it through correctedAddress
     const kept = "#/processes?pattern=api-first&q=x";
     expect(correctedAddress(kept) ?? kept).toBe("#/patterns?q=x&architecture=api-first");
+  });
+});
+
+describe("correcting the address in place", () => {
+  /** A browser's address bar and history, enough for the app's move in place. */
+  function browser(start: string) {
+    const replaced: string[] = [];
+    const location = { hash: start };
+    vi.stubGlobal("location", location);
+    vi.stubGlobal("history", { state: null, replaceState: (_s: unknown, _t: string, hash: string) => { replaced.push(hash); location.hash = hash; } });
+    vi.stubGlobal("HashChangeEvent", class { constructor(public type: string) {} });
+    vi.stubGlobal("window", { dispatchEvent: () => true });
+    return { location, replaced };
+  }
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("works from the address shown now, not from a route read before: a quick second move is never undone", () => {
+    const b = browser("#/processes");
+    const before = parseRoute(b.location.hash); // what the page had read when the correction was due
+    // the person (or a link) moves on before the correction runs
+    b.location.hash = "#/processes?category=cloud";
+    correctAddressInPlace();
+    expect(b.location.hash).toBe("#/patterns?category=cloud");
+    // what correcting from the route read before would have written: the filter lost
+    expect(href(before)).toBe("#/patterns");
+    expect(b.replaced).toEqual(["#/patterns?category=cloud"]);
+  });
+
+  it("does nothing to an address that is right, and replaces, never adds, a step of the history", () => {
+    const b = browser("#/patterns?architecture=api-first");
+    correctAddressInPlace();
+    expect(b.replaced).toEqual([]);
+    b.location.hash = "#/tools/patterns/event-driven";
+    correctAddressInPlace();
+    expect(b.replaced).toEqual(["#/tools/architectures/event-driven"]);
+    correctAddressInPlace(); // corrected once: the second call finds nothing to do
+    expect(b.replaced).toHaveLength(1);
   });
 });

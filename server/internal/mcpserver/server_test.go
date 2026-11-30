@@ -304,6 +304,17 @@ func TestToolsAndInstructions(t *testing.T) {
 	if init.ServerInfo.Name != Name || !strings.Contains(init.Instructions, "cannot be waived") || !strings.Contains(init.Instructions, "Drafts are never returned") {
 		t.Fatalf("%+v", init)
 	}
+	// the instructions say "pattern" and use the tools' older names: they say how the two meet,
+	// before the first rule that names a tool
+	bridge := strings.Index(init.Instructions, "a pattern is called a process there")
+	if bridge < 0 || bridge > strings.Index(init.Instructions, "search_processes /") {
+		t.Fatalf("the instructions do not say first that the tools call a pattern a process:\n%s", init.Instructions)
+	}
+	for _, name := range []string{"search_processes", "get_process", "subProcess", "exceptionProcess", "the field patterns"} {
+		if !strings.Contains(init.Instructions[bridge:strings.Index(init.Instructions[bridge:], "\n")+bridge], name) {
+			t.Fatalf("the sentence that joins the words does not name %s", name)
+		}
+	}
 	// without the secret, naming a person changes nothing
 	cs = e.session(map[string]string{HeaderPerson: "sam@example.com"})
 	if got := toolNames(t, cs); !slices.Equal(got, readTools) {

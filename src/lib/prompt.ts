@@ -239,7 +239,7 @@ B. REQUIREMENTS (the core)
 - "guidance": how to comply, one concrete action per item.
 - "examples": short "good" and "bad" examples, only if the text gives them or they are obvious and uncontroversial.
 - "verification.method": "automated" if a tool or pipeline checks it, "review" if it is checked when code is reviewed, "manual" otherwise.
-- "review": add it whenever a violation can be SEEN in a code or configuration change. "lookFor" lists concrete signs of a violation, phrased so a reviewer can spot them in a diff. "paths" are file patterns where it matters. Leave "review" out for rules that cannot be seen in a pull request (for example, deadlines or organisational duties).
+- "review": add it whenever a violation can be SEEN in a code or configuration change. "lookFor" lists concrete signs of a violation, phrased so a reviewer can spot them in a diff. "paths" are the files where it matters, as globs such as "**/*.go" or "terraform/**". Leave "review" out for rules that cannot be seen in a pull request (for example, deadlines or organisational duties).
 - "tiers", "languages", "environments" on a requirement: only to NARROW it compared with the standard, e.g. a rule that applies in production only.
 - "processId": a pattern from the EXISTING PATTERNS list that helps to meet the requirement.
 

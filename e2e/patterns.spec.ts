@@ -26,7 +26,7 @@ async function putLists(request: APIRequestContext, change: (c: Record<string, a
 const tab = (page: Page, name: string) => page.getByRole("tab", { name: new RegExp(`^${name}`) });
 const item = (page: Page, name: string) => page.locator(".cat-item", { hasText: name });
 const titles = (page: Page) => page.locator(".card .card-title");
-const fact = (page: Page) => page.locator(".doc-facts .fact", { has: page.locator(".sr-only", { hasText: "Architectures:" }) });
+const fact = (page: Page) => page.locator(".doc-facts .fact", { has: page.locator(".sr-only", { hasText: /^Architectures?:/ }) });
 const chosen = (page: Page) => page.getByRole("group", { name: "Chosen filters" });
 
 test.afterEach(async ({ request }) => {
@@ -86,6 +86,9 @@ test("a pattern is tagged on the editing screen, shows its architectures in its 
   await expect(fact(page)).toHaveText("Architectures: Event-driven, Microservices");
   await expect(fact(page)).toHaveAttribute("title", "Architectures: Event-driven, also called event-based or EDA; Microservices, also called microservice architecture");
 
+  // one architecture: the fact is named in the singular
+  await open(page, "/p/onboard-api-to-apigee");
+  await expect(fact(page)).toHaveText("Architecture: API-first");
   // the Patterns list: the filter, its counts, the chip, the address
   await open(page, "/patterns");
   await pickFilter(page, "Architecture", "Event-driven");

@@ -132,7 +132,7 @@ describe("a problem in words", () => {
       ["requirements[0].statement", "is too short (minimum 10 characters)", "Write the rule as a whole sentence.", "standard"],
       ["requirements[0].review.lookFor", "needs at least 1 item(s)", "Write at least one sign of a violation.", "standard"],
       ["title", "is too long (maximum 80 characters)", "Shorten the name: it holds at most 80 characters.", "process"],
-      ["updatedAt", "must match the pattern ^\\d{4}-\\d{2}-\\d{2}$", "Write the date as year-month-day, e.g. 2026-11-20.", "process"],
+      ["updatedAt", "must have the form ^\\d{4}-\\d{2}-\\d{2}$", "Write the date as year-month-day, e.g. 2026-11-20.", "process"],
       ["steps[0]", "has a field \"owner\" that the schema does not allow - remove or rename it", "“owner” is not part of a pattern: remove it in the JSON (More › JSON).", "process"],
       ["steps[0].title", "is still the example: write your own before publishing.", "What happens is still the example text: write your own."],
     ];

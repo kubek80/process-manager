@@ -239,11 +239,11 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
       </EditSection>
       <EditSection title="For reviewers" hint="Feeds the review agent that checks pull requests against this standard." folded={!has("review")}
         summary={review.lookFor.length
-          ? `${review.lookFor.length} sign${review.lookFor.length === 1 ? "" : "s"} of a violation · ${review.paths?.length ? `${review.paths.length} file pattern${review.paths.length === 1 ? "" : "s"}` : "any file"} · ${review.severity ?? defaultSeverity(r.level)}`
+          ? `${review.lookFor.length} sign${review.lookFor.length === 1 ? "" : "s"} of a violation · ${review.paths?.length ? `only ${review.paths.length} kind${review.paths.length === 1 ? "" : "s"} of file` : "any file"} · ${review.severity ?? defaultSeverity(r.level)}`
           : <span className="muted">Not checked in pull requests</span>}>
         <Rows label="Signs of a violation in a pull request" hint="Leave empty if it cannot be seen in a change" items={review.lookFor} onChange={(lookFor) => setReview({ lookFor })}
           placeholder="e.g. A variable named like password or token passed to a log call" />
-        <Rows line max={10} label="Files" hint="One pattern per row; leave empty for all files" items={review.paths ?? []} onChange={(paths) => setReview({ paths })} placeholder="e.g. **/*.{ts,tsx}" />
+        <Rows line max={10} label="Files" hint="One file or folder per row: * stands for any name, ** for any folders. Leave empty for all files" items={review.paths ?? []} onChange={(paths) => setReview({ paths })} placeholder="e.g. **/*.{ts,tsx}" />
         <Field label="Report as">
           <select value={review.severity ?? ""} onChange={(e) => setReview({ severity: (e.target.value || undefined) as Severity | undefined })}>
             <option value="">Default for the level ({defaultSeverity(r.level)})</option>

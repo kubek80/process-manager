@@ -7,3 +7,4 @@ server/.bin
 test-results
 playwright-report
 .env
+*.tsbuildinfo

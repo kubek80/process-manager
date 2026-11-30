@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, Process, Standard } from "../../types";
 import { completeCatalog, EMPTY_CATALOG } from "../catalog";
-import { patternLabel, patternNameClashes, patternsOf, patternTitle, patternWords } from "../patterns";
+import { patternFactName, patternLabel, patternNameClashes, patternsOf, patternTitle, patternWords } from "../patterns";
 import { tidy, tidyStandard } from "../edit";
 import { emptyFilterText, FILTER_KEYS, FILTER_LABEL, knownFilters, PROFILE_KEYS, search, toggleFilter, type SearchInput } from "../search";
 import { href, parseRoute } from "../store";
@@ -157,5 +157,11 @@ describe("the pattern filter and the search", () => {
     expect(known).toEqual({ filters: { pattern: ["event-driven"] }, dropped: 1 });
     // one a document still names, though the list lost it, stays findable under its id
     expect(knownFilters({ pattern: ["legacy"] }, catalog, [proc("d", "Delta", ["legacy"])])).toEqual({ filters: { pattern: ["legacy"] }, dropped: 0 });
+  });
+});
+
+describe("the fact in the head of a page", () => {
+  it("is named Architecture for one and Architectures for several", () => {
+    expect([patternFactName(1), patternFactName(2), patternFactName(3)]).toEqual(["Architecture", "Architectures", "Architectures"]);
   });
 });

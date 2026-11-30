@@ -23,6 +23,8 @@ export const patternsOf = (list: PatternEntry[] | undefined, ids: unknown): Patt
 
 /** The patterns of a document in words, in the order of the list: "Event-driven, Microservices"; "" when it names none. */
 export const patternLabel = (c: Pick<Catalog, "patterns">, ids: unknown): string => patternsOf(c.patterns, ids).map((e) => e.name).join(", ");
+/** The name of the fact in the head of a page: "Architecture" for one, "Architectures" for several (the filter is always "Architecture"). */
+export const patternFactName = (n: number): string => (n === 1 ? "Architecture" : "Architectures");
 
 /** Other names that two patterns claim, or that are another pattern's name (see `otherNameClashes`). */
 export const patternNameClashes = (patterns: PatternEntry[] | undefined) => otherNameClashes(patterns, { one: PATTERN_WORDS.one, many: PATTERN_WORDS.many });
