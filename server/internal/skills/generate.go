@@ -353,7 +353,7 @@ You act for the person who needs the result. In the steps below they are **You**
 			who = s.Actor
 		}
 		fmt.Fprintf(&b, "%d. **%s** - %s", i+1, who, s.Title)
-		meta := []string{s.Type}
+		meta := []string{stepWord(s.Type)}
 		if s.Tool != "" {
 			meta = append(meta, "in "+docs.Name(c.Lists.Tools, s.Tool))
 		}
@@ -616,4 +616,13 @@ func serviceLine(l docs.Lists, id string) string {
 		line += " (" + s + ")"
 	}
 	return line + "\n"
+}
+
+// stepWord is a step's kind as a skill says it: the stored value, except that a step which is
+// another pattern is a "sub-pattern" (the data keeps "subprocess").
+func stepWord(kind string) string {
+	if kind == "subprocess" {
+		return "sub-pattern"
+	}
+	return kind
 }

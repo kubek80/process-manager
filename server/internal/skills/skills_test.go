@@ -70,7 +70,7 @@ func TestProcessSkill(t *testing.T) {
 		"Skill that does this for you: Skill: add a GCP project <https://github.example.com/platform/gcp-project-factory/tree/main/.claude/skills/add-project>",
 		"1. **You** - Decide the project details (task, 15 min)",
 		"   - Build the name as <app>-<env>, e.g. payments-dev.",
-		"2. **You** - Raise the 'New GCP project' request (subprocess, in ServiceNow)",
+		"2. **You** - Raise the 'New GCP project' request (sub-pattern, in ServiceNow)",
 		"follow the skill `process-raise-servicenow-request`",
 		"3. **Budget owner** - Approve the monthly budget (approval, up to 2 working days)",
 		"   - If “Yes”: go to step 7.",

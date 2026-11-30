@@ -158,7 +158,7 @@ You act for the person who needs the result. In the steps below they are **You**
    - Choose the environment: dev, test or prod.
    …
    - Result: Name, environment, folder, budget
-2. **You** - Raise the 'New GCP project' request (subprocess, in ServiceNow)
+2. **You** - Raise the 'New GCP project' request (sub-pattern, in ServiceNow)
    …
    - This step is the pattern “Raise a ServiceNow request”: follow the skill \`process-raise-servicenow-request\`.
 3. **Budget owner** - Approve the monthly budget (approval, up to 2 working days)
