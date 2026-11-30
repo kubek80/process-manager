@@ -286,7 +286,7 @@ test("a service in a pattern: chosen on the editing screen, a box on the map and
   await expect(box.locator(".svc-box-head > div > span").first()).toHaveText("Service request");
   await expect(box.locator(".svc-box-ask")).toHaveText("Ask the Network team");
   await expect(box.getByRole("link")).toHaveCount(2);
-  expect(await box.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await page.evaluate(() => { const d = document.createElement("div"); d.style.background = "var(--step-system-bg)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }));
+  expect(await box.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await page.evaluate(() => { const d = document.createElement("div"); d.style.background = "var(--kind-service-bg)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }));
   await expect(box.getByRole("link", { name: "Request this service" })).toHaveAttribute("href", "https://forms.example.com/network/firewall-rule");
   // the checklist has the same box, once also with the step's panel open beside it
   await open(page, `/p/${id}/list`);

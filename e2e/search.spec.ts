@@ -296,12 +296,14 @@ for (const width of [390, 360]) {
     await expect(toggle).toHaveText("Filters (1)");
     await expect(results(page)).toHaveCount(expected);
     expect(await sideways(page), `results with the filters open at ${width}px`).toBe(0);
-    for (const el of [page.locator(".filter-chosen button.filter-chip"), page.locator(".filter-clear")])
-      await expect(el).toBeInViewport({ ratio: 1 });
+    // while the panel is open nothing above it changes height: the chosen filter shows as a chip once it closes
+    await expect(page.locator(".filter-chosen")).toBeHidden();
     // the open panel pushes the results down; folding it away brings them back up
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator("#search-filters")).toBeHidden();
+    for (const el of [page.locator(".filter-chosen button.filter-chip"), page.locator(".filter-clear")])
+      await expect(el).toBeInViewport({ ratio: 1 });
     await expect(results(page).first().locator("h2 a")).toBeInViewport({ ratio: 1 });
     // the kinds are tabs above the results, on a phone too
     await open(page, "/search?q=gcp");

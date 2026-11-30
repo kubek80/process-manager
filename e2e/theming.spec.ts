@@ -200,10 +200,14 @@ test("name, colours and logo: the preview follows before saving; saved, everyone
   expect(await sam.page.locator(".topbar .brand-name").evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await expect(sam.page.locator(".topbar .brand .logo")).toBeVisible();
   await expect(sam.page.locator(".topbar .brand")).toHaveAccessibleName("Acme Ways of Working");
-  // below 1120 the places go behind "Menu", and the name shows again from 600 px up
+  // below 1120 the places go behind "Menu", and the name shows beside it
   await sam.page.setViewportSize({ width: 1100, height: 900 });
   await expect(sam.page.locator(".topbar .brand-name")).toBeVisible();
+  // on a phone it shows whole beside Menu when it fits, else it is left out, never cut
   await sam.page.setViewportSize({ width: 500, height: 900 });
+  await expect(sam.page.locator(".topbar .brand-name")).toBeVisible();
+  expect(await sam.page.locator(".topbar .brand-name").evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await sam.page.setViewportSize({ width: 340, height: 900 });
   await expect(sam.page.locator(".topbar .brand-name")).toBeHidden();
   await expect(sam.page.locator(".topbar .brand .logo")).toBeVisible();
   await expect(sam.page.locator(".topbar:not(.theme-preview *) .brand")).toHaveAccessibleName("Acme Ways of Working");

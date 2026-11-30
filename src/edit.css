@@ -627,7 +627,7 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 .preview-top > .middle-view, .edit-middle > .middle-view, .panel-strip > .middle-view { flex: none; }
 /* where the third column is narrower than the head needs beside the switch (a tablet), the switch
    stands above and the head takes the column's whole width: decided by the column's own width */
-@container (max-width: 900px) { .preview-top > .preview-head { flex: 1 0 100%; } }
+@container (max-width: 700px) { .preview-top > .preview-head { flex: 1 0 100%; } }
 .middle-view .seg-item { height: 28px; }
 .middle-view .mv-short { display: none; }
 @media (max-width: 760px) {
