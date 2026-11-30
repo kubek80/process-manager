@@ -64,3 +64,13 @@ func (l *Log) Before(ctx context.Context, before int64, limit int) ([]Entry, err
 	}
 	return out, rows.Err()
 }
+
+// Last is the newest entry of an action on a target since a moment, if there is one (who
+// discarded a shared draft, for the person whose save found it gone).
+func (l *Log) Last(ctx context.Context, action, target string, since time.Time) (Entry, bool) {
+	var e Entry
+	err := l.Pool.QueryRow(ctx, `select id, at, actor_email, actor_name, action, target, detail from audit_log
+		where action = $1 and target = $2 and at >= $3 order by id desc limit 1`, action, target, since).
+		Scan(&e.ID, &e.At, &e.Email, &e.Name, &e.Action, &e.Target, &e.Detail)
+	return e, err == nil
+}

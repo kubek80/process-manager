@@ -1264,6 +1264,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .history li { display: block; padding: 0; }
 .history-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .history-current { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); }
+.history-published { margin-left: 8px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); }
 .history-note { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text); }
 .history-detail { margin: 0 0 12px 42px; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); }
 .history-detail p { margin: 0 0 6px; }

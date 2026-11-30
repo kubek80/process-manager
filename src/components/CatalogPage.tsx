@@ -23,8 +23,10 @@ import { hasErrors, validateCatalog } from "../lib/validate";
 import { checkerSummary, issueText, listIssueField, listIssuePlace, refusalText } from "../lib/editing";
 import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
 import { addressedList, searchStays, tabAfterKey } from "../lib/listTabs";
-import { Field, IssueList, notify, unavailable, useScrollFade } from "./ui";
+import { Field, IssueList, notify, unavailable, useScrollFade, whileViewing } from "./ui";
 import { onDemand } from "./OnDemand";
+import { listsStep } from "../lib/listsUndo";
+import { steppedMessage } from "../lib/editing";
 import { RichText } from "./RichText";
 import { focusSoon } from "../lib/focus";
 import { announce } from "../lib/announce";
@@ -147,6 +149,30 @@ export const PLACE_HEAD: Record<ListPlace, { title: string; lead: string }> = {
 const SECTION_WORDS = { "no-domain": NO_DOMAIN, "no-tribe": NO_TRIBE, "no-pillar": NO_PILLAR, all: "" } as const;
 /** Lists an organisation may leave empty: readers see them only once they have entries. */
 const OPTIONAL: Key[] = ["patterns", "pillars", "tribes", "domains"];
+/** The place of an id in an order kept from before (new ones after). */
+const rank = (order: string[], id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+
+/**
+ * Whether the person is typing in a text field inside `within` (the entry's fields): it has the
+ * keyboard. What would move under their typing waits until they leave it.
+ */
+function useTyping(within: string): boolean {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const on = () => {
+      const el = document.activeElement;
+      setTyping(!!el && !!el.closest(within) && (el.matches("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable=true]")));
+    };
+    const off = () => setTimeout(on, 0);
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); };
+  }, [within]);
+  return typing;
+}
+
+/** The lists whose names must tell their entries apart (`otherNameClashes(…, unique)`). */
+const UNIQUE_NAMES: Key[] = ["services", "patterns"];
 /** The lists that group other entries of the lists (pillars group teams, tribes pillars, domains tribes), not processes and standards. */
 const INNER: Partial<Record<Key, { of: "teams" | "pillars" | "tribes"; noun: string; many: string; field: "pillar" | "tribe" | "domain" }>> = {
   pillars: { of: "teams", noun: "team", many: "teams", field: "pillar" },
@@ -220,10 +246,19 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const docs = useMemo<(Process | Standard)[]>(() => [...processes, ...standards], [processes, standards]);
   const d = useDraft<Catalog>({ docKey: "catalog", saved: catalog, version, tidy: tidyCatalog, save, reload, what: "the lists", editable: editor });
   const { draft, clean, dirty } = d;
-  const setDraft = d.change;
+  // viewing as somebody else: the fields are read, not changed (the form is described once by the
+  // viewing-as sentence, `whileViewing` on its fieldset); nothing typed reaches the draft
+  const setDraft: typeof d.change = viewOnly ? () => {} : d.change;
   // a save the server refused reads like a problem the page found itself: by name, never by place
   // "… removed" says what the save will do: a refused save takes it back, so it never stands beside the refusal
   const removedNotes = useRef<number[]>([]);
+  // "… removed" with Undo undoes its own removal or is gone: the next change of the draft ends it
+  const removedFresh = useRef(false);
+  useEffect(() => {
+    if (!removedNotes.current.length) return;
+    if (removedFresh.current) { removedFresh.current = false; return; }
+    removedNotes.current.forEach((n) => notify.dismiss(n)); removedNotes.current = [];
+  }, [draft]);
   const removeWhy = useId();
   const rowId = useId();
   useEffect(() => {
@@ -269,7 +304,10 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [q, setQ] = useState("");
+  const typingAny = useTyping(".cat-detail");
   const issues = validateCatalog(clean);
+  const issuesShown = useRef(issues);
+  if (!typingAny) issuesShown.current = issues;
   /** A problem of the lists in words, naming its list and entry (`issueText`). */
   const issueWords = (i: Issue) => issueText(i, "lists", clean);
   // the bar with Save and Discard sticks to the bottom while there are changes: messages go above it
@@ -296,11 +334,23 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const found = rows.filter((r) => (key === "services"
     ? `${r.name} ${(r.alsoCalled ?? []).join(" ")} ${r.summary ?? ""} ${teamName(r.team)} ${plainOfHtml(r.description)}`
     : `${r.name} ${(r.alsoCalled ?? []).join(" ")} ${r.contact ?? ""} ${summaryLine(r)} ${r.description ?? ""} ${r.url ?? ""}`).toLowerCase().includes(q.toLowerCase()));
-  const shown = ORDERED.includes(key) ? found : ownFirst(found, mine);
+  const sorted = ORDERED.includes(key) ? found : ownFirst(found, mine);
+  // while a field of the entry is typed in, the list keeps its order (the entry does not jump as its
+  // name changes) and the list of problems above stays as it was: nothing moves under the person's
+  // typing; both follow when the field is left. The field's own mark still comes and goes at once.
+  const typing = useTyping(".cat-detail");
+  const order = useRef<string[]>([]);
+  if (!typing) order.current = sorted.map((r) => r.id);
+  const shown = typing ? [...sorted].sort((a, b) => rank(order.current, a.id) - rank(order.current, b.id)) : sorted;
   // readers: the teams under their domain, tribe and pillar, when the lists have pillars
   const sections = !editor && key === "teams" && (draft.pillars ?? []).length > 0 ? teamSections(draft, shown) : null;
   const first = sections ? sections[0]?.groups[0]?.teams[0] as Row | undefined : shown[0];
   const current = adding ? undefined : rows.find((r) => r.id === selected) ?? first;
+  // the entry in the address is gone (an Undo took back its adding, another list's change): the
+  // address follows what is shown, in place
+  useEffect(() => {
+    if (!adding && selected && current && current.id !== selected && !rows.some((r) => r.id === selected)) setSelected(current.id);
+  }, [adding, selected, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // standards before patterns (KIND_ORDER), as wherever the two stand side by side
   const allUses = current ? sortByKind(usesOf(key, current.id, docs)) : [];
   // a never-published document is a draft as much as unpublished changes are: counted and marked so
@@ -335,8 +385,12 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     setRows(next);
   };
   const newId = uniqueId(slugify(newName) || "new", rows.map((r) => r.id));
+  // in a list whose names tell its entries apart (services, architectures), a name that is taken is
+  // said while it is typed, and nothing is added from it (its id would be made from the clash)
+  const takenBy = UNIQUE_NAMES.includes(key) ? rows.find((r) => r.name?.trim().toLowerCase() === newName.trim().toLowerCase() && newName.trim()) : undefined;
+  const takenWhy = takenBy ? `There is already ${aWord(kind.noun)} called “${takenBy.name.trim()}”. Give this one another name.` : "";
   const add = () => {
-    if (!slugify(newName)) return;
+    if (!slugify(newName) || takenBy) return;
     setRows([...rows, { id: newId, name: newName.trim() }]);
     setSelected(newId); setAdding(false); setNewName(""); setQ("");
     // the new entry's Name takes the keyboard (the box it was typed in is gone)
@@ -356,6 +410,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     setSelected(next[Math.min(at, next.length - 1)]?.id ?? null);
     // the keyboard goes to the entry now shown in the list, never onto the next entry's Remove
     focusSoon(() => listBox.current?.querySelector<HTMLElement>(".cat-item.on") ?? listBox.current?.querySelector<HTMLElement>(".cat-list-bar input"));
+    removedFresh.current = true;
     removedNotes.current.push(notify.info(entry.name?.trim() ? `${entry.name.trim()} removed` : `The new ${KINDS[list].noun}, not yet named, removed`, {
       label: "Undo",
       run: () => {
@@ -493,17 +548,24 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
           <div className="cat-save">
             {dirty && <span className="cat-save-text" role="status"><b>Unsaved changes</b> to the lists</span>}
             <SaveBar d={d} editor blocked={viewOnly || (hasErrors(issues) ? "Fix the problems first" : undefined)}
-              toFix={hasErrors(issues) ? { count: issues.filter((i) => i.level === "error").length, onShow: showIssues } : undefined}
-              onSaved={() => notify.info(`Saved. Everyone sees the change${place === "services" ? " on Services" : ""} now.`, undefined, undefined, "lists-save")} />
+              toFix={hasErrors(issues) ? { count: Math.max(1, issuesShown.current.filter((i) => i.level === "error").length), onShow: showIssues } : undefined}
+              onSaved={() => notify.info(`Saved. Everyone sees the change${place === "services" ? " on Services" : ""} now.`, undefined, undefined, "lists-save")}
+              onStepped={(dir, before, after) => {
+                // Undo and Redo bring the entry they touched into view in its place, and say what they did
+                const st = listsStep(dir, before, after);
+                if (!st) { announce(steppedMessage(dir)); return; }
+                if ((Object.keys(KINDS) as Key[]).includes(st.list as Key) && st.id) { setKey(st.list as Key); setSelected(st.id); setAdding(false); }
+                announce(st.sentence);
+              }} />
           </div>
         )}
       </div>
 
       {/* what stops saving, each by the entry's name; readers cannot change it, so it is not theirs to see */}
-      {editor && issues.length > 0 && (
+      {editor && issuesShown.current.length > 0 && (
         <section className="issues-panel cat-issues" aria-labelledby="cat-issues-head">
-          <h2 id="cat-issues-head" className="cat-issues-head"><CircleAlert size={16} aria-hidden="true" />{checkerSummary(issues).text}<span>The lists can be saved once {issues.length === 1 ? "it is" : "these are"} fixed. Press one to go to it.</span></h2>
-          <IssueList issues={issues} text={issueWords} onPick={pickIssue} pickTitle="Go to it" label="What is to fix in the lists" />
+          <h2 id="cat-issues-head" className="cat-issues-head"><CircleAlert size={16} aria-hidden="true" />{checkerSummary(issuesShown.current).text}<span>The lists can be saved once {issuesShown.current.length === 1 ? "it is" : "these are"} fixed. Press one to go to it.</span></h2>
+          <IssueList issues={issuesShown.current} text={issueWords} onPick={pickIssue} pickTitle="Go to it" label="What is to fix in the lists" />
         </section>
       )}
 
@@ -512,7 +574,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
         <section className="cat-list" ref={listBox}>
           <div className="cat-list-bar">
             <div className="search"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${kind.title.toLowerCase()}`} aria-label={`Search ${kind.title.toLowerCase()}`} /></div>
-            {editor && <button className="btn" disabled={!!viewOnly} title={viewOnly || undefined} onClick={() => { setAdding(true); setNewName(""); }}><Plus size={16} />New {kind.noun}</button>}
+            {editor && <button className="btn" {...whileViewing(viewOnly).props} onClick={() => { setAdding(true); setNewName(""); }}><Plus size={16} />New {kind.noun}</button>}
           </div>
           {/* what the number beside each entry is, in words a finger can read (no title to point at) */}
           {/* with no entries there is no number to explain */}
@@ -561,12 +623,14 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               <p className="muted">Give it the name people already use. You can add the details afterwards.</p>
               <Field label="Name">
                 <input autoFocus value={newName} maxLength={key === "services" ? 80 : 40} placeholder={`e.g. ${key === "services" ? "DNS record change" : key === "teams" ? "Cloud Platform team" : key === "pillars" ? "Compute" : key === "tribes" ? "Cloud" : key === "domains" ? "Platforms and infrastructure" : key === "practices" ? "Cyber security" : key === "platforms" ? "Google Cloud" : key === "categories" ? "Cloud" : key === "tools" ? "ServiceNow" : key === "tiers" ? "Tier 4" : key === "paths" ? "Lift and shift" : key === "patterns" ? "Event-driven" : key === "environments" ? "Pre-production" : "Rust"}`}
-                  onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+                  onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()}
+                  aria-invalid={takenBy ? true : undefined} aria-describedby={takenBy ? "cat-new-taken" : undefined} />
               </Field>
+              {takenBy && <p className="field-error" id="cat-new-taken">{takenWhy}</p>}
               <p className="muted small">Id: <code>{slugify(newName) ? newId : "…"}</code>. It is made from the name and never changes, even if you rename.</p>
               <div className="btn-row">
                 {/* the one main button of the view: Save changes, once there is something to save */}
-                <button className={`btn ${dirty ? "" : "primary"}`} disabled={!slugify(newName)} onClick={add}><Plus size={16} />Add {kind.noun}</button>
+                <button className={`btn ${dirty ? "" : "primary"}`} disabled={!slugify(newName)} {...unavailable(takenWhy, "cat-new-taken").props} onClick={add}><Plus size={16} />Add {kind.noun}</button>
                 <button className="btn ghost" onClick={() => setAdding(false)}>Cancel</button>
               </div>
             </div>
@@ -590,15 +654,15 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 </div>
                 {editor && ORDERED.includes(key) && (
                   <div className="cat-order">
-                    <button className="icon-btn" title={viewOnly || "Move up"} aria-label="Move up" onClick={() => move(-1)} disabled={!!viewOnly || rows[0]?.id === current.id}><ArrowUp size={16} /></button>
-                    <button className="icon-btn" title={viewOnly || "Move down"} aria-label="Move down" onClick={() => move(1)} disabled={!!viewOnly || rows[rows.length - 1]?.id === current.id}><ArrowDown size={16} /></button>
+                    <button className="icon-btn" title={viewOnly ? undefined : "Move up"} aria-label="Move up" onClick={() => move(-1)} disabled={!viewOnly && rows[0]?.id === current.id} {...whileViewing(viewOnly).props}><ArrowUp size={16} /></button>
+                    <button className="icon-btn" title={viewOnly ? undefined : "Move down"} aria-label="Move down" onClick={() => move(1)} disabled={!viewOnly && rows[rows.length - 1]?.id === current.id} {...whileViewing(viewOnly).props}><ArrowDown size={16} /></button>
                   </div>
                 )}
               </header>
 
               {editor ? (
                 // viewing as somebody else: every field shows, none takes a change, and says why
-                <fieldset className="form cat-form" disabled={!!viewOnly} title={viewOnly || undefined}>
+                <fieldset className="form cat-form" {...whileViewing(viewOnly).props}>
                   {viewOnly && <p className="muted small cat-viewonly">{viewOnly}</p>}
                   <Field label="Name"><input data-field="name" value={current.name} maxLength={key === "services" ? 80 : 40} onChange={(e) => upd({ name: e.target.value })} /></Field>
                   {/* a service's other names right under its name: they are found as its name is */}
@@ -744,12 +808,12 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               {editor && (
                 <div className="cat-danger">
                   {/* named by what it removes; unavailable it stays reachable, its reason the line beside it */}
-                  <button className="btn danger" {...unavailable(viewOnly || (!twin && (uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0)) && "x", removeWhy).props}
+                  <button className="btn danger" {...(viewOnly ? whileViewing(viewOnly) : unavailable(!twin && (uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0) && "x", removeWhy)).props}
                     aria-label={current.name ? `Remove this ${kind.noun}: ${current.name}` : undefined}
                     onClick={() => { if (!viewOnly && (twin || !(uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0))) remove(current); }}>
                     <Trash2 size={15} />Remove this {kind.noun}
                   </button>
-                  <span className="muted small" id={removeWhy}>{viewOnly ? `${viewOnly} ` : ""}{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
+                  <span className="muted small" id={removeWhy}>{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
                     : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length) : removeHint(usedWords, stillMembers, kind.noun, onlyHidden ? drafted!.hidden : 0)}</span>
                 </div>
               )}
@@ -895,7 +959,7 @@ function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams:
         {/* offered, not filled in: the headings every sample service uses */}
         {!plainOfHtml(value.description).trim() && (
           <p className="field-suggestion">Suggested: describe {named}: what people get, what to prepare, how long it takes.{" "}
-            <button type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => { onChange({ description: USUAL_HEADINGS }); typeUnderFirstHeading(); }}>Start with the usual headings</button></p>
+            <button type="button" className="btn small" {...whileViewing(blocked).props} onClick={() => { onChange({ description: USUAL_HEADINGS }); typeUnderFirstHeading(); }}>Start with the usual headings</button></p>
         )}
       </div>
     </>

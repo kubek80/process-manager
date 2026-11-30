@@ -55,6 +55,33 @@ async function firstStepNow(page: Page, id: string) {
   return (w ? w.doc : (await readProcess(page, id))!).steps[0].title as string;
 }
 
+test("a draft typed back to the published version is no draft: it ends, nothing is to publish, and Activity says why", async ({ page, request }) => {
+  const id = `${PREFIX}same`;
+  await as(request, ALEX);
+  const src = (await readProcess(request, SRC))!;
+  const res = await request.put(`/api/processes/${id}?base=0`, { data: { ...src, id, title: "Savemodel same", status: "active" }, headers: CSRF });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  await signIn(page, ALEX);
+  await openEditor(page, "process", id);
+  await firstBlock(page).click();
+  const what = fields(page).getByLabel(/^What happens/);
+  const was = await what.inputValue();
+  await what.fill(`${was} (changed)`);
+  await saveDraft(page);
+  expect(await readWorkingDraft(request, "process", id)).toBeDefined();
+  // typed back: the next Save draft ends the draft in the server
+  await what.fill(was);
+  await bar(page).getByRole("button", { name: "Save draft" }).click();
+  await expect.poll(() => readWorkingDraft(request, "process", id)).toBeUndefined();
+  const publishButton = bar(page).getByRole("button", { name: "Publish…" });
+  await expect(publishButton).toHaveAttribute("aria-disabled", "true");
+  await expect(publishButton).toHaveAccessibleDescription("There are no changes to publish.");
+  // Activity has words of its own for it
+  await as(request, DANA);
+  const log = JSON.stringify(await (await request.get("/api/admin/audit")).json());
+  expect(log).toMatch(new RegExp(`"action":"process\\.draft-same"[^}]*"target":"${id}"|"target":"${id}"[^}]*"action":"process\\.draft-same"`));
+});
+
 test("two people on a never-published draft: the newer draft is told about, kept until decided, theirs or mine", async ({ page, browser, request }) => {
   const id = `${PREFIX}two`;
   const src = await draftCopy(request, id, "Savemodel demo two");

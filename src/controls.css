@@ -71,3 +71,9 @@
 .fact.fact-wrap, .doc-facts .fact.fact-wrap { max-width: 100%; align-items: flex-start; }
 .fact.fact-wrap .fact-text { white-space: normal; overflow: visible; }
 .fact-wrap .fact-icon { margin-top: 3px; }
+/* the box that finds an entry of a chooser by the names people use (FindBox) */
+.find-box { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; padding: 0 10px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); color: var(--text-3); }
+.find-box input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; height: 34px; color: var(--text); font: inherit; }
+.find-box input:focus { outline: none; }
+.find-box:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.find-count { flex: none; }

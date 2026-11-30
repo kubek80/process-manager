@@ -8,7 +8,7 @@ import { correctedAddress, loadMe, loadPeople, startViewAs, stopViewAs } from ".
 import {
   msUntilEnd, NO_ROLES_READER, NO_ROLES_READER_NAME, personChanged, personOption, returnPlace, VIEW_AS_BUTTON, viewAsHint, viewAsName, viewAsProblem, viewingEnds, type KnownPerson,
 } from "../lib/users";
-import { notify } from "./ui";
+import { notify, VIEWING_WHY } from "./ui";
 import "../viewas.css";
 
 /** Where the place viewing started from is kept: this tab only, a convenience, never a right. */
@@ -60,6 +60,12 @@ export function ViewAsBand({ me }: { me: Me }) {
       notify.error(EDIT_CLOSED, blocked);
     };
     const click = (e: MouseEvent) => {
+      // a control that is unavailable while viewing (`whileViewing`) does nothing when pressed
+      if ((e.target as Element | null)?.closest?.(`[aria-disabled="true"][aria-describedby~="${VIEWING_WHY}"]`)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const link = (e.target as Element | null)?.closest?.("a[href]");
       if (!link || !opensChange(link.getAttribute("href") ?? "")) return;
       e.preventDefault();
@@ -94,6 +100,8 @@ export function ViewAsBand({ me }: { me: Me }) {
         {ends && <span className="viewas-ends">Ends by itself at {ends}</span>}
       </p>
       <button className="btn small viewas-stop" disabled={busy} onClick={stop}><X size={15} aria-hidden="true" />Stop viewing</button>
+      {/* the one sentence every unavailable control points at (`whileViewing`) */}
+      <span id={VIEWING_WHY} className="sr-only">{blocked}</span>
     </div>
   );
 }

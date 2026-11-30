@@ -188,3 +188,44 @@ test("Admin › Skills: the skill in the address stays open while the search fil
   await expect(page).toHaveURL(/#\/admin\/skills\/review-secure-logging$/);
   await expect(page.locator(".skill-not-listed")).toHaveCount(0);
 });
+
+test("two admins write a skill's extra guidance at once: the second save is refused with theirs, and nothing of either is lost", async ({ page, browser }) => {
+  const SKILL = "process-publish-internal-library";
+  const other = await browser.newContext();
+  const second = await other.newPage();
+  try {
+    await signIn(page, DANA);
+    await signIn(second, DANA);
+    for (const p of [page, second]) {
+      await open(p, `/admin/skills/${SKILL}`);
+      await p.locator(".skill-panel").getByRole("button", { name: /Add guidance|Change/ }).click();
+    }
+    const mine = page.locator(".skill-panel"), theirs = second.locator(".skill-panel");
+    // they save first
+    await theirs.locator(".skill-extra textarea").fill("Theirs: publish from the main branch only.");
+    await theirs.getByRole("button", { name: "Save to the published skill" }).click();
+    await expect(theirs.locator(".skill-content")).toContainText("Theirs: publish from the main branch only.");
+    // mine, written from the text before theirs: refused, both shown
+    await mine.locator(".skill-extra textarea").fill("Mine: tag every release.");
+    await mine.getByRole("button", { name: "Save to the published skill" }).click();
+    const dialog = page.getByRole("dialog", { name: "Somebody else changed the guidance" });
+    await expect(dialog).toContainText("Theirs: publish from the main branch only.");
+    await expect(dialog).toContainText("Mine: tag every release.");
+    expect((await readSkill(page, SKILL)).content).toContain("Theirs: publish from the main branch only.");
+    // Keep editing: my text is still there, unsaved
+    await dialog.getByRole("button", { name: "Keep editing" }).click();
+    await expect(mine.locator(".skill-extra textarea")).toHaveValue("Mine: tag every release.");
+    // Save mine over theirs: saved from what is stored now
+    await mine.getByRole("button", { name: "Save to the published skill" }).click();
+    await dialog.getByRole("button", { name: "Save mine over theirs" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(mine.locator(".skill-content")).toContainText("Mine: tag every release.");
+    const now = (await readSkill(page, SKILL)).content;
+    expect(now).toContain("Mine: tag every release.");
+    expect(now).not.toContain("Theirs: publish from the main branch only.");
+  } finally {
+    // put the guidance back as it was
+    await page.request.put(`/api/skills/${SKILL}/extra`, { data: { extra: "" }, headers: { "X-Requested-With": "process-manager" } });
+    await other.close();
+  }
+});

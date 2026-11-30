@@ -1,10 +1,13 @@
+import { ChangeLink } from "./ChangeLink";
+import { mergeLists, type ListsMerge } from "../lib/mergeLists";
+import { LIST_WORDS } from "../lib/validate";
 import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
 import { ArrowLeft, Check, CircleAlert, GitCompare, History, Redo2, RotateCcw, Save, TriangleAlert, Undo2, Wrench } from "lucide-react";
 import type { DocMeta, DocVersion, Status, TargetKind } from "../types";
 import type { Draft } from "../lib/draft";
 import { compare, describeChange, summarize, type Change } from "../lib/diff";
-import { ApiError, loadHistory, loadVersion } from "../lib/store";
+import { ApiError, loadCatalog, loadHistory, loadVersion } from "../lib/store";
 import { useCatalog } from "../lib/catalog";
 import { author, steppedMessage, deletedSentence, goneDraftSentence, newerChangesLine, savedByText, savedWhen, unpublishedLine, versionByText } from "../lib/editing";
 import { formatDateTime } from "../lib/dates";
@@ -23,27 +26,58 @@ const when = formatDateTime;
 
 export { savedWhen };
 
+/** The fields of an entry of the lists, in words, for the conflict dialog. */
+const FIELD_WORDS: Record<string, string> = {
+  name: "name", alsoCalled: "other names", summary: "summary", description: "description", team: "team", form: "request form",
+  formLabel: "words of the button", contacts: "contact details", contact: "contact details", pillar: "pillar", tribe: "tribe", domain: "domain", icon: "icon", url: "link",
+};
+
 /**
  * The editing screen's own messages - what a delete, a move, Undo or Redo did, and what failed: a
  * new one replaces the one before (an old "Undo" would undo something else by now), and they end when the screen
  * is left (`clear`, when the editing session closes).
  */
 let editMessage: number | null = null;
+/** The message on screen carries Undo, and the change it undoes is the newest one (`fresh`). */
+let undoing: { fresh: boolean } | null = null;
+/** The message on screen says that something failed. */
+let failing = false;
 export const editNotice = {
   info(text: string, action?: NoticeAction, detail?: string): number {
     if (editMessage !== null) notify.dismiss(editMessage);
     editMessage = notify.info(text, action, detail);
+    undoing = action ? { fresh: true } : null;
+    failing = false;
     return editMessage;
+  },
+  /** A failure that is over (the action worked after all, or a conflict says what is true now) goes. */
+  clearFailure() {
+    if (editMessage !== null && failing) { notify.dismiss(editMessage); editMessage = null; }
+    failing = false;
+  },
+  /**
+   * The draft changed (EditSession, after every change): a message whose Undo would now take back
+   * something else than what it names goes away. The change that made the message is let pass.
+   */
+  draftChanged() {
+    if (!undoing || editMessage === null) return;
+    if (undoing.fresh) { undoing.fresh = false; return; }
+    notify.dismiss(editMessage);
+    editMessage = null;
+    undoing = null;
   },
   /** A failure on the editing screen: one message at a time holds for failures too. */
   error(text: string, detail?: unknown, action?: NoticeAction): number {
     if (editMessage !== null) notify.dismiss(editMessage);
+    undoing = null;
     editMessage = notify.error(text, detail, action, "edit");
+    failing = true;
     return editMessage;
   },
   clear() {
     if (editMessage !== null) notify.dismiss(editMessage);
     editMessage = null;
+    undoing = null;
   },
 };
 
@@ -60,7 +94,7 @@ export function DraftLine({ meta, status, editHref, noun, publisher }: {
   if (status === "draft") {
     return (
       <Alert tone="warning" className="draft-line never" role="note" title="Draft"
-        actions={editHref && <a className="btn small" href={editHref}>Continue editing</a>}>
+        actions={editHref && <ChangeLink className="btn small" href={editHref}>Continue editing</ChangeLink>}>
         Readers do not see this {noun} yet. Only {draftAudience(noun === "standard" ? "standard" : "process")} can open it.
         {/* changes that still have something to fix are kept on the editing screen, not shown here */}
         {meta?.draft && editHref ? ` ${newerChangesLine(meta.draft, myEmail)}` : ""}
@@ -69,7 +103,7 @@ export function DraftLine({ meta, status, editHref, noun, publisher }: {
   }
   if (!meta?.draft || !editHref) return null;
   return (
-    <Alert tone="info" className="draft-line" role="note" actions={<a className="btn small" href={editHref}>Continue editing</a>}>
+    <Alert tone="info" className="draft-line" role="note" actions={<ChangeLink className="btn small" href={editHref}>Continue editing</ChangeLink>}>
       {unpublishedLine(meta.draft, myEmail, publisher)}
     </Alert>
   );
@@ -104,8 +138,13 @@ export function VersionTag({ meta, onOpen }: { meta?: DocMeta; onOpen: () => voi
  * quiet "Saved". `blocked` is a reason why saving is not possible right now; `onSaved` follows a
  * save that went through (the lists say that everyone sees it now).
  */
-export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
+export function SaveBar<T>({ d, editor, blocked, onSaved, toFix, onStepped }: {
   d: Draft<T>; editor: boolean; blocked?: string; onSaved?: () => void;
+  /**
+   * After Undo or Redo: what it did (`before` → `after`), said and shown by the page (the lists bring the
+   * entry into view and name it). Without it, the bar says "Undone." / "Done again.".
+   */
+  onStepped?: (dir: "undo" | "redo", before: T, after: T) => void;
   /** What stops saving, as a button that goes to the list of it ("2 to fix"): the reason in view, never only a title. */
   toFix?: { count: number; onShow: () => void };
 }) {
@@ -116,6 +155,19 @@ export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
   const saveWhy = useId();
   const saveOff = unavailable(blocked || (d.saving && "Saving…"), saveWhy);
   const save = async () => { if (await d.save(note)) { setNote(""); onSaved?.(); } };
+  // Undo and Redo say what they did: the page knows how (the lists), else in general words
+  const stepped = useRef<{ dir: "undo" | "redo"; before: T } | null>(null);
+  const step = (dir: "undo" | "redo") => {
+    stepped.current = { dir, before: d.draft };
+    if (dir === "undo") d.undo(); else d.redo();
+    if (!onStepped) announce(steppedMessage(dir));
+  };
+  useEffect(() => {
+    const s = stepped.current;
+    if (!s || s.before === d.draft) return;
+    stepped.current = null;
+    onStepped?.(s.dir, s.before, d.draft);
+  }, [d.draft]); // eslint-disable-line react-hooks/exhaustive-deps
   // somebody who only reads sees nothing here - unless they did change something
   if (!editor && !d.dirty && !d.canUndo && !d.canRedo) return null;
   // Undo, Redo and the state at the end are always the same elements, so that the keyboard
@@ -124,8 +176,8 @@ export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
   const off = (unavailable: boolean) => (unavailable ? { "aria-disabled": true, className: "icon-btn off" } : { className: "icon-btn" });
   return (
     <div className="save-bar">
-      <button ref={undoButton} {...off(!d.canUndo)} onClick={() => { if (d.canUndo) { d.undo(); announce(steppedMessage("undo")); } }} aria-label="Undo" title="Undo the last change (Ctrl+Z)"><Undo2 size={17} /></button>
-      <button {...off(!d.canRedo)} onClick={() => { if (d.canRedo) { d.redo(); announce(steppedMessage("redo")); } }} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={17} /></button>
+      <button ref={undoButton} {...off(!d.canUndo)} onClick={() => { if (d.canUndo) step("undo"); }} aria-label="Undo" title="Undo the last change (Ctrl+Z)"><Undo2 size={17} /></button>
+      <button {...off(!d.canRedo)} onClick={() => { if (d.canRedo) step("redo"); }} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={17} /></button>
       {d.dirty && <>
         <input className="save-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={phone ? "Note" : "What changed? (optional)"} aria-label="What changed? (optional)"
           title="Kept with this version, so others can see what was changed and why"
@@ -168,6 +220,9 @@ export function ChangeList({ changes }: { changes: Change[] }) {
  * Somebody else saved while this person was editing. Nothing is overwritten without a
  * decision: look at what they changed, then continue from their version or keep your own.
  */
+/** The warning of the conflict dialog that says why saving is not possible now. */
+const BLOCKED_WHY = "conflict-blocked-why";
+
 export function ConflictDialog<T>({ d, kind, id, noun, blocked, theirs: loadTheirs, onRestore, wasPublished, startedFrom }: {
   d: Draft<T>; kind: TargetKind | "catalog"; id: string; noun: string;
   /** Why saving is not possible right now, e.g. the checker found problems. */
@@ -192,13 +247,32 @@ export function ConflictDialog<T>({ d, kind, id, noun, blocked, theirs: loadThei
   const myEmail = useMe().user?.email;
   const who = author(c ?? undefined, myEmail);
   const [theirs, setTheirs] = useState<Change[] | "failed" | null>(null);
-  const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // the lists: what they saved now, merged entry by entry with mine (mergeLists)
+  const [listsNow, setListsNow] = useState<{ merge: ListsMerge; theirs: unknown; version: number } | "failed" | null>(null);
+  useEffect(() => {
+    setListsNow(null);
+    if (!c?.exists || kind !== "catalog") return;
+    let live = true;
+    loadCatalog().then(({ catalog: now, version }) => {
+      if (live) setListsNow({ merge: mergeLists(d.saved as unknown as Record<string, unknown>, d.clean as unknown as Record<string, unknown>, now as unknown as Record<string, unknown>), theirs: now, version });
+    }, () => { if (live) setListsNow("failed"); });
+    return () => { live = false; };
+  }, [c?.version, c?.exists, kind, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // their draft already holds every change of mine (they built on what I saved): theirs is the safe choice
+  const [holdsMine, setHoldsMine] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     setTheirs(null);
     if (!c?.exists || !c.version || kind === "catalog") return;
     let live = true;
-    (loadTheirs ? loadTheirs() : loadVersion<unknown>(kind, id, c.version)).then((doc) => { if (live) setTheirs(compare(kind, d.saved, doc, catalog)); }, () => { if (live) setTheirs("failed"); });
+    (loadTheirs ? loadTheirs() : loadVersion<unknown>(kind, id, c.version)).then((doc) => {
+      if (!live) return;
+      setTheirs(compare(kind, d.saved, doc, catalog));
+      const mine = compare(kind, d.saved, d.clean, catalog), missing = compare(kind, doc, d.clean, catalog);
+      const key = (x: Change) => `${x.what}|${x.id ?? ""}|${typeof x.label === "string" ? x.label : ""}`;
+      setHoldsMine(mine.length === 0 || !missing.some((m) => mine.some((x) => key(x) === key(m) || (x.id && x.id === m.id))));
+    }, () => { if (live) setTheirs("failed"); });
     return () => { live = false; };
   }, [c?.version, c?.exists, kind, id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
   // who deleted it, or who published the shared draft, is in the list of versions
@@ -206,11 +280,13 @@ export function ConflictDialog<T>({ d, kind, id, noun, blocked, theirs: loadThei
   const latest = useLatestVersion(kind, id, !!c && !c.exists && !c.deletedBy);
   if (!c) return null;
   const run = (fn: () => Promise<unknown>) => async () => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
+  // why saving over theirs is not possible now (the rights, the JSON, viewing as somebody else): said in the dialog's warning
+  const stop = unavailable(blocked, BLOCKED_WHY);
 
   if (!c.exists && c.draft) {
     return (
       <Modal title={wasPublished === false ? "The newer changes are gone" : "The unpublished changes are gone"}
-        subtitle={goneDraftSentence(latest, startedFrom, myEmail, wasPublished !== false)} onClose={d.dismissConflict}
+        subtitle={goneDraftSentence(latest, startedFrom, myEmail, wasPublished !== false, c)} onClose={d.dismissConflict}
         footer={<><span className="spacer" /><button className="btn" onClick={d.dismissConflict}>Keep editing</button>
           <button className="btn primary" disabled={busy} onClick={run(() => d.keepMine())}>Save mine as a new draft</button></>}>
         <p>Your changes are still here and not saved. Saving starts a new draft with your changes. If something was published meanwhile, you are shown what changed and asked before yours is published over it.</p>
@@ -224,15 +300,17 @@ export function ConflictDialog<T>({ d, kind, id, noun, blocked, theirs: loadThei
         footer={<>
           <button className="btn" onClick={d.dismissConflict}>Keep editing</button>
           <span className="spacer" />
-          <button className="btn" disabled={busy} onClick={run(d.takeTheirs)} title="Continue from their draft. Undo puts your whole version back.">Use their draft</button>
-          <button className="btn primary danger" disabled={busy || !!blocked} onClick={run(() => d.keepMine())}
-            title={blocked ?? "Your version becomes the draft. Theirs is replaced."}>Save mine over theirs</button>
+          <button className={`btn ${holdsMine ? "primary" : ""}`} disabled={busy} onClick={run(d.takeTheirs)} title="Continue from their draft. Undo puts your whole version back.">Use their draft</button>
+          <button className={`btn danger ${holdsMine ? "" : "primary"}`} disabled={busy && !blocked} {...stop.props} onClick={stop.guard(run(() => d.keepMine()))}
+            title={blocked ? undefined : "Your version becomes the draft. Theirs is replaced."}>Save mine over theirs</button>
         </>}>
-        <p>{wasPublished === false ? "There is one shared draft." : "There is one shared draft of unpublished changes."} Yours are still here and not saved. Nothing was overwritten.</p>
+        {holdsMine
+          ? <Alert tone="success" title="Their draft already holds your changes">They saved on top of what you saved. “Use their draft” loses nothing of yours; “Save mine over theirs” would take back what they added.</Alert>
+          : <p>{wasPublished === false ? "There is one shared draft." : "There is one shared draft of unpublished changes."} Yours are still here and not saved. Nothing was overwritten.</p>}
         <h3 className="mini-title"><GitCompare size={14} />What their draft has that you started without</h3>
         {theirs === "failed" ? <LoadError what="Their draft could not be loaded." onRetry={() => setAttempt(attempt + 1)} />
           : theirs ? <ChangeList changes={theirs} /> : <p className="muted">Looking…</p>}
-        {blocked && <Alert tone="warning">{blocked} Until then you can only continue from their draft.</Alert>}
+        {blocked && <Alert tone="warning" id={BLOCKED_WHY}>{blocked} Until then you can only continue from their draft.</Alert>}
         <p className="muted small">“Use their draft” continues from what they saved. Undo then puts your whole version back as it was, also where theirs is newer: nothing is merged. “Save mine over theirs” replaces their draft with yours.</p>
       </Modal>
     );
@@ -248,14 +326,41 @@ export function ConflictDialog<T>({ d, kind, id, noun, blocked, theirs: loadThei
       </Modal>
     );
   }
+  if (kind === "catalog" && listsNow && listsNow !== "failed") {
+    const m = listsNow.merge;
+    const said = (x: { list: string; name: string; how: string }) => `${x.name} (${LIST_WORDS[x.list as keyof typeof LIST_WORDS]?.one ?? x.list}) ${x.how}`;
+    const both = m.conflicts.length === 0;
+    const lost = m.theirs;
+    return (
+      <Modal title={who.you ? "You saved in another window first" : "Somebody else saved first"} subtitle={`${who.name} saved the lists ${c.updatedAt ? `at ${when(c.updatedAt)}` : ""}, after you started editing.`} onClose={d.dismissConflict}
+        footer={<>
+          <button className="btn" onClick={d.dismissConflict}>Keep editing</button>
+          <span className="spacer" />
+          {both && <button className="btn primary" disabled={busy && !blocked} {...stop.props} onClick={stop.guard(run(() => d.keepBoth(m.merged as unknown as T, listsNow.theirs as T, listsNow.version, "Saved with the changes of somebody else")))}>Keep both</button>}
+          <button className="btn" disabled={busy} onClick={run(d.takeTheirs)} title="Continue from their version. Undo puts your whole version back.">Use their version</button>
+          <button className={`btn danger ${both ? "" : "primary"}`} disabled={busy && !blocked} {...stop.props} onClick={stop.guard(run(() => d.keepMine(`Saved over version ${c.version}`)))}
+            title={blocked ? undefined : "Your version becomes the newest. Theirs stays in the list of versions."}>Save mine over theirs</button>
+        </>}>
+        <p>Your changes are still here and not saved. Nothing was overwritten.</p>
+        <h3 className="mini-title"><GitCompare size={14} />What they changed</h3>
+        {m.theirs.length ? <ul className="change-list">{m.theirs.map((x) => <li key={`${x.list}/${x.id}`}>{said(x)}</li>)}</ul> : <p className="muted">Nothing that your changes touch.</p>}
+        <h3 className="mini-title">What you changed</h3>
+        {m.mine.length ? <ul className="change-list">{m.mine.map((x) => <li key={`${x.list}/${x.id}`}>{said(x)}</li>)}</ul> : <p className="muted">Nothing.</p>}
+        {both
+          ? <Alert tone="success" title="You changed different entries">“Keep both” saves your changes on top of theirs. Nothing of either is lost.</Alert>
+          : <Alert tone="warning" title="You both changed the same entries">{m.conflicts.map((x) => `${x.name}${x.fields.length ? `: ${x.fields.map((f) => FIELD_WORDS[f] ?? f).join(", ")}` : ""}`).join("; ")}. Choose whose version to keep.</Alert>}
+        {lost.length > 0 && <p className="muted small">“Save mine over theirs” takes back what they changed: {lost.map((x) => x.name).join(", ")}.</p>}
+      </Modal>
+    );
+  }
   return (
     <Modal title={who.you ? "You saved in another window first" : "Somebody else saved first"} subtitle={`${who.name} saved version ${c.version} ${c.updatedAt ? `at ${when(c.updatedAt)}` : ""}, after you started editing version ${d.base}.`} onClose={d.dismissConflict}
       footer={<>
         <button className="btn" onClick={d.dismissConflict}>Keep editing</button>
         <span className="spacer" />
         <button className="btn" disabled={busy} onClick={run(d.takeTheirs)} title="Continue from their version. Undo puts your whole version back.">Use their version</button>
-        <button className="btn primary danger" disabled={busy || !!blocked} onClick={run(() => d.keepMine(`Saved over version ${c.version}`))}
-          title={blocked ?? "Your version becomes the newest. Theirs stays in the list of versions."}>Save mine over theirs</button>
+        <button className="btn primary danger" disabled={busy && !blocked} {...stop.props} onClick={stop.guard(run(() => d.keepMine(`Saved over version ${c.version}`)))}
+          title={blocked ? undefined : "Your version becomes the newest. Theirs stays in the list of versions."}>Save mine over theirs</button>
       </>}>
       <p>Your changes are still here and not saved. Nothing was overwritten.</p>
       {kind !== "catalog" && <>
@@ -263,8 +368,9 @@ export function ConflictDialog<T>({ d, kind, id, noun, blocked, theirs: loadThei
         {theirs === "failed" ? <LoadError what="What they changed could not be loaded." onRetry={() => setAttempt(attempt + 1)} />
           : theirs ? <ChangeList changes={theirs} /> : <p className="muted">Looking…</p>}
       </>}
-      {kind === "catalog" && <p className="muted">Open the lists in another tab to see what they changed.</p>}
-      {blocked && <Alert tone="warning">{blocked} Until then you can only continue from their version.</Alert>}
+      {kind === "catalog" && listsNow === "failed" && <LoadError what="What they changed could not be loaded." onRetry={() => setAttempt(attempt + 1)} />}
+      {kind === "catalog" && listsNow === null && <p className="muted">Looking…</p>}
+      {blocked && <Alert tone="warning" id={BLOCKED_WHY}>{blocked} Until then you can only continue from their version.</Alert>}
       <p className="muted small">“Use their version” continues from what they saved. Undo then puts your whole version back as it was, also where theirs is newer: nothing is merged.
         “Save mine over theirs” makes your version the newest; theirs stays in the list of versions and can be restored.</p>
     </Modal>
@@ -385,7 +491,7 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
   return (
     <Modal wide title={`Versions of “${title}”`}
       subtitle={onRestore
-        ? `${draftKept ? "Every published version is listed here; your saved draft is not." : "Every save is a version."} Restoring one puts it into your draft on this screen: nothing is kept until you save the draft, and readers see nothing until you publish.`
+        ? `Every save is a version, drafts saved before the first publication too; the versions readers saw are marked Published.${draftKept ? " Your saved draft of unpublished changes is not listed." : ""} Restoring one puts it into your draft on this screen: nothing is kept until you save the draft, and readers see nothing until you publish.`
         : "Every save is stored as a version: who stored it, when, and what they said about it."}
       onClose={onClose} footer={<><span className="spacer" /><button className="btn" onClick={onClose}>Close</button></>}>
       {error && (versions ? <Alert tone="problem">{error}</Alert> : <LoadError what="The versions could not be loaded." error={error} onRetry={load} />)}
@@ -396,7 +502,10 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
             <div className="history-row">
               <span className="history-n">{v.version}</span>
               <span className="history-text">
-                <strong>{v.deleted ? "Deleted" : `Version ${v.version}`}{i === 0 && !v.deleted && <>{" "}<span className="history-current">current</span></>}</strong>
+                <strong>{v.deleted ? "Deleted" : `Version ${v.version}`}{i === 0 && !v.deleted && <>{" "}<span className="history-current">current</span></>}
+                  {/* what readers saw: marked, never only in the note */}
+                  {!v.deleted && v.status === "active" && <>{" "}<span className="history-published">Published</span></>}
+                  {!v.deleted && v.status === "deprecated" && <>{" "}<span className="history-published retired">Retired</span></>}</strong>
                 {v.note && <span className="history-note">{v.note}</span>}
                 <em>{versionByText(v)} · stored {when(v.savedAt)}</em>
               </span>

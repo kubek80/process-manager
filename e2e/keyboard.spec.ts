@@ -66,6 +66,9 @@ for (const size of [{ width: 683, height: 384 }, { width: 1366, height: 768 }, {
         await page.keyboard.press("Tab");
         const c = await covered(page);
         if (c) problems.push(`${s.name}, Tab ${i + 1}: ${c}`);
+        // the editing screen's frame never scrolls: its bar stays at the top
+        const moved = await page.evaluate(() => { const f = document.querySelector(".edit-screen"); return f ? f.scrollTop + Math.abs(document.querySelector(".edit-bar")!.getBoundingClientRect().top) : 0; });
+        if (moved > 0) problems.push(`${s.name}, Tab ${i + 1}: the editing screen's frame moved by ${moved}`);
       }
       for (let i = 0; i < 28; i++) {
         await page.keyboard.press("Shift+Tab");

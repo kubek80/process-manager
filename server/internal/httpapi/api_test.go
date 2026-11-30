@@ -556,6 +556,17 @@ func TestListsAreManagedByTheirManagersAndRegenerateSkills(t *testing.T) {
 	if status != 400 || !strings.Contains(body["error"].(string), "does not match the format") {
 		t.Fatalf("lists without environments: %d %v", status, body)
 	}
+	// everything at once: a refusal of the format also says what the lists' own check finds
+	both := e.catalogWith(func(c map[string]any) {
+		teams := c["teams"].([]any)
+		c["teams"] = append(teams, map[string]any{"id": "x", "name": "X", "kind": "platform"})
+		tools := c["tools"].([]any)
+		c["tools"] = append(tools, tools[0])
+	})
+	status, body = e.as(alex).do("PUT", "/api/catalog", both)
+	if msg, _ := body["error"].(string); status != 400 || !strings.Contains(msg, "does not match the format") || !strings.Contains(msg, "Two tools have the id") {
+		t.Fatalf("not everything at once: %d %v", status, body)
+	}
 }
 
 func TestHistoryIsForThoseWhoCanSeeTheDocument(t *testing.T) {

@@ -1,3 +1,4 @@
+import { whileViewing } from "./ui";
 import { useMemo } from "react";
 import { Plus, Sparkles } from "lucide-react";
 import type { DocMeta, Feedback, Process, Standard } from "../types";
@@ -24,8 +25,8 @@ export function StandardsLibrary({ standards, processes, feedback, onNew, onAi, 
         {editor && (
           <div className="hero-actions">
             {/* the usual way is a blank one; writing it from a text with AI is the other choice */}
-            <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={onAi}><Sparkles size={16} />Create from text with AI</button>
-            <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={onNew}><Plus size={16} />New standard</button>
+            <button className="btn" {...whileViewing(blocked).props} onClick={onAi}><Sparkles size={16} />Create from text with AI</button>
+            <button className="btn primary" {...whileViewing(blocked).props} onClick={onNew}><Plus size={16} />New standard</button>
           </div>
         )}
       </section>

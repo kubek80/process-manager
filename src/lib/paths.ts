@@ -37,6 +37,8 @@ export function otherNameClashes(entries: Pick<PathEntry, "id" | "name" | "alsoC
   const list = entries ?? [];
   // without case and outer spaces; accents stay different ("Café" is not "Cafe")
   const key = (s: string) => s.trim().toLowerCase();
+  // an entry whose name another has too is named with its id, so that it can be told from its twin
+  const twin = (e: { id: string; name?: string }) => list.some((x) => x !== e && key(x.name ?? "") === key(e.name ?? "") && key(e.name ?? ""));
   list.forEach((e, i) => {
     // two entries of a list whose names must tell them apart (services, architectures) are not named the same
     if (unique && key(e.name ?? "") && list.slice(0, i).some((x) => key(x.name ?? "") === key(e.name ?? ""))) {
@@ -58,7 +60,7 @@ export function otherNameClashes(entries: Pick<PathEntry, "id" | "name" | "alsoC
       out.push({
         index: i, field: "alsoCalled",
         message: key(o.name ?? "") === key(also)
-          ? `The ${noun.one} “${e.name}” is also called “${also}”, which is the name of the ${noun.one} “${o.name}”: take it off “${e.name}”.`
+          ? `The ${noun.one} “${e.name}” is also called “${also}”, which is the name of the ${noun.one} “${o.name}”: take it off “${e.name}”${twin(e) ? ` (the one with the id “${e.id}”)` : ""}.`
           : `The ${noun.many} “${o.name}” and “${e.name}” are both also called “${also}”: keep it on one of them.`,
       });
     }

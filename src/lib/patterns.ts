@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import type { Catalog, PatternEntry } from "../types";
 import { otherNameClashes, pathsOf, pathTitle, pathWords } from "./paths";
 
@@ -19,9 +20,10 @@ export const patternWords = (entry: Pick<PatternEntry, "name" | "alsoCalled">): 
 export const patternTitle = (entry: Pick<PatternEntry, "name" | "alsoCalled">): string => pathTitle(entry);
 
 /** The patterns a document names, in the order of the list; an id the list does not have under its id, after the others. */
-export const patternsOf = (list: PatternEntry[] | undefined, ids: unknown): PatternEntry[] => pathsOf<PatternEntry>(list, ids);
+/** The architectures of a document by name (`compareNames`): one order in the head, the preview, the fold's summary and the skill. */
+export const patternsOf = (list: PatternEntry[] | undefined, ids: unknown): PatternEntry[] => [...pathsOf<PatternEntry>(list, ids)].sort((a, b) => compareNames(a.name, b.name));
 
-/** The patterns of a document in words, in the order of the list: "Event-driven, Microservices"; "" when it names none. */
+/** The patterns of a document in words, by name: "Event-driven, Microservices"; "" when it names none. */
 export const patternLabel = (c: Pick<Catalog, "patterns">, ids: unknown): string => patternsOf(c.patterns, ids).map((e) => e.name).join(", ");
 /** The name of the fact in the head of a page: "Architecture" for one, "Architectures" for several (the filter is always "Architecture"). */
 export const patternFactName = (n: number): string => (n === 1 ? "Architecture" : "Architectures");

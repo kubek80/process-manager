@@ -211,6 +211,24 @@ test("deleting a step inside a branch: no question, both answers kept, “delete
   await expect(page.locator(".toast", { hasText: /is back\.$/ })).toContainText(/Step “Add your project to the proje(ct factory|…)” is back\./);
 });
 
+test("a message's Undo undoes its own action or is gone: the next change takes it away", async ({ page, request }) => {
+  const id = `${PREFIX}undomsg`;
+  await copyOf(request, GCP, id, "Editscreen demo undo message");
+  await signIn(page, ALEX);
+  await openEditor(page, "process", id);
+  await outline(page, /^7 Add your project to the project factory/);
+  await deleteSelected(page, "Delete step");
+  const toast = page.locator(".toast", { hasText: "deleted." });
+  await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
+  // a change of the draft after it: its Undo would take back that change instead, so it goes
+  await fields(page).getByLabel(/^What happens/).pressSequentially("x");
+  await expect(toast).toHaveCount(0);
+  // the bar's Undo takes back the typing, the newest change; the delete stays
+  await bar(page).getByRole("button", { name: /^Undo/ }).click();
+  await expect(fields(page).getByLabel(/^What happens/)).not.toHaveValue(/x$/);
+  await expect(map(page).locator(".block")).toHaveCount(9);
+});
+
 test("the arrows beside “Step 1 of 10” and Alt + Page Up / Down walk the steps, the keyboard staying in the same field", async ({ page, request }) => {
   const id = `${PREFIX}walk`;
   await copyOf(request, GCP, id, "Editscreen demo walk");

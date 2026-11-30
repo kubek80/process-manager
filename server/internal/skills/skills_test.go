@@ -501,3 +501,34 @@ func TestTextHasNoSmallFaults(t *testing.T) {
 	out, _ := skills.ForProcess(read(t, "processes/request-github-repository.json"), c, nil)
 	wantAll(t, out[0].Body, "only for work on those paths (for example Greenfield: something new is built from scratch, with no system to fit into yet).")
 }
+
+// Extra guidance is saved from the text the person opened: a save made from an outdated text is
+// refused with the text that is there now, so that two people at once never erase each other's.
+func TestExtraGuidanceIsSavedFromItsText(t *testing.T) {
+	d, _ := sampleContext(t)
+	s := &skills.Store{Pool: d.Pool}
+	if err := s.SyncAll(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	empty := ""
+	if _, err := s.SetExtraFrom(ctx, "review-code-review", "Riley's paragraph.", &empty); err != nil {
+		t.Fatal(err)
+	}
+	// Dana opened it while it was still empty: refused, with Riley's text
+	now, err := s.SetExtraFrom(ctx, "review-code-review", "Dana's paragraph.", &empty)
+	if !errors.Is(err, skills.ErrGuidanceChanged) || now != "Riley's paragraph." {
+		t.Fatalf("got %q, %v", now, err)
+	}
+	// from what is there now, it is saved
+	riley := "Riley's paragraph."
+	if _, err := s.SetExtraFrom(ctx, "review-code-review", "Riley's paragraph.\n\nDana's paragraph.", &riley); err != nil {
+		t.Fatal(err)
+	}
+	// the same words saved by both lose nothing: no refusal
+	if _, err := s.SetExtraFrom(ctx, "review-code-review", "Riley's paragraph.\n\nDana's paragraph.", &empty); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetExtraFrom(ctx, "nope", "x", &empty); !errors.Is(err, skills.ErrNotFound) {
+		t.Fatalf("an unknown skill: %v", err)
+	}
+}

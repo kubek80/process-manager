@@ -238,6 +238,8 @@ export interface Assignment { email: string; role: Role; scope: string; grantedB
 export interface AuditEntry { id: number; at: string; email: string; name: string; action: string; target: string; detail: string }
 export interface DocVersion {
   version: number; savedAt: string; savedBy: string; note: string; deleted: boolean;
+  /** Its status: "active" a version readers saw (published), "deprecated" retired, "draft" saved before readers saw it. */
+  status?: string;
   /** The name of whoever saved it, where the portal knows it. */
   savedByName?: string;
   /** A version that published changes somebody else saved last: that person (address, and name where known). */

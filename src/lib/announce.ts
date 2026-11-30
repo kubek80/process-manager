@@ -31,7 +31,9 @@ export function sentences(...parts: (string | undefined | null | false)[]): stri
 interface Region { textContent: string | null }
 let find: (how: Politeness) => Region | null = (how) => (typeof document === "undefined" ? null : document.getElementById(ANNOUNCE_IDS[how]));
 let last = { text: "", how: "polite" as Politeness, at: -Infinity };
-let timer: ReturnType<typeof setTimeout> | undefined;
+const timers: Partial<Record<Politeness, ReturnType<typeof setTimeout>>> = {};
+/** What is waiting to be put into each region (the 60 ms between emptying and filling it). */
+let pending: Partial<Record<Politeness, string>> = {};
 
 /** Puts words into the lasting live region: emptied first, then filled a moment later, so that the change is heard. */
 export function announce(text: string, how: Politeness = "polite", now = Date.now()): boolean {
@@ -41,9 +43,14 @@ export function announce(text: string, how: Politeness = "polite", now = Date.no
   last = { text: words, how, at: now };
   const region = find(how);
   if (!region) return false;
+  // words that come in the same moment for the same region are said in turn, the first first: the
+  // message of an action is not overwritten by the editing bar's new state that follows it
+  const waiting = pending[how];
+  const said = waiting && !waiting.includes(words) ? `${waiting} ${words}` : words;
+  pending[how] = said;
   region.textContent = "";
-  clearTimeout(timer);
-  timer = setTimeout(() => { region.textContent = words; }, 60);
+  clearTimeout(timers[how]);
+  timers[how] = setTimeout(() => { region.textContent = said; delete pending[how]; }, 60);
   return true;
 }
 
@@ -51,4 +58,5 @@ export function announce(text: string, how: Politeness = "polite", now = Date.no
 export function announcerForTest(regions: (how: Politeness) => Region | null) {
   find = regions;
   last = { text: "", how: "polite", at: -Infinity };
+  pending = {};
 }

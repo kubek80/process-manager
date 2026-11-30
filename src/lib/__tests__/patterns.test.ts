@@ -69,13 +69,13 @@ describe("the lists", () => {
     // a pattern has no picture
     expect(hasErrors(validateCatalog({ ...catalog, patterns: [{ id: "x", name: "X", symbol: "road" } as never] }))).toBe(true);
   });
-  it("say the patterns of a document in words, in the order of the list, an unknown one by its id", () => {
+  it("say the patterns of a document in words, by name, an unknown one by its id", () => {
     expect(patternLabel(catalog, undefined)).toBe("");
-    expect(patternLabel(catalog, ["microservices", "gone", "api-first"])).toBe("API-first, Microservices, gone");
+    expect(patternLabel(catalog, ["microservices", "gone", "api-first"])).toBe("API-first, gone, Microservices");
     expect(patternsOf(catalog.patterns, ["gone"])).toEqual([{ id: "gone", name: "gone" }]);
     expect(patternsOf(catalog.patterns, "event-driven")).toEqual([]);
     expect(patternTitle(PATTERNS[1])).toBe("Event-driven, also called event-based or EDA");
-    expect(valueByName("patterns", ["event-driven", "api-first"], catalog)).toBe("Event-driven, API-first");
+    expect(valueByName("patterns", ["event-driven", "api-first"], catalog)).toBe("API-first, Event-driven");
     expect(fieldName("patterns", "process")).toBe("architectures");
   });
 });

@@ -5,7 +5,7 @@ import { Lightbulb } from "lucide-react";
 import type { Catalog, DocMeta, Feedback, FeedbackByTarget, Me, Process, Standard, TargetKind } from "./types";
 import {
   ApiError, confirmReview, correctAddressInPlace, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, putCatalog, putProcess, putStandard,
-  removeProcess, removeStandard, savedMeta, setAlsoHit, setResolved, SIGNED_OUT, forgetUnsaved, hasUnsaved, unsavedSaver, unsavedWork, useRoute, type MetaById,
+  removeProcess, removeStandard, savedMeta, setAlsoHit, setResolved, SIGNED_IN, SIGNED_OUT, forgetUnsaved, hasUnsaved, unsavedSaver, unsavedWork, useRoute, type MetaById,
 } from "./lib/store";
 import { CatalogContext, EMPTY_CATALOG, useCatalog } from "./lib/catalog";
 import { EngagementProvider, failedOn } from "./lib/engagement";
@@ -14,6 +14,7 @@ import { belongsRefused, canDraft, canManageLists, draftAudience, editsAll, newD
 import { blankProcess, blankStandard, slugify, tidy, tidyStandard, today, uniqueId, type BelongsTo } from "./lib/edit";
 import { CatalogPage } from "./components/CatalogPage";
 import { Library } from "./components/Library";
+import { TeamOptions } from "./components/Governance";
 import { Login } from "./components/Login";
 import { ProcessPage, processAiSpec } from "./components/ProcessPage";
 import { StandardPage, standardAiSpec } from "./components/StandardPage";
@@ -288,7 +289,8 @@ function NameDialog({ noun, from, preset, onCreate, onClose }: {
   const teams = catalog.teams;
   const [owner, setOwner] = useState(() => {
     const given = from && "requirements" in from ? from.owner : undefined;
-    return teams.find((t) => t.id === (preset?.owner ?? given))?.id ?? teams.find((t) => perms.owns.includes(t.id))?.id ?? teams[0]?.id ?? "";
+    // a person in no team chooses: never the first team silently
+    return teams.find((t) => t.id === (preset?.owner ?? given))?.id ?? teams.find((t) => perms.owns.includes(t.id))?.id ?? "";
   });
   const ok = slugify(title).length >= 3 && (!yours.length || !!belongs) && (noun === "process" || !!owner);
   const create = async () => {
@@ -324,7 +326,8 @@ function NameDialog({ noun, from, preset, onCreate, onClose }: {
         {noun === "standard" && (
           <Field label="Issued by" hint="the team that reviews it and answers feedback">
             <select value={owner} onChange={(e) => setOwner(e.target.value)}>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {!owner && <option value="">Choose…</option>}
+              <TeamOptions />
             </select>
           </Field>
         )}
@@ -734,7 +737,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       </Suspense>
       {naming && <NameDialog noun={naming} from={pending ?? undefined} preset={preset} onClose={() => { setNaming(null); setPending(null); setPreset(undefined); }}
         onCreate={(title, choice) => createNamed(naming, title, choice)} />}
-      {signedOut && <SignedOutDialog me={me} onBack={() => setSignedOut(false)} onOther={onSignedOut} />}
+      {signedOut && <SignedOutDialog me={me} onBack={() => { setSignedOut(false); window.dispatchEvent(new Event(SIGNED_IN)); }} onOther={onSignedOut} />}
     </FeedbackContext.Provider>
     </CatalogContext.Provider>
   );

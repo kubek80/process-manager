@@ -17,10 +17,10 @@ describe("the activity list", () => {
   });
   it("has words for every action the server writes", () => {
     const server = [
-      "process.save", "process.publish", "process.review", "process.discard", "process.delete",
-      "standard.save", "standard.publish", "standard.review", "standard.discard", "standard.delete",
+      "process.save", "process.publish", "process.review", "process.discard", "process.draft-same", "process.delete",
+      "standard.save", "standard.publish", "standard.review", "standard.discard", "standard.draft-same", "standard.delete",
       "lists.save", "access.grant", "access.revoke", "access.change", "access.remove",
-      "feedback.fixed", "feedback.reopen", "feedback.delete", "skill.guidance", "icon.upload", "theme.change",
+      "feedback.fixed", "feedback.reopen", "feedback.delete", "skill.guidance", "skill.guidance-removed", "icon.upload", "theme.change",
       "request.create", "request.state", "request.delete", "content.import", "content.convert",
       "viewas.start", "viewas.stop", "viewas.end",
     ];

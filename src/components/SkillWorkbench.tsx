@@ -3,13 +3,14 @@ import { focusSoon } from "../lib/focus";
 import { useEffect, useId, useRef, useState } from "react";
 import { Bot, Check, ChevronRight, FileText, Lightbulb, Pencil } from "lucide-react";
 import type { SkillPreview, SkillPreviewFile, TargetKind } from "../types";
-import { ApiError, previewSkill, putSkillExtra } from "../lib/store";
+import { ApiError, previewSkill, putSkillExtra, SIGNED_IN } from "../lib/store";
 import { kindNoun } from "../lib/kinds";
 import { groupTips, placesOf, TIP_GROUPS_SHOWN, TIP_PLACES_SHOWN, type SkillTip, type TipGroupShown } from "../lib/skillTips";
 import { useChangeBlocked } from "../lib/session";
 import { MarkdownText, SkillPicker, SkillText } from "./SkillText";
 import { guidanceBase } from "../lib/markdown";
-import { CopyButton, scrollBehavior, unavailable, UnavailableWhy } from "./ui";
+import { CopyButton, scrollBehavior, unavailable, UnavailableWhy, VIEWING_WHY } from "./ui";
+import { GuidanceConflict } from "./GuidanceConflict";
 import { placeInView } from "../lib/fieldMarks";
 
 /** How long after the last change the preview is asked for again. */
@@ -22,8 +23,10 @@ export const PREVIEW_PAUSE = 700;
  * and the extra guidance of each file. Nothing here is saved with the document: the preview stores
  * nothing.
  */
-export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
+export function SkillWorkbench({ kind, doc, state, tips, goTo, changes, here }: {
   kind: TargetKind;
+  /** What is selected on the screen: its part of the skill is brought into view and marked quietly. */
+  here?: { requirement: string } | { step: number };
   /** The document as edited now. */
   doc: { id: string } & Record<string, unknown>;
   /** The stored document: never published, published (there is a skill to compare with), or retired (its skill is withdrawn). */
@@ -40,6 +43,12 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
   const [refresh, setRefresh] = useState(0);
   const [allTips, setAllTips] = useState(false);
   const asked = useRef(0);
+  // signed in again after the session ended: the preview is asked for again by itself
+  useEffect(() => {
+    const again = () => setRefresh((n) => n + 1);
+    window.addEventListener(SIGNED_IN, again);
+    return () => window.removeEventListener(SIGNED_IN, again);
+  }, []);
   const text = JSON.stringify(doc);
   // "Updating…" while the answer in hand is for another text: worked out while drawing, never set
   // by the effect itself (an effect that sets state on every key press piles up React's updates
@@ -65,6 +74,20 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
     return () => clearTimeout(t);
   }, [kind, doc.id, text, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the part of the skill of what is selected (a requirement, a step), found by the generator's own
+  // structure: a requirement's heading starts with its id, a step is its number's item of the steps;
+  // brought into view in the column and marked quietly, only when the selection changes
+  const hereKey = here ? JSON.stringify(here) : "";
+  const shownFor = useRef("");
+  useEffect(() => {
+    if (!hereKey || hereKey === shownFor.current || !preview) return;
+    shownFor.current = hereKey;
+    const at = skillPart(here!);
+    if (!at) return;
+    at.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+    at.classList.remove("skill-here"); void at.offsetWidth; at.classList.add("skill-here");
+    window.setTimeout(() => at.classList.remove("skill-here"), 2400);
+  }, [hereKey, preview]); // eslint-disable-line react-hooks/exhaustive-deps
   const files = preview?.files ?? [];
   const file = files.find((f) => f.id === open) ?? files[0];
   const word = (f?: SkillPreviewFile) => (f?.kind === "review-agent" ? "review agent" : "skill");
@@ -204,14 +227,19 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
   const [saving, setSaving] = useState(false);
   const blocked = useChangeBlocked();
   const name = `Extra guidance for the ${word}`;
-  const save = async () => {
+  // the guidance as it was when the person opened it; what is stored now when it changed meanwhile
+  const [opened, setOpened] = useState(extra);
+  const [theirs, setTheirs] = useState<string | null>(null);
+  const save = async (from: string = opened) => {
     setSaving(true); setError("");
     try {
-      await putSkillExtra(fileId, value); setEditing(false); onSaved();
-      // said, and the keyboard on the button that now shows it ("Change the guidance for the skill")
-      announce(`Saved. The ${word} carries this guidance from now on.`);
-      focusSoon(() => box.current?.querySelector<HTMLElement>(".btn.small"));
+      await putSkillExtra(fileId, value, from); setEditing(false); setTheirs(null); onSaved();
+      // said, and the keyboard on the button that now shows it ("Change the guidance for the skill"),
+      // brought into view: the skill above may have grown
+      announce(value.trim() ? `Saved. The ${word} carries this guidance from now on.` : "Extra guidance removed.");
+      focusSoon(() => { const b = box.current?.querySelector<HTMLElement>(".btn.small"); b?.scrollIntoView({ block: "nearest" }); return b; });
     } catch (e) {
+      if (e instanceof ApiError && e.theirs !== undefined) { setTheirs(e.theirs); return; }
       // said every time, and the keyboard stays on Save (it was never disabled under it)
       setError(sentences((e as Error).message, "What you typed is still here"));
       announce(sentences("The guidance was not saved", (e as Error).message, "What you typed is still here"), "assertive");
@@ -219,6 +247,10 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
   };
   return (
     <div ref={box} className="workbench-extra-file" role="group" aria-label={name}>
+      {theirs !== null && <GuidanceConflict word={word} mine={value} theirs={theirs}
+        onKeep={() => setTheirs(null)}
+        onTheirs={() => { setValue(theirs); setOpened(theirs); setTheirs(null); }}
+        onMine={() => { const now = theirs; setTheirs(null); void save(now); }} />}
       {own && <h3>{name}</h3>}
       {!published && !retired && <p className="muted">Can be added once the {word} is published.</p>}
       {editing ? (
@@ -226,7 +258,7 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
           <textarea rows={5} value={value} maxLength={8000} onChange={(e) => setValue(e.target.value)} aria-label={name} placeholder={placeholder} />
           {error && <p className="workbench-problem">{error}</p>}
           <div className="btn-row">
-            <button type="button" className="btn" {...unavailable(blocked || (saving && "Saving, a moment."), `${fileId}-save-why`).props} onClick={() => { if (!saving && !blocked) save(); }}><Check size={15} />{saving ? "Saving…" : `Save to the published ${word}`}</button>
+            <button type="button" className="btn" {...unavailable(blocked || (saving && "Saving, a moment."), blocked ? VIEWING_WHY : `${fileId}-save-why`).props} onClick={() => { if (!saving && !blocked) save(); }}><Check size={15} />{saving ? "Saving…" : `Save to the published ${word}`}</button>
             <UnavailableWhy id={`${fileId}-save-why`} reason={blocked || (saving && "Saving, a moment.")} />
             <button type="button" className="btn ghost" onClick={() => { setEditing(false); setValue(extra); setError(""); }}>Cancel</button>
           </div>
@@ -234,10 +266,22 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
       ) : (
         <>
           {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={guidanceBase(extra, own ? 3 : 2)} /></div> : published && canEdit && <p className="muted">None yet.</p>}
-          {published && !retired && canEdit && <button type="button" className="btn small" onClick={() => { setValue(extra); setEditing(true); }}><Pencil size={14} />{extra ? `Change the guidance for the ${word}` : `Add guidance for the ${word}`}</button>}
+          {published && !retired && canEdit && <button type="button" className="btn small" onClick={() => { setValue(extra); setOpened(extra); setEditing(true); }}><Pencil size={14} />{extra ? `Change the guidance for the ${word}` : `Add guidance for the ${word}`}</button>}
           {published && !canEdit && !extra && <p className="muted small">None. Editors and the owners of its platform or practice write it.</p>}
         </>
       )}
     </div>
   );
+}
+
+/** The element of the formatted skill shown in the workbench that is about a requirement or a step. */
+function skillPart(here: { requirement: string } | { step: number }): HTMLElement | null {
+  const root = document.querySelector<HTMLElement>(".workbench-skill .skill-formatted .markdown");
+  if (!root) return null;
+  if ("requirement" in here) {
+    return [...root.querySelectorAll<HTMLElement>(".md-h")].find((h) => (h.textContent ?? "").trim().startsWith(`${here.requirement} ·`)) ?? null;
+  }
+  const steps = [...root.querySelectorAll<HTMLElement>(".md-h")].find((h) => (h.textContent ?? "").trim() === "Steps");
+  const list = steps?.nextElementSibling;
+  return list?.tagName === "OL" ? (list.children[here.step - 1] as HTMLElement | undefined) ?? null : null;
 }

@@ -35,7 +35,7 @@ export const TIP_GROUPS = {
   why: { agent: false, text: "No reason why: the assistant cannot explain the rule, or judge a case it does not quite fit." },
   ex: { agent: false, text: "No good or bad example: an assistant writes code that meets a rule far more reliably when it has seen one." },
   scope: { agent: false, text: "No scope: the assistant cannot tell which work the standard is about, and applies it everywhere or nowhere." },
-  look: { agent: true, text: "No signs of a violation: the review agent does not check these in pull requests. Leave them so if they cannot be seen in a change." },
+  look: { agent: true, text: "No signs of a violation: the review agent does not check these in pull requests. Say what a reviewer should look for, or choose another way each is checked." },
   files: { agent: true, text: "If one of these is about some files only, name them, and the review agent looks only there; left empty, it looks in every changed file, which suits most rules." },
 } as const;
 export type TipGroup = keyof typeof TIP_GROUPS;

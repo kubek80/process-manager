@@ -21,7 +21,7 @@ import { ViewSwitch } from "./Lists";
 import { ContactFields, type DetailsValue } from "./ContactFields";
 import { ContactList, PartOf, RankMark } from "./GroupParts";
 import { GroupMembers } from "./TeamMembers";
-import { confirmDialog, Modal, notify } from "./ui";
+import { confirmDialog, Modal, notify, whileViewing } from "./ui";
 import { servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
 import { ServiceCard } from "./ServiceBox";
 import "../group.css";
@@ -97,7 +97,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
     <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
       empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
       tools={news.map((noun) => (
-        <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
+        <button key={noun} type="button" className="btn small" {...whileViewing(blocked).props} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
       ))} />
   );
   const reachSection = (
@@ -130,7 +130,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
         </div>
         <div className="group-title-row">
           <h1>{entry.name}</h1>
-          {mayDetails && <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={() => setEditing(true)}><PencilLine size={15} aria-hidden="true" />Edit details</button>}
+          {mayDetails && <button className="btn" {...whileViewing(blocked).props} onClick={() => setEditing(true)}><PencilLine size={15} aria-hidden="true" />Edit details</button>}
         </div>
         {/* a team's pillar, tribe and domain, as far as it is part of them; each leads to its page */}
         {kind === "team" && partOf(catalog, entry as Team).length > 0 && (

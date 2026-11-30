@@ -277,6 +277,27 @@ export function unknownGroupSentence(kind: "team" | "pillar" | "tribe", who: { i
  * problems keep the checker's path and message (`issueText` with "lists" words them, naming the
  * entry); the rest are whole sentences already.
  */
+/**
+ * The lists as far as they can be read: every list an array of entries, each entry an object whose
+ * id and name are text (else empty), other names only the texts among them. So that the rules after
+ * the format can be checked in the same pass while the format still has problems.
+ */
+function listsAsFarAsReadable(data: Record<string, unknown>): Catalog {
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const out: Record<string, unknown> = { ...data };
+  for (const [k, v] of Object.entries(data)) {
+    if (!Array.isArray(v)) { if (k in LIST_WORDS || k === "services" || k === "paths" || k === "patterns") out[k] = []; continue; }
+    out[k] = v.filter((x) => x && typeof x === "object").map((x: Record<string, unknown>) => ({
+      ...x, id: text(x.id), name: text(x.name),
+      ...(x.alsoCalled !== undefined ? { alsoCalled: Array.isArray(x.alsoCalled) ? x.alsoCalled.filter((a) => typeof a === "string") : [] } : {}),
+      ...(x.description !== undefined && typeof x.description !== "string" ? { description: undefined } : {}),
+      ...(x.team !== undefined && typeof x.team !== "string" ? { team: undefined } : {}),
+    }));
+  }
+  for (const k of ["teams", "paths", "patterns", "services", "pillars", "tribes", "domains"]) if (!Array.isArray(out[k])) out[k] = [];
+  return out as unknown as Catalog;
+}
+
 export function validateCatalog(data: unknown): Issue[] {
   const issues: Issue[] = [];
   if (!validateCatalogSchema(data)) {
@@ -286,9 +307,11 @@ export function validateCatalog(data: unknown): Issue[] {
       const key = issue.path + issue.message;
       if (!seen.has(key)) { seen.add(key); issues.push(issue); }
     }
-    return issues;
+    // everything at once: what the format says, and what the lists' own rules find besides (a
+    // name that clashes is no less true for a missing team elsewhere), as the server says it too
+    if (!data || typeof data !== "object") return issues;
   }
-  const c = data as unknown as Catalog;
+  const c = listsAsFarAsReadable(data as Record<string, unknown>);
   // ids are unique within one list; a team, a practice and a platform may share one
   (Object.keys(LIST_WORDS) as (keyof typeof LIST_WORDS)[]).forEach((key) => {
     const first = new Map<string, string>();
@@ -447,7 +470,7 @@ export function validateStandard(data: unknown, ctx: CheckContext = {}): Issue[]
     dims(`${at}.`, r, s);
     if (r.processId && processes && !processes.has(r.processId)) warn(`${at}.processId`, "The pattern that helps to comply does not exist (yet).");
     if (r.verification.method === "review" && !r.review?.lookFor.length)
-      warn(`${at}.review`, "Say what a reviewer should look for, or it cannot be checked in pull requests.");
+      warn(`${at}.review`, "Say what a reviewer should look for in a change, or choose another way it is checked (“Checked automatically” or “Checked by a person”).");
     if (r.level === "must" && !r.rationale && !r.guidance?.length)
       warn(`${at}.guidance`, "Say why this rule matters, or how to comply with it.");
   });

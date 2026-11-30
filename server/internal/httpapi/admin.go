@@ -358,6 +358,9 @@ func (a *api) canEditSkill(r *http.Request, sk skills.Skill) bool {
 func (a *api) putSkillExtra(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Extra string `json:"extra"`
+		// From: the guidance the person's text was written from; a save from an outdated one is
+		// refused (409) with the current text. Left out (an older client): saved whatever it is.
+		From *string `json:"from"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		a.fail(w, r, err)
@@ -380,11 +383,24 @@ func (a *api) putSkillExtra(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 403, "Only people who can edit the source of this skill can change it.")
 		return
 	}
-	if err := a.Skills.SetExtra(r.Context(), sk.ID, strings.TrimSpace(in.Extra)); err != nil {
+	before := sk.Extra
+	current, err := a.Skills.SetExtraFrom(r.Context(), sk.ID, strings.TrimSpace(in.Extra), in.From)
+	if errors.Is(err, skills.ErrGuidanceChanged) {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":    "Somebody else changed the extra guidance while you were writing. Nothing of yours was saved yet.",
+			"guidance": map[string]string{"extra": current},
+		})
+		return
+	}
+	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
-	a.record(r, "skill.guidance", sk.ID, "")
+	if strings.TrimSpace(in.Extra) == "" && before != "" {
+		a.record(r, "skill.guidance-removed", sk.ID, "")
+	} else {
+		a.record(r, "skill.guidance", sk.ID, "")
+	}
 	a.syncSkills(r.Context(), sk.SourceKind, sk.SourceID)
 	a.writeSkill(w, r, sk.ID)
 }

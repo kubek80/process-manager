@@ -28,3 +28,17 @@ describe("the announcer", () => {
     expect(announce("   ", "polite", 5000)).toBe(false);
   });
 });
+
+describe("two messages in the same moment", () => {
+  it("are said in turn, the first first: an action's message is not overwritten by the bar's state", async () => {
+    const { announce: say, announcerForTest: use } = await import("../announce");
+    const region = { textContent: "" as string | null };
+    vi.useFakeTimers();
+    use(() => region);
+    say("Step “Split the data” deleted. Undo is in the message.", "polite", 5000);
+    say("Unpublished changes. Readers still see version 7.", "polite", 5005);
+    vi.advanceTimersByTime(100);
+    expect(region.textContent).toBe("Step “Split the data” deleted. Undo is in the message. Unpublished changes. Readers still see version 7.");
+    vi.useRealTimers();
+  });
+});

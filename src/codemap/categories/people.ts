@@ -164,10 +164,19 @@ export const people: CodeCategory = {
       requirements: [
         { text: "A link to the editing screen says why it does not open (and an address typed in goes to the reader's page) instead of opening a screen whose work could not be saved.", at: "if (!link || !opensChange(link.getAttribute(\"href\") ?? \"\")) return;" },
         { text: "When the hour is up the page opens afresh, as the admin: the server has ended the viewing by then, and a page that still showed the band would mislead.", at: "const t = window.setTimeout(() => window.location.reload(), Math.min(ms, 2 ** 31 - 1));" },
+        { text: "Every control that would change something while viewing is `whileViewing` (ui.tsx): described by the one sentence written here under `VIEWING_WHY`, and a press on it is stopped here, before its own handler. `viewingAs.test.ts` fails on a native `disabled` or a lone `title` for it.", at: "if ((e.target as Element | null)?.closest?.(`[aria-disabled=\"true\"][aria-describedby~=\"${VIEWING_WHY}\"]`)) {" },
         { text: "Starting and stopping reload the page, so nothing the admin's own view loaded stays on the other person's page, or back.", at: "function reopenAt(hash: string) {" },
         { text: "On focus or visibility, `/api/me` is read only to look (`loadMe(false)`, which does not change the page's `X-Acting-As`), and the page reloads when its person changed.", at: "loadMe(false).then((now) => { if (personChanged(me, now)) window.location.reload(); }" },
       ],
-      tests: ["src/lib/__tests__/viewas.test.ts"],
+      tests: ["src/lib/__tests__/viewas.test.ts", "src/lib/__tests__/viewingAs.test.ts", "e2e/viewas.spec.ts"],
+    },
+    {
+      path: "src/components/ChangeLink.tsx",
+      role: "Edit and Continue editing: a link to the editing screen, or, while an admin views as somebody else, a control that does nothing, described by the viewing sentence.",
+      requirements: [
+        { text: "While viewing as somebody else it is no link at all but the one unavailable control of `whileViewing`: focusable, `aria-disabled`, its description the band's sentence.", at: "whileViewing" },
+      ],
+      tests: ["e2e/viewas.spec.ts"],
     },
     {
       path: "src/viewas.css",

@@ -1,7 +1,8 @@
+import { whileViewing } from "./ui";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { announce } from "../lib/announce";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import type { AnyExtension } from "@tiptap/core";
+import { type AnyExtension, type Editor, textblockTypeInputRule } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -70,6 +71,30 @@ const ListItemNoTab = ListItem.extend({
 });
 const LINK_HINT = "Write the whole address, starting with https:// (or mailto: for an email).";
 
+
+/** The address of the link the cursor is in, also just after its last letter (where the mark ends). */
+function linkAt(e: Editor): string {
+  const href = e.getAttributes("link").href as string | undefined;
+  if (href) return href;
+  const { $from, empty } = e.state.selection;
+  if (!empty) return "";
+  const mark = $from.nodeBefore?.marks.find((x) => x.type.name === "link");
+  return (mark?.attrs.href as string | undefined) ?? "";
+}
+
+/**
+ * A code block begins with three backticks (or tildes) and a space or Enter. The word after them is
+ * never taken for a language and swallowed: "```npm " stays text as typed.
+ */
+const PlainCodeBlock = CodeBlock.extend({
+  addInputRules() {
+    return [
+      textblockTypeInputRule({ find: /^```[\s\n]$/, type: this.type }),
+      textblockTypeInputRule({ find: /^~~~[\s\n]$/, type: this.type }),
+    ];
+  },
+});
+
 export default function RichEditor({ value, onChange, labelledBy, max, disabled }: {
   value: string; onChange: (html: string) => void; labelledBy: string; max: number;
   /** Why it cannot be changed now (viewing as somebody else): it shows, and nothing in it can be pressed or typed. */
@@ -83,7 +108,7 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
     extensions: [
       // Tab always leaves the editor, in a list too: a list item is not nested by Tab (nothing swallows it)
       Document, Paragraph, Text, Bold, Italic, Heading.configure({ levels: [3, 4] }), BulletList, OrderedList, ListItemNoTab, ListKeymap,
-      Blockquote, Code, CodeBlock, HardBreak, Dropcursor, Gapcursor, UndoRedo,
+      Blockquote, Code, PlainCodeBlock, HardBreak, Dropcursor, Gapcursor, UndoRedo,
       // an empty paragraph under one of the usual headings says quietly what goes there
       Placeholder.configure({
         showOnlyCurrent: false, showOnlyWhenEditable: true,
@@ -133,7 +158,7 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
     selector: ({ editor: e }) => (e ? {
       bold: e.isActive("bold"), italic: e.isActive("italic"), h3: e.isActive("heading", { level: 3 }), h4: e.isActive("heading", { level: 4 }),
       bullet: e.isActive("bulletList"), ordered: e.isActive("orderedList"), quote: e.isActive("blockquote"), code: e.isActive("code"), block: e.isActive("codeBlock"),
-      href: (e.getAttributes("link").href as string | undefined) ?? "", undo: e.can().undo(), redo: e.can().redo(),
+      href: linkAt(e), undo: e.can().undo(), redo: e.can().redo(),
     } : null),
   });
   const [linking, setLinking] = useState<string | null>(null); // the address being typed, null: closed
@@ -147,9 +172,9 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
     const at = index++;
     const name = `${label}${shortcut ? ` (${keys(shortcut)})` : ""}`;
     return (
-      <button type="button" className="icon-btn" aria-label={name} title={blocked || name} tabIndex={at === (stopOff ? 0 : stop) ? 0 : -1} data-at={at}
+      <button type="button" className="icon-btn" aria-label={name} title={name} tabIndex={at === (stopOff ? 0 : stop) ? 0 : -1} data-at={at}
         {...(on === null ? {} : { "aria-pressed": within && on })} {...(expanded === undefined ? {} : { "aria-expanded": expanded })}
-        disabled={off || !!blocked} onFocus={() => setStop(at)} onMouseDown={(e) => e.preventDefault()} onClick={run}><Icon size={16} aria-hidden="true" /></button>
+        disabled={off && !blocked} {...whileViewing(blocked).props} onFocus={() => setStop(at)} onMouseDown={(e) => e.preventDefault()} onClick={run}><Icon size={16} aria-hidden="true" /></button>
     );
   };
   // one Tab stop: the arrows go through the buttons that can be pressed, Home and End to the first and last
@@ -165,11 +190,19 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
   const applyLink = () => {
     const typed = (linking ?? "").trim();
     const url = linkOf(typed);
-    if (!typed) { if (state.href) chain().extendMarkRange("link").unsetLink().run(); }
+    if (!typed) { if (state.href) removeLink(); }
     else if (url) chain().extendMarkRange("link").setLink({ href: url }).run();
     else return;
     setLinking(null);
   };
+  // the cursor may stand just after the link's last letter: the range is found from either side
+  function removeLink() {
+    const { $from } = editor!.state.selection;
+    const inside = !!(editor!.getAttributes("link").href);
+    if (!inside && $from.nodeBefore?.marks.some((m) => m.type.name === "link")) chain().setTextSelection($from.pos - 1).extendMarkRange("link").unsetLink().setTextSelection($from.pos).run();
+    else chain().extendMarkRange("link").unsetLink().run();
+    setLinking(null);
+  }
   const typedLink = (linking ?? "").trim();
   const fixedLink = linkOf(typedLink);
   // counted as the server counts (characters of what is stored), and what was stored, until it is
@@ -210,8 +243,9 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setLinking(null); }}>
           <input autoFocus value={linking} placeholder="https://… or mailto:team@company.com" aria-label="Address of the link" aria-describedby={`${linkId}-hint`}
             onChange={(e) => setLinking(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setLinking(null); editor.commands.focus(); } }} />
-          {/* with no address typed: Remove the link only where there is one */}
           <button type="submit" className="btn small" aria-disabled={(typedLink ? !fixedLink : !state.href) || undefined}>{typedLink || !state.href ? "Apply" : "Remove the link"}</button>
+          {/* offered whenever the cursor is in a link, whatever is typed in the box */}
+          {!!state.href && !!typedLink && <button type="button" className="btn small" onClick={removeLink}>Remove the link</button>}
           <button type="button" className="btn small ghost" onClick={() => { setLinking(null); editor.commands.focus(); }}>Cancel</button>
           <span className="muted small" id={`${linkId}-hint`}>{!!typedLink && !fixedLink ? LINK_HINT : !!typedLink && fixedLink && fixedLink !== typedLink ? `It will open ${fixedLink}` : ""}</span>
         </form>

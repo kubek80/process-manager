@@ -15,13 +15,16 @@ export const shownTarget = (action: string, target: string): string => (NO_TARGE
  */
 export const ACTION: Record<string, string> = {
   "process.save": "saved the pattern", "process.publish": "published the pattern", "process.review": "confirmed the review of the pattern",
-  "process.discard": "threw away the changes kept in the draft of the pattern", "process.delete": "deleted the pattern",
+  "process.discard": "threw away the changes kept in the draft of the pattern",
+  "process.draft-same": "saved its changes back to what readers see, which ended the draft of the pattern", "process.delete": "deleted the pattern",
   "standard.save": "saved the standard", "standard.publish": "published the standard", "standard.review": "confirmed the review of the standard",
-  "standard.discard": "threw away the changes kept in the draft of the standard", "standard.delete": "deleted the standard",
+  "standard.discard": "threw away the changes kept in the draft of the standard",
+  "standard.draft-same": "saved its changes back to what readers see, which ended the draft of the standard", "standard.delete": "deleted the standard",
   "lists.save": "changed the lists",
   "access.grant": "gave a role to", "access.revoke": "took a role from", "access.change": "changed the roles of", "access.remove": "took every role from",
   "feedback.fixed": "marked feedback as fixed on the", "feedback.reopen": "reopened feedback on the", "feedback.delete": "deleted feedback on the",
   "skill.guidance": "changed the extra guidance of the skill",
+  "skill.guidance-removed": "removed the extra guidance of the skill",
   "icon.upload": "added an icon",
   "theme.change": "changed the look of the portal",
   "request.create": "asked for something new:", "request.state": "changed the state of the request", "request.delete": "removed the request",
@@ -115,7 +118,13 @@ export function describeEntry(e: AuditEntry, titles: Titles, names: Names = {}):
     out.target = title ? { text: `“${title}”`, hint: ref.id, quoted: true } : { text: ref.id, code: true };
     return out;
   }
-  if (e.action === "skill.guidance") out.target = { text: shown, code: true };
+  if (e.action === "skill.guidance" || e.action === "skill.guidance-removed") {
+    // a skill by the title of its pattern or standard where the app knows it, its id as the hint
+    const sk = /^(process|standard|review)-(.+)$/.exec(shown);
+    const title = sk ? titles[sk[1] === "process" ? "process" : "standard"][sk[2]] : undefined;
+    if (title) { out.words = `${words.replace(/ skill$/, "")} ${sk![1] === "review" ? "review agent" : "skill"} of`; out.target = { text: `“${title}”`, hint: shown, quoted: true }; }
+    else out.target = { text: shown, code: true };
+  }
   else if (e.action === "content.import") out.target = { text: shown === "sample content" ? "the sample content" : shown };
   else out.target = { text: shown };
   return out;

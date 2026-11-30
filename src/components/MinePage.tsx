@@ -1,3 +1,5 @@
+import { whileViewing } from "./ui";
+import { ChangeLink } from "./ChangeLink";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "./Alert";
 import { ArrowUpRight, Boxes, CalendarCheck, Check, Compass, Flag, PencilLine, Send, Users } from "lucide-react";
@@ -152,7 +154,7 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
                 <span className="person"><a href={pageOf(o)}><strong>{o.doc.title}</strong></a><em>{via(o)}{o.doc.review?.lastReviewedAt ? ` · last reviewed ${o.doc.review.lastReviewedAt}${o.doc.review.reviewedBy ? ` by ${o.doc.review.reviewedBy}` : ""}` : o.review.first ? " · not reviewed since it was first published" : " · not reviewed yet"}</em></span>
                 <span className={`tier-tag review-${o.review.state}`}>{o.review.label}</span>
                 <a className="btn small" href={pageOf(o)}>Open<ArrowUpRight size={13} /></a>
-                <button className="btn small" disabled={busy === o.kind + o.doc.id || !!blocked} onClick={() => review(o)} title={blocked || `Records today and your name as the review of this ${noun(o.kind)}`}><Check size={14} />Still correct</button>
+                <button className="btn small" disabled={!blocked && busy === o.kind + o.doc.id} {...whileViewing(blocked).props} onClick={() => review(o)} title={blocked ? undefined : `Records today and your name as the review of this ${noun(o.kind)}`}><Check size={14} />Still correct</button>
               </li>
             ))}
           </ul>
@@ -175,7 +177,7 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
                 </span>
                 {f.stale && <span className="tier-tag review-soon" title="The step or requirement was changed after this was written">May already be fixed</span>}
                 <a className="btn small" href={pageOf(o, true)}>Open<ArrowUpRight size={13} /></a>
-                {f.canManage && <button className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => actions.resolve(f, true)}><Check size={14} />Mark as fixed</button>}
+                {f.canManage && <button className="btn small" {...whileViewing(blocked).props} onClick={() => actions.resolve(f, true)}><Check size={14} />Mark as fixed</button>}
               </li>
             ))}
           </ul>
@@ -212,7 +214,7 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
                   <span className="person"><a href={pageOf(o)}><strong>{o.doc.title}</strong></a>
                     <em>Changed by {d.updatedByName || changedBy(d.updatedBy, names)} on <span className="nowrap">{day(d.updatedAt)}</span>. Readers still see version {meta[o.kind][o.doc.id]?.version}.{o.member && " An owner publishes the changes."}</em></span>
                   <span className="tier-tag unpublished">Unpublished changes</span>
-                  <a className="btn small" href={editPage(o)}>Continue editing<ArrowUpRight size={13} /></a>
+                  <ChangeLink className="btn small" href={editPage(o)}>Continue editing<ArrowUpRight size={13} /></ChangeLink>
                 </li>
               );
             })}
@@ -222,7 +224,7 @@ export function MinePage({ processes, standards, feedback, meta, onReviewed }: {
                 <span className="person"><a href={pageOf(o)}><strong>{o.doc.title}</strong></a>
                   <em>{kind === "draft" ? (o.member ? "A draft waiting for an owner to publish it. Readers do not see it yet." : "A draft: readers do not see it until it is published.") : "In use, but nobody is asked to review it: no review rhythm is set under About when editing it."}</em></span>
                 <span className={`tier-tag ${kind === "draft" ? "status-draft" : "review-soon"}`}>{kind === "draft" ? "Draft" : "No review rhythm"}</span>
-                {kind === "draft" ? <a className="btn small" href={editPage(o)}>Continue editing<ArrowUpRight size={13} /></a> : <a className="btn small" href={pageOf(o)}>Open<ArrowUpRight size={13} /></a>}
+                {kind === "draft" ? <ChangeLink className="btn small" href={editPage(o)}>Continue editing<ArrowUpRight size={13} /></ChangeLink> : <a className="btn small" href={pageOf(o)}>Open<ArrowUpRight size={13} /></a>}
               </li>
             ))}
           </ul>

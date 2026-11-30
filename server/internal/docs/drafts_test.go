@@ -2,6 +2,7 @@ package docs_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"log/slog"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/kubek80/process-manager/server/internal/docs"
 )
@@ -240,8 +243,8 @@ func TestWorkingDraftsInTheStore(t *testing.T) {
 	}
 
 	// an import that makes the document unpublished keeps the draft: a never-published document
-	// has one too
-	if _, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(draft), By: "a"}); err != nil {
+	// has one too (a draft that differs from what is published now: one equal to it is no draft)
+	if _, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(strings.Replace(draft, "revised", "revised again", 1)), By: "a"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := s.Put(ctx, docs.Standard, "secure-logging", []byte(strings.Replace(logging, `"active"`, `"draft"`, 1)), "import"); err != nil {
@@ -374,5 +377,36 @@ func TestADraftCanBeStartedOnAnOlderVersion(t *testing.T) {
 	}
 	if _, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(logging), By: "a", Base: at(2)}); !errors.Is(err, docs.ErrInvalid) {
 		t.Fatalf("before the deletion: %v", err)
+	}
+}
+
+// A save that makes the working draft the same as what readers see ends it, in the same
+// transaction, with its own entry in the log: a draft equal to the published version is no draft.
+func TestADraftEqualToThePublishedVersionEnds(t *testing.T) {
+	s := newStore(t)
+	if _, _, err := s.Put(ctx, docs.Standard, "secure-logging", []byte(logging), "alex@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	draft := strings.Replace(logging, "Secure logging", "Secure logging, revised", 1)
+	d, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(draft), By: "a"})
+	if err != nil || d.Revision != 1 || d.Ended {
+		t.Fatalf("start: %+v %v", d, err)
+	}
+	ended := 0
+	back, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(logging), By: "a", Revision: 1,
+		Ended: func(context.Context, pgx.Tx, docs.WorkingDraft) error { ended++; return nil }})
+	if err != nil || !back.Ended || back.Revision != 0 || back.Base != 1 || ended != 1 {
+		t.Fatalf("typed back: %+v %v (ended %d)", back, err, ended)
+	}
+	if _, err := s.GetDraft(ctx, docs.Standard, "secure-logging"); !errors.Is(err, docs.ErrNotFound) {
+		t.Fatalf("the draft equal to the published version is still there: %v", err)
+	}
+	if h, _ := s.History(ctx, docs.Standard, "secure-logging"); len(h) != 1 {
+		t.Fatalf("ending the draft made a version: %+v", h)
+	}
+	// the next change starts a new draft
+	again, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(draft), By: "a"})
+	if err != nil || again.Revision != 1 || again.Ended {
+		t.Fatalf("again: %+v %v", again, err)
 	}
 }

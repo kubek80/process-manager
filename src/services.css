@@ -98,7 +98,10 @@
 
 /* ---------- the editor of a description (Admin › Services) ---------- */
 .rich-editor { border: 1px solid var(--control-line); border-radius: 10px; background: var(--surface); min-width: 0; }
-.rich-editor:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* one focus ring: around the editor while its text has the keyboard; a button of its toolbar or the
+   link box has its own ring, never a second one around everything */
+.rich-editor:has(.rich-edit-area:focus) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rich-edit-area:focus, .rich-edit-area:focus-visible { outline: none; }
 .rich-tools { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-bottom: 1px solid var(--line); }
 .rich-tools .icon-btn[aria-pressed="true"] { background: var(--seg-on); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
 .rich-tools .sep { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }

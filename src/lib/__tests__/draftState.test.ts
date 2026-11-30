@@ -136,6 +136,23 @@ describe("what counts as one step to undo", () => {
     expect(fieldChanged(flow, { ...flow, steps: [flow.steps[0]] })).toBeNull();
     expect(fieldChanged(flow, structuredClone(flow))).toBe("");
   });
+
+  it("the first character typed into an empty field and the typing after it are one step", () => {
+    type Entry = { id: string; name: string; summary?: string };
+    const list = { services: [{ id: "a", name: "A" }] as Entry[] };
+    // the empty field is left out of the data; its first character adds the key
+    expect(fieldChanged(list, { services: [{ id: "a", name: "A", summary: "P" }] })).toBe("services.0.summary");
+    expect(fieldChanged({ services: [{ id: "a", name: "A", summary: "P" }] }, list)).toBe("services.0.summary");
+    // a key added with something more than a value of its own is a change of structure
+    expect(fieldChanged(list, { services: [{ id: "a", name: "B", summary: "P" }] })).toBeNull();
+    let s = start(list, 1);
+    s = edit(s, { services: [{ id: "a", name: "A", summary: "P" }] }, 1000);
+    s = edit(s, { services: [{ id: "a", name: "A", summary: "Pe" }] }, 1100);
+    s = edit(s, { services: [{ id: "a", name: "A", summary: "Pen" }] }, 1200);
+    expect(s.past).toHaveLength(1);
+    s = undo(s);
+    expect(s.draft).toEqual(list);
+  });
 });
 
 describe("answers that arrive late", () => {

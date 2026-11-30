@@ -152,6 +152,11 @@ describe("catalog checks", () => {
     expect(catalog.teams.some((t) => t.id === "security") && catalog.practices.some((t) => t.id === "security")).toBe(true);
     expect(validateCatalog({ ...catalog, platforms: [...catalog.platforms, { id: "security", name: "Security platform" }] })).toEqual([]);
   });
+  it("says every problem at once: a wrong shape does not hide the problems of the entries", () => {
+    const issues = validateCatalog({ ...catalog, teams: [...catalog.teams, { id: "x", name: "X", kind: "platform" }], tools: [...catalog.tools, catalog.tools[0]] });
+    expect(issues.some((i) => i.path.startsWith(`teams[${catalog.teams.length}]`))).toBe(true);
+    expect(issues.some((i) => i.message.startsWith("Two tools have the id"))).toBe(true);
+  });
   it("teams have no kind any more", () => {
     expect(hasErrors(validateCatalog({ ...catalog, teams: [{ id: "x", name: "X", kind: "platform" }] }))).toBe(true);
   });
@@ -240,7 +245,7 @@ describe("standards", () => {
     expect(issues[0]).toMatchObject({ level: "warning", path: "requirements[0].environments[1]" });
   });
   it("warns when a review-checked rule gives reviewers nothing to look for", () =>
-    expect(find(check((s) => delete s.requirements[0].review), "requirements[0].review")[0].message).toContain("cannot be checked in pull requests"));
+    expect(find(check((s) => delete s.requirements[0].review), "requirements[0].review")[0].message).toBe("Say what a reviewer should look for in a change, or choose another way it is checked (“Checked automatically” or “Checked by a person”)."));
   it("warns when a mandatory rule gives neither a reason nor how to comply", () =>
     expect(find(check((s) => delete s.requirements[0].rationale), "requirements[0].guidance")[0].level).toBe("warning"));
   it("references to patterns and other standards", () => {

@@ -81,6 +81,14 @@ export const admin: CodeCategory = {
       tests: ["src/lib/__tests__/listTabs.test.ts", "e2e/catalog.spec.ts", "e2e/tribes.spec.ts"],
     },
     {
+      path: "src/lib/listsUndo.ts",
+      role: "What Undo or Redo of the lists did, in words, and which entry it touched, so Admin brings that entry into view in its place.",
+      requirements: [
+        { text: "The entry is named by its name, else by its id, and the fields by their words: \"Penetration test: other names as before.\"", at: "const named = (e: { id: string; name?: string }) =>" },
+      ],
+      tests: ["src/lib/__tests__/mergeLists.test.ts"],
+    },
+    {
       path: "src/components/CatalogPage.tsx",
       role: "The thirteen lists in their two places, Teams and Tools (`PLACE_LISTS`), each with its own heading and lead (`PLACE_HEAD`) and its tabs in one row of two sets (`GROUPS`): a directory for everyone (the teams under their domain, each pillar with its tribe, when there are pillars; an empty optional list left out for readers), and in Admin the two entries Teams and Tools as one page with one draft (a path with its picture and other names, an architecture with its other names, a team's pillar, a pillar's tribe, a tribe's domain).",
       requirements: [
@@ -89,7 +97,7 @@ export const admin: CodeCategory = {
         { text: "Remove is off while the entry is used (by a document, or by a draft: a working draft the person may see is named, any other draft counted, from `GET /api/catalog/drafts`), still has owners or members, (a tribe, a domain) still groups teams or tribes, or (a team) still performs a service: removing it would leave documents, roles or entries pointing at nothing. One of two entries with the same id (lists imported with a mistake) can be removed, and only that one: what uses the id keeps the other. Off, it stays reachable (`aria-disabled`), its reason the line beside it as its description; its name says what it removes (“Remove this service: Badge request”, starting with the words on the button); after a remove the keyboard goes to the entry shown in the list, never onto the next entry's Remove.", at: "aria-label={current.name ? `Remove this ${kind.noun}: ${current.name}` : undefined}" },
         { text: "Admin › Services is the third place of the same page and the same draft: one list, so no row of tabs; a service's fields are `ServiceFields` and its description is edited by `RichEditor`, loaded only here, through the one loader (`onDemand`): when it cannot be fetched only the description's box says so, the description shows as stored, the lists' one draft stays and Save works; Try again fetches it afresh.", at: "const RichEditor = onDemand(() => import(\"./RichEditor\")" },
         { text: "Undo of a removal puts the entry back at its old place only if it is not there already: pressing the message's Undo twice adds no second entry with the same id.", at: "if (have.some((r) => r.id === entry.id)) return;" },
-        { text: "What stops saving is listed by `issueText` with \"lists\" (the entry by name, never a path), with how many are to fix; readers of the reader's Teams and Tools, who can change nothing, do not see it.", at: "{editor && issues.length > 0 && (" },
+        { text: "What stops saving is listed by `issueText` with \"lists\" (the entry by name, never a path), with how many are to fix; readers of the reader's Teams and Tools, who can change nothing, do not see it. While a field is typed in, the list and the order of the entries wait until it is left (`useTyping`), so the field never moves under the keyboard; its own mark follows at once.", at: "{editor && issuesShown.current.length > 0 && (" },
         { text: "Pressing a problem opens that list's tab and that entry and brings the keyboard to the field; the fields of the entry shown are marked by `useFieldMarks`, as on the editing screen.", at: "setKey(at.list); setSelected(at.entry.id); setAdding(false); setQ(\"\");" },
         { text: "A save the server refused reads like a problem the page found (`refusalText`).", at: "refusalText(d.error, \"lists\", clean)" },
       ],

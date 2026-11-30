@@ -12,6 +12,8 @@ import { EntryIcon } from "./EntryIcon";
 import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample, Visiting } from "./EditFrame";
 import { visitedKey } from "../lib/editing";
 import { Field, TypeIcon, notify, unavailable, UnavailableWhy, useLayer } from "./ui";
+import { FindBox } from "./FindBox";
+import { findServices } from "../lib/services";
 import { editNotice } from "./Editing";
 import { href } from "../lib/store";
 
@@ -116,6 +118,8 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
                 <span className="row-n" aria-hidden="true">{i + 1}</span>
                 <textarea ref={(el) => { insRefs.current[i] = el; }} rows={1} value={ins} maxLength={300} autoFocus={ins === ""} placeholder="Describe one action" aria-label={`Action ${i + 1}`}
                   onFocus={selectExample(EXAMPLE.instruction)}
+                  // an action left empty is not kept (an Add, or a tip that opened one, then nothing typed)
+                  onBlur={(e) => { if (!e.currentTarget.closest(".ins-rows")?.contains(e.relatedTarget as Node | null) && ins === "") onChange({ instructions: instructions.filter((_, j) => j !== i) }); }}
                   onChange={(e) => onChange({ instructions: instructions.map((x, j) => (j === i ? e.target.value : x)) })}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onChange({ instructions: [...instructions.slice(0, i + 1), "", ...instructions.slice(i + 1)] }); }
@@ -126,7 +130,7 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
               </li>
             ))}
           </ol>
-          <button className="btn small ghost add-row" onClick={() => onChange({ instructions: [...instructions, ""] })}><Plus size={14} />Add action</button>
+          <button className="btn small ghost add-row" data-field="instructions" data-adds="" onClick={() => onChange({ instructions: [...instructions, ""] })}><Plus size={14} />Add action</button>
         </div>
       </EditSection>
 
@@ -489,8 +493,13 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
   const { catalog } = useCatalog();
   const perms = usePerms();
   const services = catalog.services ?? [];
+  // found by name, other names, team and summary, as the Services page finds them; the chosen one stays
+  const [find, setFind] = useState("");
+  const found = find.trim() ? findServices(catalog, find).filter((x) => x.id !== step.service) : services;
+  const listed = [...(step.service ? services.filter((x) => x.id === step.service) : []), ...found.filter((x) => x.id !== step.service)];
+  const chosen = services.find((x) => x.id === step.service);
   const byTeam = new Map<string, { name: string; list: typeof services }>();
-  for (const s of [...services].sort((a, b) => compareNames(a.name, b.name))) {
+  for (const s of [...listed].sort((a, b) => compareNames(a.name, b.name))) {
     const team = catalog.teams.find((t) => t.id === s.team)?.name ?? s.team;
     if (!byTeam.has(s.team)) byTeam.set(s.team, { name: team, list: [] });
     byTeam.get(s.team)!.list.push(s);
@@ -505,6 +514,8 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
     </div>
   );
   return (
+    <>
+    {services.length > 8 && <FindBox value={find} onChange={setFind} label="Find a service" placeholder="Find by name, other name or team, e.g. pentest" shown={found.length} total={services.length} />}
     <Field label="Service" hint="The service this step requests from the team that performs it; readers get its request form">
       <select data-field="service" value={step.service ?? ""} onChange={(e) => {
         const id = e.target.value || undefined;
@@ -519,5 +530,8 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
         ? <p className="muted small field-note">Services are added and changed in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>.</p>
         : <p className="muted small field-note">Services are added by the people who manage the lists. If the one you need is missing, ask them or an admin of the portal.</p>}
     </Field>
+    {/* the chosen service: who performs it and what it is */}
+    {chosen && <p className="muted small field-note svc-chosen">Performed by {catalog.teams.find((t) => t.id === chosen.team)?.name ?? chosen.team}{chosen.summary?.trim() ? `. ${chosen.summary.trim()}` : ""}</p>}
+    </>
   );
 }

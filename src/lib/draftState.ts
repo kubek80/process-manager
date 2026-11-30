@@ -36,7 +36,17 @@ export function fieldChanged(a: unknown, b: unknown, path = ""): string | null {
   if (leaf(a) || leaf(b)) return leaf(a) && leaf(b) && typeof a === typeof b ? path || "." : null;
   if (Array.isArray(a) !== Array.isArray(b)) return null;
   const ka = Object.keys(a as object), kb = Object.keys(b as object);
-  if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return null;
+  if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) {
+    // one field given or left out (a first character typed into an empty field, a field emptied):
+    // still that field, so that the typing after it joins the same step
+    const onlyA = ka.filter((k) => !kb.includes(k)), onlyB = kb.filter((k) => !ka.includes(k));
+    const one = [...onlyA, ...onlyB];
+    if (one.length !== 1 || Array.isArray(a)) return null;
+    const k = one[0], v = (onlyA.length ? (a as Record<string, unknown>)[k] : (b as Record<string, unknown>)[k]);
+    if (!leaf(v)) return null;
+    for (const x of ka.filter((x) => kb.includes(x))) if (fieldChanged((a as Record<string, unknown>)[x], (b as Record<string, unknown>)[x]) !== "") return null;
+    return path ? `${path}.${k}` : k;
+  }
   let found = "";
   for (const k of ka) {
     const inner = fieldChanged((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], path ? `${path}.${k}` : k);
@@ -113,6 +123,8 @@ export function serverHas<T>(s: DraftState<T>, saved: T, version: number, tidy: 
 export interface Conflict {
   /** false: it was deleted in the meantime. */
   exists: boolean;
+  /** A shared draft that is gone: who discarded it, when the server's log knows (the last day). */
+  discardedBy?: string; discardedByName?: string; discardedAt?: string;
   version?: number;
   updatedBy?: string;
   updatedAt?: string;

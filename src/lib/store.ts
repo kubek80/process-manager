@@ -13,11 +13,15 @@ import { today } from "./dates";
 export class ApiError extends Error {
   /** Set when a save was refused because somebody else saved (or deleted) first. */
   conflict?: Conflict;
+  /** Extra guidance changed meanwhile by somebody else: the text it holds now. */
+  theirs?: string;
   constructor(public status: number, message: string) { super(message); }
 }
 
 /** Sent to the window when the server no longer knows the session (it expired, or was ended elsewhere). */
 export const SIGNED_OUT = "pm:signed-out";
+/** Sent when the person signed in again on the same page ("I have signed in"): what failed meanwhile asks again. */
+export const SIGNED_IN = "pm:signed-in";
 
 /** One place for every call to the server: JSON in and out, the CSRF header, readable errors. */
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -66,6 +70,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     }
     const err = new ApiError(res.status, data?.error ?? `The portal could not do that (answer ${res.status}). Try again in a moment.`);
     if (res.status === 409 && data?.conflict) err.conflict = data.conflict as Conflict;
+    if (res.status === 409 && typeof data?.guidance?.extra === "string") err.theirs = data.guidance.extra;
     throw err;
   }
   return { data: data as T, headers: res.headers };
@@ -138,7 +143,11 @@ export const putDocReplacingDraft = <T extends Process | Standard>(kind: TargetK
 export interface WorkingDraft<T> { doc: T; base: number; revision: number; updatedBy: string; updatedByName?: string; updatedAt: string }
 /** The stored document as a save of its working draft found it: somebody may have retired, unpublished or saved it meanwhile. */
 export interface DocHead { version: number; status: "draft" | "active" | "deprecated"; updatedAt: string; updatedBy: string; updatedByName?: string }
-export interface DraftSaved { revision: number; base: number; updatedBy: string; updatedByName?: string; updatedAt: string; document?: DocHead }
+export interface DraftSaved {
+  revision: number; base: number; updatedBy: string; updatedByName?: string; updatedAt: string; document?: DocHead;
+  /** The save made it the same as what readers see: there is no draft any more (revision 0, base the published version). */
+  ended?: boolean;
+}
 const docsPath = (kind: TargetKind, id: string) => `/api/${kind === "process" ? "processes" : "standards"}/${encodeURIComponent(id)}`;
 /** The working draft, or null when there is none. */
 export async function loadWorkingDraft<T>(kind: TargetKind, id: string): Promise<WorkingDraft<T> | null> {
@@ -217,7 +226,11 @@ export const setUpvote = (kind: TargetKind, id: string, on: boolean) => call<{ u
 export const loadSkills = async () => (await call<{ skills: Skill[] }>("GET", "/api/skills")).skills;
 export const loadSkill = (id: string) => call<SkillDetail>("GET", `/api/skills/${id}`);
 export const loadSkillVersion = async (id: string, version: number) => (await call<{ content: string }>("GET", `/api/skills/${id}/versions/${version}`)).content;
-export const putSkillExtra = (id: string, extra: string) => call<SkillDetail>("PUT", `/api/skills/${id}/extra`, { extra });
+/**
+ * Saves a skill's extra guidance from `from`, the text the person opened: a save from an outdated
+ * one is refused (409, `ApiError.theirs` the text it holds now). Without `from`: whatever it holds.
+ */
+export const putSkillExtra = (id: string, extra: string, from?: string) => call<SkillDetail>("PUT", `/api/skills/${id}/extra`, from === undefined ? { extra } : { extra, from });
 /** What a pattern or standard as edited would generate (the skill workbench): stores, counts and logs nothing. */
 export const previewSkill = (kind: TargetKind, id: string, doc: unknown) =>
   call<SkillPreview>("POST", `/api/${kind === "process" ? "processes" : "standards"}/${encodeURIComponent(id)}/skill-preview`, doc);

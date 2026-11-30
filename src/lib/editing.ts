@@ -1,3 +1,4 @@
+import { STEP_META } from "./stepMeta";
 import type { Catalog, Issue, Level, Process, Standard, Status, StepType, TargetKind } from "../types";
 import { cap, compare, describeChange, fieldName, itemWords, type Change, type FieldContext } from "./diff";
 import { EXAMPLE } from "./edit";
@@ -5,6 +6,7 @@ import { dayOf, formatDateTime, today } from "./dates";
 import { personLabel, type PersonRef } from "./members";
 import { DUPLICATE_ITEMS, LIST_WORDS, refusalIssues } from "./validate";
 import { kindNoun } from "./kinds";
+import { compareNames } from "./order";
 
 /**
  * The editing screen, as plain functions: which kind of draft a document has, what its state is
@@ -579,12 +581,19 @@ export function valueByName(key: string, v: unknown, catalog?: Catalog, actors: 
   };
   const name = (id: unknown): unknown => {
     if (typeof id !== "string" || !id) return id;
+    // a step's kind in the words people read ("Service request"), never the data's ("service")
+    if (key === "type") return STEP_META[id as keyof typeof STEP_META]?.label ?? id;
     if (key === "actor") return actors.find((a) => a.id === id)?.name ?? (id === "me" ? "You" : id);
     const list = LISTS[key] ? (catalog?.[LISTS[key]] as { id: string; name: string }[] | undefined) : undefined;
     return list?.find((x) => x.id === id)?.name ?? id;
   };
-  if (key !== "actor" && !LISTS[key]) return v;
-  if (Array.isArray(v)) return v.length ? v.map(name).join(", ") : undefined;
+  if (key !== "actor" && key !== "type" && !LISTS[key]) return v;
+  if (Array.isArray(v)) {
+    if (!v.length) return undefined;
+    const names = v.map(name);
+    // architectures are said in one order everywhere: by name
+    return (key === "patterns" ? [...names].sort((a, b) => compareNames(String(a), String(b))) : names).join(", ");
+  }
   return name(v);
 }
 
@@ -652,9 +661,12 @@ export function publishLines(kind: TargetKind, published: Process | Standard, dr
  * published (server/internal/skills, on publication, never on Save draft), and a standard whose
  * requirements say what to look for in a change also has a review agent.
  */
-export function publishSkillLine(kind: TargetKind, doc: unknown): string {
+export function publishSkillLine(kind: TargetKind, doc: unknown, first = false, nothingChanges = false): string {
   const reqs = kind === "standard" && doc && typeof doc === "object" && Array.isArray((doc as Standard).requirements) ? (doc as Standard).requirements : [];
   const agent = reqs.some((r) => (r?.review?.lookFor ?? []).some((l) => typeof l === "string" && l.trim()));
+  if (first) return agent ? "Its skill and its review agent are made, and search and AI agents find it." : "Its skill is made, and search and AI agents find it.";
+  // nothing readers see differs: the files stay as they are, nobody needs to download them again
+  if (nothingChanges) return agent ? "Its skill and its review agent stay as they are." : "Its skill stays as it is.";
   return agent
     ? "Its skill and its review agent are made again from this version. Engineers who saved them download them again to get the changes."
     : "Its skill is made again from this version. Engineers who saved it download it again to get the changes.";
@@ -765,9 +777,15 @@ export function deletedSentence(latest: Latest | undefined, myEmail?: string): s
  * Why the shared draft is gone: published as a new version (by whom, as which version), or
  * discarded. Without a newer version than the one the changes started from, it was discarded.
  */
-export function goneDraftSentence(latest: Latest | undefined, startedFrom: number | undefined, myEmail?: string, published = true): string {
+export function goneDraftSentence(latest: Latest | undefined, startedFrom: number | undefined, myEmail?: string, published = true, discard?: { discardedBy?: string; discardedByName?: string; discardedAt?: string }): string {
   // a never-published document: its working draft goes when somebody saves it with nothing to fix
   const did = published ? "published" : "saved";
+  // discarded: by whom, when the server's log knows
+  if (discard?.discardedBy && (!latest || latest.deleted || !startedFrom || latest.version <= startedFrom)) {
+    const who = author({ updatedBy: discard.discardedBy, updatedByName: discard.discardedByName }, myEmail);
+    const at = savedWhen(discard.discardedAt);
+    return `${who.you ? "You" : who.name} discarded the shared draft${at ? ` ${at}` : ""}${who.you ? " in another window" : ""}, while you were editing.`;
+  }
   if (!latest || latest.deleted || !startedFrom) return `The shared draft was ${did} or discarded, perhaps in another window, while you were editing.`;
   if (latest.version <= startedFrom) return "The shared draft was discarded, perhaps in another window, while you were editing.";
   const who = author({ updatedBy: latest.savedBy, updatedByName: latest.savedByName }, myEmail);

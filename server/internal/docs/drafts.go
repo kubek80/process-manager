@@ -43,6 +43,9 @@ type WorkingDraft struct {
 	UpdatedBy string
 	// UpdatedByName is the name of whoever saved it last, as the sign-in gave it; "" when unknown.
 	UpdatedByName string
+	// Ended: the save made the draft the same as what readers see, so there is no draft any more
+	// (SaveDraft removed it; Revision is 0 and Base the published version).
+	Ended bool
 }
 
 // Info is what a list says about the draft.
@@ -204,6 +207,9 @@ type DraftChange struct {
 	Base *int
 	// Check runs under the lock with the stored document, before anything is written: rights.
 	Check func(current Doc) error
+	// Ended runs in the same transaction when the save ended the draft (it became the same as what
+	// readers see): the activity log, with words of its own.
+	Ended func(ctx context.Context, tx pgx.Tx, ended WorkingDraft) error
 }
 
 // CheckDraftBody is what a working draft must satisfy to be stored. It need not pass the format
@@ -393,6 +399,22 @@ func (s *Store) SaveDraft(ctx context.Context, c DraftChange) (WorkingDraft, err
 			base = *c.Base
 		case have != nil:
 			base = have.Base
+		}
+		// A draft that is the same as what readers see (the person typed the published text back) is no
+		// draft: it ends here, the one place drafts are saved, and the next change starts a new one.
+		if Published(cur.Body) && base == cur.Version && OnlyReviewDiffers(pretty, cur.Body) {
+			if have != nil {
+				if _, err := tx.Exec(ctx, `delete from working_drafts where kind = $1 and id = $2`, c.Kind, c.ID); err != nil {
+					return err
+				}
+				if c.Ended != nil {
+					if err := c.Ended(ctx, tx, *have); err != nil {
+						return err
+					}
+				}
+			}
+			out = WorkingDraft{Kind: c.Kind, ID: c.ID, Base: cur.Version, Ended: true, UpdatedBy: c.By, UpdatedByName: c.ByName, UpdatedAt: time.Now()}
+			return nil
 		}
 		return tx.QueryRow(ctx, `insert into working_drafts (kind, id, body, base, revision, updated_by, updated_by_name) values ($1, $2, $3, $4, $5, $6, $7)
 			on conflict (kind, id) do update set body = excluded.body, base = excluded.base, revision = excluded.revision,

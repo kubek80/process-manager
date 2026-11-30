@@ -203,7 +203,7 @@ export const reading: CodeCategory = {
       path: "src/components/ProcessPage.tsx",
       role: "The reader's page of a pattern: head, map, checklist, feedback and skills tabs, the open step in a side panel, Before you start.",
       requirements: [
-        { text: "Edit appears by `canDraft`, so members of its platform or practice get it too (they save drafts, an owner publishes); the server refuses everyone else.", at: "{drafts && <a className=\"btn primary\" href={editHref}><Pencil size={16} />Edit</a>}" },
+        { text: "Edit appears by `canDraft`, so members of its platform or practice get it too (they save drafts, an owner publishes); the server refuses everyone else. While an admin views as somebody else, `ChangeLink` makes it a control that does nothing, described by the viewing sentence (`whileViewing`).", at: "{drafts && <ChangeLink className=\"btn primary\" href={editHref}><Pencil size={16} />Edit</ChangeLink>}" },
         { text: "A draft has no use line, so the app never records a view of a draft (the server alone would count one from whoever may see it).", at: "{status !== \"draft\" && <DocEngagement kind=\"process\"" },
         { text: "Printed, the page is the checklist with every step, whatever tab is open.", at: "{printing && <ListView process={doc}" },
         { text: "A pattern stored broken is not drawn (the map would fail); whoever may draft it gets a link to repair it.", at: "const renderable = useMemo(() => isDrawableProcess(doc), [doc]);" },
@@ -369,8 +369,17 @@ export const reading: CodeCategory = {
       role: "The Skills tab: the generated skill and review agent of a pattern or standard, their versions, download and extra guidance.",
       requirements: [
         { text: "Download is a link to the server, which counts it; a copy made with Copy is not counted.", at: "/api/skills/${skill.id}/download" },
+        { text: "Extra guidance is saved from the text it was opened on (`from`): a save made from an outdated text is refused with the current one, and `GuidanceConflict` asks.", at: "const d = await putSkillExtra(id, extra, from);" },
       ],
       tests: ["src/lib/__tests__/readerPages.test.ts", "e2e/skills.spec.ts"],
+    },
+    {
+      path: "src/components/GuidanceConflict.tsx",
+      role: "Somebody else changed the extra guidance while it was written: both texts side by side, with Keep editing, Use theirs and Save mine over theirs.",
+      requirements: [
+        { text: "Nothing is saved until the person chooses; \"Save mine over theirs\" saves from their text, so a third change meanwhile is met again.", at: "export function GuidanceConflict" },
+      ],
+      tests: ["e2e/skills.spec.ts"],
     },
     {
       path: "src/components/SkillText.tsx",

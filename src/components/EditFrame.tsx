@@ -147,7 +147,11 @@ export function FieldsHead({ icon, kicker, title, tools }: { icon?: ReactNode; k
  */
 export const selectExample = (...texts: string[]) => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
   const el = e.target;
-  if (texts.includes(el.value.trim())) requestAnimationFrame(() => { if (document.activeElement === el) el.select(); });
+  // selected at once, so that a key that comes right away replaces it; again after the click that
+  // focused it (its mouseup would place the caret), but only while the example is still there
+  if (!texts.includes(el.value.trim())) return;
+  el.select();
+  requestAnimationFrame(() => { if (document.activeElement === el && texts.includes(el.value.trim())) el.select(); });
 };
 
 /** What is edited: a process and a standard call some of their fields otherwise ("Owning team", "Issued by"). */
@@ -688,8 +692,10 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
   const noun = kindNoun(kind);
   const saveWhy = useId(), publishWhy = useId(), discardWhy = useId();
   const saveOff = unavailable(save.blocked || (save.busy && "Saving…"), saveWhy);
-  const publishOff = unavailable(publish.blocked || (publish.busy && "Publishing…"), publishWhy);
-  const discardOff = unavailable(discard?.blocked || (discard?.busy && "Busy…"), discardWhy);
+  // while something runs, the other buttons say what is happening, never a word for another action
+  const running = save?.busy ? "Saving the draft, a moment." : "Busy with the last action, a moment.";
+  const publishOff = unavailable(publish.blocked || (publish.busy && running), publishWhy);
+  const discardOff = unavailable(discard?.blocked || ((discard?.busy || save?.busy) && running), discardWhy);
   // the bar's state is said when its words change, never again for the same words (src/lib/announce.ts)
   const stateWords = `${state.pill}. ${state.sentence}.`;
   const saidState = useRef(stateWords);
@@ -824,8 +830,18 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
       if (el) setMarked({ el, issue: i });
     });
   };
+  // the frame never scrolls (edit.css: `overflow: clip`); should anything ever move it, it is put
+  // back at once, so the editing bar stays at the top and only the columns scroll
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const back = () => { if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } };
+    el.addEventListener("scroll", back, { passive: true });
+    return () => el.removeEventListener("scroll", back);
+  }, []);
   return (
-    <div className={`edit-screen panel-${panel ?? "none"} ${json ? "json" : ""} ${railShown ? "outline-rail" : ""}`}>
+    <div ref={frame} className={`edit-screen panel-${panel ?? "none"} ${json ? "json" : ""} ${railShown ? "outline-rail" : ""}`}>
       <header className={`edit-bar state-${state.key}`}>
         <button className="eb-btn eb-back" aria-label="Back to reading" onClick={onBack} title={`Back to reading this ${noun}`}><ArrowLeft size={16} /><span className="eb-label eb-long">Back to reading</span><span className="eb-label eb-short" aria-hidden="true">Back</span></button>
         <div className="eb-title">
@@ -857,9 +873,9 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
           </button>
           <button className={`eb-btn eb-publish ${publish.unavailable ? "unavailable" : ""}`} {...publishOff.props} onClick={publishOff.guard(publish.run)}
             aria-description={!publish.blocked && publish.unavailable ? publish.unavailable : undefined}><Send size={15} />{publish.label}</button>
-          <UnavailableWhy id={discardWhy} reason={discard?.blocked || (discard?.busy && "Busy…")} />
+          <UnavailableWhy id={discardWhy} reason={discard?.blocked || ((discard?.busy || save?.busy) && running)} />
           <UnavailableWhy id={saveWhy} reason={save.blocked || (save.busy && "Saving…")} />
-          <UnavailableWhy id={publishWhy} reason={publish.blocked || (publish.busy && "Publishing…")} />
+          <UnavailableWhy id={publishWhy} reason={publish.blocked || (publish.busy && running)} />
         </div>
       </header>
       {banners && <div className="edit-banners">{banners}</div>}
@@ -999,7 +1015,7 @@ export function PublishDialog({ noun, first, changes, version, blocked, onPublis
         <UnavailableWhy id="publish-why" reason={blocked || (busy && "Publishing, a moment.")} /></>}>
       <div className="publish-body">
         {first
-          ? <p>Everybody who signs in to the portal will be able to find and read it. Its skill is generated, and search and AI agents find it.</p>
+          ? <p>Everybody who signs in to the portal will be able to find and read it. {skill ?? "Its skill is made, and search and AI agents find it."}</p>
           : <>
               <h3 className="mini-title">What readers will see differently</h3>
               {changes.length

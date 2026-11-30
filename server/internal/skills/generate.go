@@ -6,6 +6,7 @@ package skills
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -219,26 +220,25 @@ func (c Context) patterns(b *strings.Builder, ids []string) {
 	}
 }
 
-// architectures names the architectures of a document in the order of the list (as the page's
-// head does), each with its other names; when a name holds a comma they are parted by semicolons,
+// architectures names the architectures of a document by name (as the page's head does), each with its other names; when a name holds a comma they are parted by semicolons,
 // so that the line still says where one ends.
 func (c Context) architectures(ids []string) string {
+	// by name, as the page's head says them (compareNames in src/lib/order.ts: capitals do not count)
 	ordered := make([]string, 0, len(ids))
 	seen := map[string]bool{}
-	for _, n := range c.Lists.Patterns {
-		for _, id := range ids {
-			if id == n.ID && !seen[id] {
-				ordered = append(ordered, id)
-				seen[id] = true
-			}
-		}
-	}
 	for _, id := range ids {
 		if !seen[id] {
 			ordered = append(ordered, id)
 			seen[id] = true
 		}
 	}
+	nameOf := func(id string) string {
+		if n, ok := find(c.Lists.Patterns, id); ok {
+			return strings.ToLower(n.Name)
+		}
+		return strings.ToLower(id)
+	}
+	sort.SliceStable(ordered, func(i, j int) bool { return nameOf(ordered[i]) < nameOf(ordered[j]) })
 	names := make([]string, len(ordered))
 	comma := false
 	for i, id := range ordered {

@@ -85,7 +85,7 @@ type Version struct {
 	Owner    string `json:"-"`
 	Platform string `json:"-"`
 	Practice string `json:"-"`
-	Status   string `json:"-"`
+	Status   string `json:"status,omitempty"` // what readers saw: "active" (published), "deprecated", "draft"
 }
 
 // Storable reports whether text can be stored: the database refuses a NUL character and

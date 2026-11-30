@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kubek80/process-manager/server/internal/db"
@@ -329,11 +330,42 @@ func (s *Store) Versions(ctx context.Context, id string) ([]VersionInfo, error) 
 
 // SetExtra stores the hand-written guidance of a skill. The caller regenerates afterwards.
 func (s *Store) SetExtra(ctx context.Context, id, extra string) error {
-	tag, err := s.Pool.Exec(ctx, `update skills set extra = $2 where id = $1`, id, extra)
-	if err == nil && tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
+	_, err := s.SetExtraFrom(ctx, id, extra, nil)
 	return err
+}
+
+// ErrGuidanceChanged: the guidance is no longer what the person's text was written from.
+var ErrGuidanceChanged = errors.New("the extra guidance was changed meanwhile")
+
+// SetExtraFrom stores the guidance only while it is still `from`, the text the person opened
+// (nil: whatever it is, as an older client sends it). The guidance's own text is its revision: a
+// save made from an outdated text is refused with ErrGuidanceChanged and the current text, so that
+// two people writing at once never erase each other's guidance in the published skill.
+func (s *Store) SetExtraFrom(ctx context.Context, id, extra string, from *string) (string, error) {
+	var tag pgconn.CommandTag
+	var err error
+	if from == nil {
+		tag, err = s.Pool.Exec(ctx, `update skills set extra = $2 where id = $1`, id, extra)
+	} else {
+		tag, err = s.Pool.Exec(ctx, `update skills set extra = $2 where id = $1 and extra = $3`, id, extra, strings.TrimSpace(*from))
+	}
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() > 0 {
+		return extra, nil
+	}
+	var current string
+	if err := s.Pool.QueryRow(ctx, `select extra from skills where id = $1`, id).Scan(&current); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrNotFound
+		}
+		return "", err
+	}
+	if current == extra { // the same words, saved by both: nothing is lost
+		return current, nil
+	}
+	return current, ErrGuidanceChanged
 }
 
 // ExportDir writes the latest version of every active skill into dir, laid out the way a

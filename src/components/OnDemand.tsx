@@ -101,7 +101,8 @@ export function onDemand<P extends object>(fetch: () => Promise<Loaded<P>>, what
     if (loaded) {
       const { failed: _f, unsaved: _u, ...own } = props;
       void _f; void _u;
-      return createElement(loaded, own as P);
+      // after Try again worked, the keyboard goes to the start of what came (not to some link inside it)
+      return failures > 0 ? <><RetriedStart what={what} />{createElement(loaded, own as P)}</> : createElement(loaded, own as P);
     }
     const framed = (c: ReactNode) => <>{options.frame ? options.frame(c, props) : c}</>;
     if (trying || failures === 0) return framed(options.loading ?? <Loading page={options.page} />);
@@ -110,4 +111,11 @@ export function onDemand<P extends object>(fetch: () => Promise<Loaded<P>>, what
   pickName = options.pick ?? "";
   OnDemand.preload = () => load().catch(() => undefined);
   return OnDemand;
+}
+
+/** The start of a part that came after Try again: it takes the keyboard and says it came. */
+function RetriedStart({ what }: { what: string }) {
+  const here = useRef<HTMLSpanElement>(null);
+  useEffect(() => { focusSoon(() => here.current); announce(`${what.replace(/^The /, "The ")} is loaded.`); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span ref={here} tabIndex={-1} className="sr-only">{what} is loaded.</span>;
 }

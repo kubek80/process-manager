@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, CircleCheck, Flag, History, RotateCcw, ThumbsUp, Trash2 } from "lucide-react";
 import type { Feedback, FeedbackKind, Process, Standard, TargetKind } from "../types";
 import { useChangeBlocked, useFeedbackActions } from "../lib/session";
-import { confirmDialog, unavailable, UnavailableWhy } from "./ui";
+import { confirmDialog, unavailable, UnavailableWhy, whileViewing } from "./ui";
 import { announce } from "../lib/announce";
 import { focusSoon } from "../lib/focus";
 import { formatDate } from "../lib/dates";
@@ -126,18 +126,18 @@ export function FeedbackItem({ item, target, onSelect, hideItem }: {
       {item.resolved && <p className="fb-fixed"><Check size={13} />Marked as fixed{item.resolvedBy ? ` by ${item.resolvedBy}` : ""}{item.resolvedAt ? ` on ${formatDate(item.resolvedAt)}` : ""}</p>}
       <div className="fb-actions">
         {!item.mine && !item.resolved && (
-          <button className={`btn small ${item.alsoHitByMe ? "on" : "ghost"}`} aria-pressed={item.alsoHitByMe} disabled={!!blocked} title={blocked || undefined} onClick={() => actions.alsoHit(item, !item.alsoHitByMe)}>
+          <button className={`btn small ${item.alsoHitByMe ? "on" : "ghost"}`} aria-pressed={item.alsoHitByMe} {...whileViewing(blocked).props} onClick={() => actions.alsoHit(item, !item.alsoHitByMe)}>
             <ThumbsUp size={14} />{item.alsoHitByMe ? "You hit this too" : "I hit this too"}
           </button>
         )}
         {item.alsoHit > 0 && <span className="fb-count" title="People who hit the same problem">+{item.alsoHit} also hit this</span>}
         <span className="spacer" />
         {item.canManage && (
-          <button className="btn small ghost" disabled={!!blocked} title={blocked || undefined} onClick={() => actions.resolve(item, !item.resolved)}>
+          <button className="btn small ghost" {...whileViewing(blocked).props} onClick={() => actions.resolve(item, !item.resolved)}>
             {item.resolved ? <RotateCcw size={14} /> : <Check size={14} />}{item.resolved ? "Reopen" : "Mark as fixed"}
           </button>
         )}
-        {(item.canManage || item.mine) && <button className="icon-btn danger" disabled={!!blocked} title={blocked || undefined} onClick={remove} aria-label={`Delete feedback: “${item.text.slice(0, 60)}${item.text.length > 60 ? "…" : ""}”`}><Trash2 size={15} /></button>}
+        {(item.canManage || item.mine) && <button className="icon-btn danger" {...whileViewing(blocked).props} onClick={remove} aria-label={`Delete feedback: “${item.text.slice(0, 60)}${item.text.length > 60 ? "…" : ""}”`}><Trash2 size={15} /></button>}
       </div>
     </li>
   );

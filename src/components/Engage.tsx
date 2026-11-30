@@ -1,3 +1,4 @@
+import { whileViewing } from "./ui";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useChangeBlocked, useMe } from "../lib/session";
 import { Bookmark, BookmarkCheck, CircleCheck, Download, Eye, Flag, MessageSquarePlus, Share2, ThumbsUp } from "lucide-react";
@@ -42,7 +43,7 @@ export function BookmarkButton({ kind, id, title = "", size = "card", className 
   return (
     <button type="button" className={`engage-btn bookmark-btn engage-${size} ${on ? "on" : ""} ${on === undefined ? "unknown" : ""} ${className}`.replace(/\s+/g, " ").trim()}
       aria-pressed={on} aria-label={bookmarkLabel(title || "this", on)}
-      disabled={!!blocked} title={blocked || (on === undefined ? `${unknownHint(eng.failed)} Click to bookmark.` : on ? "Bookmarked: click to remove" : "Bookmark: find it again under Bookmarks")}
+      {...whileViewing(blocked).props} title={blocked ? undefined : (on === undefined ? `${unknownHint(eng.failed)} Click to bookmark.` : on ? "Bookmarked: click to remove" : "Bookmark: find it again under Bookmarks")}
       onClick={(e) => { stop(e); void eng.toggleBookmark(kind, id); }}>
       <Icon size={15} aria-hidden="true" fill={on ? "currentColor" : "none"} />
       {size === "page" && <span className="engage-label">{on ? "Bookmarked" : "Bookmark"}</span>}
@@ -58,7 +59,7 @@ export function UpvoteButton({ kind, id, title = "", size = "card", className = 
   return (
     <button type="button" className={`engage-btn upvote-btn engage-${size} ${on ? "on" : ""} ${on === undefined ? "unknown" : ""} ${className}`.replace(/\s+/g, " ").trim()}
       aria-pressed={on} aria-label={upvoteLabel(title, on, count)}
-      disabled={!!blocked} title={blocked || (on === undefined ? `${unknownHint(eng.failed)} Click to upvote.` : on ? "You found this useful: click to take it back" : "Upvote: this is useful")}
+      {...whileViewing(blocked).props} title={blocked ? undefined : (on === undefined ? `${unknownHint(eng.failed)} Click to upvote.` : on ? "You found this useful: click to take it back" : "Upvote: this is useful")}
       onClick={(e) => { stop(e); void eng.toggleUpvote(kind, id); }}>
       <ThumbsUp size={15} aria-hidden="true" fill={on ? "currentColor" : "none"} />
       {count !== undefined && <span className="engage-count">{count}</span>}
@@ -137,7 +138,7 @@ export function DocActions({ kind, id, title, summary, onFeedback }: {
   const blocked = useChangeBlocked();
   return (
     <div className="engage-actions" role="group" aria-label={`What you can do with this ${kindNoun(kind)}`}>
-      {onFeedback && <button type="button" className="btn small give-feedback" disabled={!!blocked} title={blocked || undefined} onClick={onFeedback}><MessageSquarePlus size={15} />Give feedback</button>}
+      {onFeedback && <button type="button" className="btn small give-feedback" {...whileViewing(blocked).props} onClick={onFeedback}><MessageSquarePlus size={15} />Give feedback</button>}
       <UpvoteButton kind={kind} id={id} title={title} size="page" />
       <BookmarkButton kind={kind} id={id} title={title} size="page" />
       <button type="button" className="btn small share-btn" onClick={() => setSharing(true)} aria-haspopup="dialog"><Share2 size={15} /><span className="engage-label">Share</span></button>

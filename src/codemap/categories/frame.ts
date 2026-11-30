@@ -141,7 +141,8 @@ export const frame: CodeCategory = {
       path: "src/lib/announce.ts",
       role: "The one announcer: two live regions written into index.html (polite, assertive), there from the first paint and never removed; every message a person should hear is written into them (`announce`); one event is said once, a second press is heard again, also when it fails in the same words. `sentences` is the one way a message's parts are joined.",
       requirements: [
-        { text: "The region is emptied, then filled a moment later, so that a change is heard; a message's own element is never a status born with its words.", at: "timer = setTimeout(() => { region.textContent = words; }, 60);" },
+        { text: "The region is emptied, then filled a moment later, so that a change is heard; a message's own element is never a status born with its words.", at: "timers[how] = setTimeout(() => { region.textContent = said; delete pending[how]; }, 60);" },
+        { text: "Words for the same region that arrive in the same moment are joined in turn, so that two messages of one action (\"Saved.\" and the bar's state) are both heard.", at: "const timers: Partial<Record<Politeness, ReturnType<typeof setTimeout>>> = {};" },
         { text: "The parts of a message are sentences joined by one space, each ending with its own full stop: never \". .\".", at: "export function sentences(" },
       ],
       tests: ["src/lib/__tests__/announce.test.ts", "src/lib/__tests__/round7.test.ts", "e2e/assistive.spec.ts"],

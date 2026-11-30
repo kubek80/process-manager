@@ -1,3 +1,4 @@
+import { announce } from "./announce";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Conflict, type DraftState, discard, edit, isDirty, redo, savedAs, serverHas, start, undo } from "./draftState";
 import { guardLeaving } from "./store";
@@ -61,6 +62,11 @@ export interface Draft<T> {
   conflict: Conflict | null;
   /** Save my version on top of theirs. */
   keepMine: (note?: string) => Promise<boolean>;
+  /**
+   * "Keep both": what the merge of mine and theirs gives (`merged`), saved from their version
+   * (`theirs` saved as `version`) through the one save; Undo puts my own version back.
+   */
+  keepBoth: (merged: T, theirs: T, version: number, note?: string) => Promise<boolean>;
   /** Drop my edits (they can be undone) and continue from their version. */
   takeTheirs: () => Promise<void>;
   dismissConflict: () => void;
@@ -145,7 +151,21 @@ export function useDraft<T>(o: DraftOptions<T>): Draft<T> {
   }, []);
 
   const save = useCallback((note = "", finish?: (d: T) => T) => { finishing.current = finish; return send(latest.current.base, note); }, [send]);
-  const keepMine = useCallback((note = "") => send(conflict?.exists ? (conflict.version ?? 0) : 0, note, conflict ?? undefined), [send, conflict]);
+  const keepBoth = useCallback(async (merged: T, theirs: T, version: number, note = "") => {
+    const next = { ...edit({ ...latest.current, editedAt: 0, editedField: null }, merged, Date.now()), saved: theirs, base: version };
+    latest.current = next;
+    setState(next);
+    setConflict(null);
+    const ok = await send(version, note);
+    if (ok) announce("Saved. Your changes and theirs are both kept.");
+    return ok;
+  }, [send]);
+  // "Save mine over theirs" says that it saved (the conflict dialog it came from is gone)
+  const keepMine = useCallback(async (note = "") => {
+    const ok = await send(conflict?.exists ? (conflict.version ?? 0) : 0, note, conflict ?? undefined);
+    if (ok) announce("Saved. Your version is the one stored now.");
+    return ok;
+  }, [send, conflict]);
   const takeTheirs = useCallback(async () => {
     let now: { saved: T; version: number } | null;
     try { now = await opts.current.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); return; }
@@ -184,7 +204,7 @@ export function useDraft<T>(o: DraftOptions<T>): Draft<T> {
     redo: useCallback(() => step("redo"), [step]),
     canUndo: state.past.length > 0, canRedo: state.future.length > 0,
     previous: state.past[state.past.length - 1], stepped,
-    save, conflict, keepMine, takeTheirs, dismissConflict: useCallback(() => setConflict(null), []),
+    save, conflict, keepMine, keepBoth, takeTheirs, dismissConflict: useCallback(() => setConflict(null), []),
     raiseConflict: useCallback((c: Conflict) => setConflict(c), []),
     error, clearError: useCallback(() => setError(null), []),
   };

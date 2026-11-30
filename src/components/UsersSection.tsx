@@ -13,7 +13,7 @@ import {
   type AdminUser, type Groups, type RoleChoices,
 } from "../lib/users";
 import { possessive } from "../lib/editing";
-import { confirmDialog, Field, LoadError, Loading, Modal, notify } from "./ui";
+import { confirmDialog, Field, LoadError, Loading, Modal, notify, whileViewing } from "./ui";
 import { ViewAsButton, ViewAsPicker } from "./ViewAsBand";
 import "../users.css";
 
@@ -66,7 +66,7 @@ export function UsersSection() {
         <div className="users-bar">
           <h2>People with roles {users && <span>{users.length}</span>}</h2>
           <div className="search"><Search size={15} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, email or role" aria-label="Search people" /></div>
-          <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={() => setEditing({})}><UserPlus size={16} aria-hidden="true" />Add person</button>
+          <button className="btn primary" {...whileViewing(blocked).props} onClick={() => setEditing({})}><UserPlus size={16} aria-hidden="true" />Add person</button>
         </div>
         {!users && !error && <Loading />}
         {users && (
@@ -87,7 +87,7 @@ export function UsersSection() {
                   </ul>
                   <span className="user-actions">
                     <ViewAsButton email={u.email} name={u.name} />
-                    <button className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => setEditing({ user: u })} aria-label={`Edit ${u.name || u.email}`}><Pencil size={14} aria-hidden="true" />Edit</button>
+                    <button className="btn small" {...whileViewing(blocked).props} onClick={() => setEditing({ user: u })} aria-label={`Edit ${u.name || u.email}`}><Pencil size={14} aria-hidden="true" />Edit</button>
                     <button className="btn small ghost user-del" disabled={!!noDelete} title={noDelete || undefined} aria-label={`Delete ${u.name || u.email}`} onClick={() => remove(u)}><Trash2 size={14} aria-hidden="true" />Delete</button>
                   </span>
                   {noDelete && !blocked && <span className="user-note muted small">{noDelete}</span>}

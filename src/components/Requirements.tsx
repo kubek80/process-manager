@@ -111,6 +111,11 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
       if (i > 0) requestAnimationFrame(() => refs.current[i - 1]?.focus());
     }
   };
+  // a row left empty is not kept (an Add, or a tip that opened one, then nothing typed): never "to fix"
+  const leave = (i: number) => (e: React.FocusEvent<HTMLElement>) => {
+    if (e.currentTarget.closest(".rows")?.contains(e.relatedTarget as Node | null)) return;
+    if (items[i] === "" ) onChange(items.filter((_, j) => j !== i));
+  };
   return (
     <div className="field">
       <span className="field-label">{label}{hint && <>{" "}<em aria-hidden="true">{hint}</em></>}</span>
@@ -118,14 +123,14 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
         {items.map((v, i) => (
           <div className="row" key={i}>
             {line
-              ? <input ref={(el) => { refs.current[i] = el; }} data-field={field} className="mono" value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`} maxLength={100}
+              ? <input ref={(el) => { refs.current[i] = el; }} data-field={field} onBlur={leave(i)} className="mono" value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`} maxLength={100}
                   onKeyDown={keys(i)} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />
-              : <textarea ref={(el) => { refs.current[i] = el; }} data-field={field} rows={code ? 3 : 1} className={code ? "mono" : ""} value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`}
+              : <textarea ref={(el) => { refs.current[i] = el; }} data-field={field} onBlur={leave(i)} rows={code ? 3 : 1} className={code ? "mono" : ""} value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`}
                   onKeyDown={keys(i)} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />}
             <button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${label} ${i + 1}`}><X size={15} /></button>
           </div>
         ))}
-        {!full && <button className="btn small ghost" data-field={field} onClick={() => onChange([...items, ""])}><Plus size={14} />{adds ?? "Add"}</button>}
+        {!full && <button className="btn small ghost" data-field={field} data-adds="" onClick={() => onChange([...items, ""])}><Plus size={14} />{adds ?? "Add"}</button>}
       </div>
     </div>
   );
@@ -248,7 +253,7 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
         summary={review.lookFor.length
           ? `${review.lookFor.length} sign${review.lookFor.length === 1 ? "" : "s"} of a violation · ${review.paths?.length ? `only ${review.paths.length} kind${review.paths.length === 1 ? "" : "s"} of file` : "any file"} · ${review.severity ?? defaultSeverity(r.level)}`
           : <span className="muted">Not checked in pull requests</span>}>
-        <Rows label="Signs of a violation in a pull request" field="lookFor" adds="Add a sign of a violation" hint="Leave empty if it cannot be seen in a change" items={review.lookFor} onChange={(lookFor) => setReview({ lookFor })}
+        <Rows label="Signs of a violation in a pull request" field="lookFor" adds="Add a sign of a violation" hint="Say what a reviewer should look for in a change, or choose another way it is checked (“Checked automatically” or “Checked by a person”)." items={review.lookFor} onChange={(lookFor) => setReview({ lookFor })}
           placeholder="e.g. A variable named like password or token passed to a log call" />
         <Rows line max={10} label="Files" field="paths" adds="Add a file or folder" hint="One file or folder per row: * stands for any name, ** for any folders. Leave empty for all files" items={review.paths ?? []} onChange={(paths) => setReview({ paths })} placeholder="e.g. **/*.{ts,tsx}" />
         <Field label="Report as">

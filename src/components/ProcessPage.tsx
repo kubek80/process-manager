@@ -1,3 +1,4 @@
+import { ChangeLink } from "./ChangeLink";
 import { useTabs } from "./Tabs";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "./Alert";
@@ -18,7 +19,7 @@ import { FlowView } from "./FlowView";
 import { ListView } from "./ListView";
 import { StepDrawer } from "./StepDrawer";
 import type { AiSpec } from "./AiDialog";
-import { Modal, scrollBehavior } from "./ui";
+import { Modal, scrollBehavior, whileViewing } from "./ui";
 import { DocHead, PrintFoot, RIGOUR } from "./Governance";
 import { ACTIONS_ON_TABS, PHONE, arrivalTab, useMedia, usePrinting } from "../lib/media";
 import { Fact, LevelMark } from "./marks";
@@ -135,8 +136,8 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         actions={<>
           {/* the review belongs to the team that owns the process, and to whoever may edit it */}
           {(editor || manages) && review.state !== "none" && status !== "draft" && <button className={`btn ${review.state === "soon" || review.state === "overdue" ? "review-due" : "quiet"}`} onClick={() => onReviewed(meta?.version ?? 0)}
-            disabled={!!blocked} title={blocked || "Confirm that this pattern is still correct. Restarts the review interval."}><CalendarCheck size={16} />Mark as reviewed</button>}
-          {drafts && <a className="btn primary" href={editHref}><Pencil size={16} />Edit</a>}
+            {...whileViewing(blocked).props} title={blocked ? undefined : "Confirm that this pattern is still correct. Restarts the review interval."}><CalendarCheck size={16} />Mark as reviewed</button>}
+          {drafts && <ChangeLink className="btn primary" href={editHref}><Pencil size={16} />Edit</ChangeLink>}
         </>}>
         {status !== "draft" && <DocEngagement kind="process" id={process.id} title={doc.title} summary={doc.summary} actions={!actionsOnTabs}
           open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={view === "feedback" ? undefined : giveFeedback} />}

@@ -1,3 +1,4 @@
+import { announce } from "../lib/announce";
 import { focusSoon } from "../lib/focus";
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
@@ -5,7 +6,8 @@ import { ArrowLeft, Archive, Braces, EyeOff, History, RotateCcw, Sparkles, Trash
 import type { DocMeta, Issue, Membership, Process, Standard, TargetKind } from "../types";
 import { conflictOf, useDraft, type Conflict, type Draft } from "../lib/draft";
 import { author, baseBehindSentence, clock, draftKindOf, draftMovedOn, draftRevisionToSend, draftSaveBase, saveCallOf, statusChangedSentence, editState, exampleIssues, isExampleIssue, issueText, statusChangeBlocked, steppedMessage, movedItem, movedMessage, moveOf, publishList, publishSkillLine, savedByText, partsText, whoPublishesParts, whoPublishesShort, lastSavedByOther, type DraftKind } from "../lib/editing";
-import { compare, describeChange, type Change } from "../lib/diff";
+import { cap, compare, describeChange, fieldName, itemWords, type Change } from "../lib/diff";
+import { STEP_META } from "../lib/stepMeta";
 import { belongsRefused, canPublish, draftAudience, publishPlaces } from "../lib/rights";
 import { membersOf } from "../lib/members";
 import { platformName, practiceName } from "../lib/catalog";
@@ -200,6 +202,13 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
     }
     if (!unpublished) startBase.current = r.base;
     rebaseTo.current = null;
+    if (r.ended) {
+      // the same as what readers see: no draft any more, nothing to publish; the next change starts one
+      setWorking(null);
+      opts.current.onDraftMeta(null);
+      announce("Nothing left to publish: the draft is the same as what readers see, so it ended.");
+      return 0;
+    }
     setWorking({ doc, base: r.base, revision: r.revision, updatedBy: r.updatedBy, updatedByName: r.updatedByName, updatedAt: r.updatedAt });
     opts.current.onDraftMeta({ updatedAt: r.updatedAt, updatedBy: r.updatedBy, updatedByName: r.updatedByName });
     // somebody retired, unpublished or saved the document meanwhile: said now, not only when publishing
@@ -307,7 +316,11 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   useEffect(() => { if (d.conflict?.draft) void opts.current.onRefresh().catch(() => {}); }, [d.conflict]);
   // an ordinary save refused because it was deleted (a draft that was never published)
   useEffect(() => { if (d.conflict && !d.conflict.exists && !d.conflict.draft) markGone(); }, [d.conflict]);
-  useEffect(() => { if (d.error) { editNotice.error(`The ${noun} could not be saved.`, d.error); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a failure says which action failed: a save made on the way to publishing is the publish's
+  const publishing = useRef(false);
+  useEffect(() => { if (d.error) { editNotice.error(publishing.current ? "The changes could not be published." : `The ${noun} could not be saved.`, d.error); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a conflict that opens replaces the failure before it: the dialog is what is true now
+  useEffect(() => { if (d.conflict) editNotice.clearFailure(); }, [d.conflict]);
 
   const drawable = useMemo(() => o.drawable(d.draft), [d.draft, o.drawable]); // eslint-disable-line react-hooks/exhaustive-deps
   // the checker's findings, and the example texts of something new (to fix before publishing only)
@@ -335,6 +348,17 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
     if (!a || !b) return undefined;
     try { const c = compare(kind, a, b, catalog); return c.find((x) => x.kind !== "changed") ?? c[0]; } catch { return undefined; }
   };
+  // a step's kind and the service it requests are said by what they are again: "service it requests
+  // back to “Penetration test”", "kind of step back to “Task”" (STEP_META's words, the service's name)
+  const valuedStep = (dir: "undo" | "redo", c: Change | undefined, now: T): string | undefined => {
+    if (!c || c.kind !== "changed" || !c.id || !c.details?.some((x) => x === fieldName("service", "step") || x === fieldName("type", "step"))) return undefined;
+    const step = (items(now) as { id: string; type?: string; service?: string }[]).find((x) => x.id === c.id);
+    if (!step) return undefined;
+    const value = (x: string) => x === fieldName("service", "step") ? (step.service ? catalog.services?.find((sv) => sv.id === step.service)?.name ?? step.service : "")
+      : x === fieldName("type", "step") ? (step.type ? STEP_META[step.type as keyof typeof STEP_META]?.label ?? step.type : "") : undefined;
+    const parts = c.details.map((x) => { const v = value(x); return v === undefined ? `${x} ${dir === "undo" ? "as before" : "changed again"}` : v ? `${x} ${dir === "undo" ? "back to" : "again"} “${v}”` : `${x} ${dir === "undo" ? "as before" : "changed again"}`; });
+    return `${cap(itemWords(c))}: ${parts.join(", ")}.`;
+  };
   // words for a tooltip: never a reason for the screen to fail
   const describe = (a: T | undefined, b: T | undefined) => { try { const c = mainChange(a, b); return c ? describeChange(c) : ""; } catch { return ""; } };
   // a move is named by the step or requirement that moved, not by a neighbour whose arrows changed with it
@@ -345,6 +369,8 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   }, [d.previous, d.draft]); // eslint-disable-line react-hooks/exhaustive-deps
   // the screen's messages end when it is left
   useEffect(() => () => editNotice.clear(), []);
+  // a message's Undo undoes its own change or is gone: the next change of the draft ends it
+  useEffect(() => { editNotice.draftChanged(); }, [d.draft]);
   const [reveal, setReveal] = useState<{ item: string; n: number } | null>(null);
   useEffect(() => {
     const st = d.stepped;
@@ -357,7 +383,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       const it = moved ? (items(st.to).find((x) => x.id === moved) as { id: string; title?: string }) : undefined;
       said = it
         ? movedMessage(st.dir, kind === "process" ? "Step" : "Requirement", kind === "process" ? it.title ?? "" : it.title?.trim() ? `${it.id} ${it.title}` : "", kind === "process" ? `Step ${items(st.to).indexOf(it) + 1}` : `Requirement ${it.id}`)
-        : steppedMessage(st.dir, mainChange(st.from, st.to));
+        : valuedStep(st.dir, mainChange(st.from, st.to), st.to) ?? steppedMessage(st.dir, mainChange(st.from, st.to));
     } catch { /* the plain words */ }
     editNotice.info(said);
     const before = new Map(items(st.from).map((x) => [x.id, JSON.stringify(x)]));
@@ -371,6 +397,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   const [panel, setPanel] = useState<Panel>(null);
   const [dialog, setDialog] = useState<null | "publish" | "versions" | "ai" | "retire">(null);
   const [publishConflict, setPublishConflict] = useState<{ c: Conflict; note: string } | null>(null);
+  useEffect(() => { if (publishConflict) editNotice.clearFailure(); }, [publishConflict]);
   const [busy, setBusy] = useState(false);
   // publishing over a version published since these changes were started: the version they were
   // started from, and who published since, to mark the lines that would undo their change
@@ -460,7 +487,10 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       return false;
     }
     setNotice(null);
-    return d.save("", keepStatus);
+    const ok = await d.save("", keepStatus);
+    // a save that worked ends the failure of saving, also when it says nothing itself
+    if (ok) editNotice.clearFailure();
+    return ok;
   };
   const tryPublish = () => {
     if (busy || d.saving) return;
@@ -502,7 +532,10 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
     }
     // what is on screen goes into the working draft first; when that is refused, the conflict
     // dialog takes over from the Publish dialog
-    if (d.dirty && !(await d.save("", keepStatus))) { setDialog(null); return false; }
+    publishing.current = true;
+    const stored = !d.dirty || await d.save("", keepStatus).finally(() => { publishing.current = false; });
+    publishing.current = false;
+    if (!stored) { setDialog(null); return false; }
     const w = workingNow.current;
     if (!w) return false;
     try {
@@ -629,7 +662,8 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       {dialog === "publish" && (
         <PublishDialog noun={noun} first={unpublished} version={version} blocked={publishBlocked}
           lastSavedBy={lastSavedByOther(lastSaver, me, d.dirty)} lastSavedAt={lastSaver?.updatedAt}
-          changes={unpublished ? [] : publishList(kind, stored, d.clean, catalog, since?.base)} since={since?.who} skill={publishSkillLine(kind, d.clean)}
+          changes={unpublished ? [] : publishList(kind, stored, d.clean, catalog, since?.base)} since={since?.who}
+          skill={publishSkillLine(kind, d.clean, unpublished, !unpublished && publishList(kind, stored, d.clean, catalog, since?.base).length === 0)}
           onPublish={(note) => publish(note)} onClose={() => setDialog(null)} />
       )}
       {dialog === "versions" && <HistoryDialog<T> kind={kind} id={id} title={stored.title} onClose={() => setDialog(null)} draftKept={!unpublished}
@@ -698,8 +732,10 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       publish: {
         label: "Publish…", run: tryPublish, busy: busy || d.saving,
         // nothing to publish: off; problems, rights or JSON: visibly unavailable, but pressing it says why
-        blocked: publishBlocked === "There are no changes to publish." ? publishBlocked : undefined,
-        unavailable: publishBlocked && publishBlocked !== "There are no changes to publish." ? publishBlocked : undefined,
+        // who publishes it (a member, an owner of only part of it): unavailable, its reason the line that
+        // names them and says the draft waits for them; never a pop-up over that line
+        blocked: publishBlocked === "There are no changes to publish." || (publishRight && publishBlocked === publishRight) ? publishBlocked : undefined,
+        unavailable: publishBlocked && publishBlocked !== "There are no changes to publish." && publishBlocked !== publishRight ? publishBlocked : undefined,
       },
       more,
       banners: hasBanners ? banners : undefined,

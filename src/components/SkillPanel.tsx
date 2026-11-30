@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert } from "./Alert";
 import { Bot, Check, Download, FileText, Pencil, Sparkles } from "lucide-react";
 import type { Skill, SkillDetail, TargetKind } from "../types";
-import { loadSkill, loadSkills, loadSkillVersion, putSkillExtra } from "../lib/store";
-import { CopyButton, LoadError, Loading, notify, unavailable, UnavailableWhy } from "./ui";
+import { ApiError, loadSkill, loadSkills, loadSkillVersion, putSkillExtra } from "../lib/store";
+import { GuidanceConflict } from "./GuidanceConflict";
+import { CopyButton, LoadError, Loading, notify, unavailable, UnavailableWhy, whileViewing, VIEWING_WHY } from "./ui";
 import { formatDate } from "../lib/dates";
 import { useChangeBlocked, usePerms } from "../lib/session";
 import { canDraft, type Belongs } from "../lib/rights";
@@ -53,10 +54,13 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  // the guidance as it was when the person opened it, and what is stored now when that changed meanwhile
+  const [opened, setOpened] = useState("");
+  const [theirs, setTheirs] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setDetail(null); setVersion(0); setEditing(false); setError(""); setSaveError("");
-    loadSkill(id).then((d) => { setDetail(d); setContent(d.content); setExtra(d.skill.extra); }, (e) => setError(e.message));
+    loadSkill(id).then((d) => { setDetail(d); setContent(d.content); setExtra(d.skill.extra); setOpened(d.skill.extra); }, (e) => setError(e.message));
   }, [id]);
   useEffect(load, [load]);
 
@@ -71,14 +75,17 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
     // on failure the version that was shown stays: an error is never shown as if it were the skill
     try { const text = await loadSkillVersion(id, v); setVersion(v); setContent(text); } catch (e) { notify.error(`Version ${v} could not be loaded.`, e); }
   };
-  const saveExtra = async () => {
+  // saved from the guidance the person opened (`from`): two people at once never erase each other's
+  const saveExtra = async (from: string = opened) => {
     setSaving(true); setSaveError("");
     try {
-      const d = await putSkillExtra(id, extra);
-      setDetail(d); setContent(d.content); setVersion(0); setEditing(false); onChanged?.();
-      announce(`Saved. The ${word} carries this guidance from now on.`);
-      focusSoon(() => document.querySelector<HTMLElement>(".skill-extra .btn.small"));
+      const d = await putSkillExtra(id, extra, from);
+      setDetail(d); setContent(d.content); setVersion(0); setEditing(false); setTheirs(null); onChanged?.();
+      announce(extra.trim() ? `Saved. The ${word} carries this guidance from now on.` : "Extra guidance removed.");
+      // the button that now shows it, brought into view (the skill above may have grown)
+      focusSoon(() => { const b = document.querySelector<HTMLElement>(".skill-extra .btn.small"); b?.scrollIntoView({ block: "nearest" }); return b; });
     } catch (e) {
+      if (e instanceof ApiError && e.theirs !== undefined) { setTheirs(e.theirs); return; }
       setSaveError((e as Error).message); // what was typed stays in the field
       announce(sentences("The guidance was not saved", (e as Error).message, "What you typed is still here"), "assertive");
     } finally { setSaving(false); }
@@ -87,6 +94,10 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
 
   return (
     <div className="skill-panel">
+      {theirs !== null && <GuidanceConflict word={word} mine={extra} theirs={theirs}
+        onKeep={() => setTheirs(null)}
+        onTheirs={() => { setExtra(theirs); setOpened(theirs); setTheirs(null); }}
+        onMine={() => { const now = theirs; setTheirs(null); void saveExtra(now); }} />}
       {!onTab && (
         <header className="skill-head">
           <span className={`skill-icon ${skill.kind}`}><K.icon size={20} /></span>
@@ -103,7 +114,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
       <div className="skill-get">
         <p className="skill-purpose">{skillPurpose(skill.kind, skill.sourceKind)}{" "}
           {skill.active
-            ? <>Download it and save it as <code>{skill.path}</code> in your repository: your AI coding assistant finds it there by itself. It is made again each time the {noun} is published.</>
+            ? <>Download it and save it as <code>{skill.path}</code> in your repository: your AI coding assistant finds it there by itself. It is made again each time the {noun} is published or its extra guidance changes.</>
             : <>The last version is kept for reference.</>}
           {improve}</p>
         <a className={`btn ${skill.active ? "primary" : ""}`.trim()} href={`/api/skills/${skill.id}/download${version ? `?version=${version}` : ""}`} download>
@@ -118,11 +129,11 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
           <label className="skill-version"><span className="skill-version-long" aria-hidden="true">{K.label} version</span><span className="skill-version-short" aria-hidden="true">Version</span>
             <select aria-label={`${K.label} version`} value={version} onChange={(e) => show(Number(e.target.value))}>
               <option value={0}>{skill.version} (latest)</option>
-              {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)}</option>)}
+              {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)} · {madeBy(v, versions, noun, true)}</option>)}
             </select>
           </label>
           {/* which version of the pattern or standard this text was made from */}
-          {shownVersion && <span className="muted small skill-source">made from version {shownVersion.sourceVersion} of the {noun}</span>}
+          {shownVersion && <span className="muted small skill-source">{madeBy(shownVersion, versions, noun)}</span>}
         </>}
         tools={<><span className="spacer" /><CopyButton label="Copy" name={`Copy the ${word}${version ? `, version ${version}` : ""}`} copied={`The ${word} is copied.`} text={() => content} /></>} />
 
@@ -137,7 +148,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
               {!skill.active && <p className="muted small">This {word} is withdrawn: the guidance is kept and goes into it once its {noun} is published again.</p>}
               {saveError && <LoadError what="The guidance was not saved." error={`${saveError} What you typed is still here.`} />}
               <div className="btn-row">
-                <button className="btn" {...unavailable(blocked || (saving && "Saving, a moment."), "extra-save-why").props} onClick={() => { if (!saving && !blocked) saveExtra(); }}><Check size={15} />{saving ? "Saving…" : skill.active ? `Save to the published ${word}` : "Save the guidance"}</button>
+                <button className="btn" {...unavailable(blocked || (saving && "Saving, a moment."), blocked ? VIEWING_WHY : "extra-save-why").props} onClick={() => { if (!saving && !blocked) saveExtra(); }}><Check size={15} />{saving ? "Saving…" : skill.active ? `Save to the published ${word}` : "Save the guidance"}</button>
                 <UnavailableWhy id="extra-save-why" reason={blocked || (saving && "Saving, a moment.")} />
                 <button className="btn ghost" onClick={() => { setEditing(false); setExtra(skill.extra); setSaveError(""); }}>Cancel</button>
               </div>
@@ -145,7 +156,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
           ) : (
             <>
               {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={guidanceBase(skill.extra, 3)} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
-              {canEdit && <button className="btn small" onClick={() => setEditing(true)}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
+              {canEdit && <button className="btn small" onClick={() => { setOpened(skill.extra); setExtra(skill.extra); setEditing(true); }}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
             </>
           )}
         </section>
@@ -171,7 +182,7 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   const improve = canDraft(perms, kind, revision as Belongs | undefined);
   // viewing as somebody else: the link stays where it is, unavailable, with the reason (as Edit does)
   const improveLink = (words: string) => (blocked
-    ? <> <button type="button" className="link-btn improve-skill" disabled title={blocked} aria-disabled="true">{words}</button></>
+    ? <> <button type="button" className="link-btn improve-skill" {...whileViewing(blocked).props}>{words}</button></>
     : <> <a className="improve-skill" href={href({ page: kind === "process" ? "edit-process" : "edit-standard", id })} onClick={() => askForWorkbench(kind, id)}>{words}</a></>);
 
   if (error) return <LoadError what="The skills could not be loaded." error={error} onRetry={load} />;
@@ -192,3 +203,13 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   );
 }
 
+/**
+ * What made a version of a skill, from what is stored: the version of the pattern or standard it
+ * was made from; when the one before was made from the same version, it was made again because its
+ * extra guidance (or a name in the lists it shows) changed.
+ */
+export function madeBy(v: { version: number; sourceVersion: number }, all: { version: number; sourceVersion: number }[], noun: string, short = false): string {
+  const before = all.find((x) => x.version === v.version - 1);
+  if (before && before.sourceVersion === v.sourceVersion) return short ? "extra guidance or a name changed" : `made again from version ${v.sourceVersion} of the ${noun}: its extra guidance or a name in the lists changed`;
+  return short ? `from ${noun} version ${v.sourceVersion}` : `made from version ${v.sourceVersion} of the ${noun}`;
+}

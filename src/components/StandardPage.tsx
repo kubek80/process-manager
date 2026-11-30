@@ -1,3 +1,4 @@
+import { ChangeLink } from "./ChangeLink";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Alert } from "./Alert";
 import { ArrowUpRight, Bot, CalendarCheck, Flag, ListChecks, Pencil, Workflow, X } from "lucide-react";
@@ -24,7 +25,7 @@ import { DraftLine, HistoryDialog, NotShown } from "./Editing";
 import { LEVEL, RequirementCard } from "./Requirements";
 import { RESOURCE_KINDS } from "./Resources";
 import { SourceSkills } from "./SkillPanel";
-import { scrollBehavior, useLayer } from "./ui";
+import { scrollBehavior, useLayer, whileViewing } from "./ui";
 
 export { LEVEL } from "./Requirements";
 
@@ -162,8 +163,8 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
         actions={<>
           {/* the review belongs to the team that issues the standard, and to whoever may edit it */}
           {(editor || manages) && review.state !== "none" && status !== "draft" && <button className={`btn ${review.state === "soon" || review.state === "overdue" ? "review-due" : "quiet"}`} onClick={() => onReviewed(meta?.version ?? 0)}
-            disabled={!!blocked} title={blocked || "Confirm that this standard is still correct. Restarts the review interval."}><CalendarCheck size={16} />Mark as reviewed</button>}
-          {drafts && <a className="btn primary" href={editHref}><Pencil size={16} />Edit</a>}
+            {...whileViewing(blocked).props} title={blocked ? undefined : "Confirm that this standard is still correct. Restarts the review interval."}><CalendarCheck size={16} />Mark as reviewed</button>}
+          {drafts && <ChangeLink className="btn primary" href={editHref}><Pencil size={16} />Edit</ChangeLink>}
         </>}>
         {status !== "draft" && <DocEngagement kind="standard" id={standard.id} title={doc.title} summary={doc.summary} actions={!actionsOnTabs}
           open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={view === "feedback" ? undefined : giveFeedback} />}

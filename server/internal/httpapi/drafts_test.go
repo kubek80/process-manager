@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http/httptest"
 	"net/url"
@@ -374,7 +375,7 @@ func TestARecreatedDraftKeepsTheVersionItsWorkCameFrom(t *testing.T) {
 	status, body = a.do("POST", draftPath(docs.Process, gcp, "publish", 1)+fmt.Sprintf("&over=%d", v+1), nil)
 	wantStatus(t, status, 200, body)
 	// a version that is not one of this process, or one that does not exist yet
-	a.startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "", ""))
+	a.startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "Alex's name", "Alex's next name")) // a draft differs from what is published: one equal to it is no draft
 	must(t, e.deps.Docs.DiscardDraft(bg, docs.Process, gcp, 1, nil, nil))
 	status, body = a.do("PUT", drafts+"?rev=0&base=0", e.body(docs.Process, gcp, "", ""))
 	wantError(t, status, body, 400, "The version the draft was started from is not a version of this pattern.")
@@ -384,7 +385,7 @@ func TestARecreatedDraftKeepsTheVersionItsWorkCameFrom(t *testing.T) {
 
 func TestDraftAnswersNameThePerson(t *testing.T) {
 	e := setup(t, nil)
-	out := e.as(jordan).startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "", ""))
+	out := e.as(jordan).startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "Request a GCP project", "Request a GCP project, drafted"))
 	if out["updatedByName"] != "Jordan Platform" || out["updatedBy"] != jordan {
 		t.Fatalf("put: %v", out)
 	}
@@ -588,4 +589,26 @@ func TestAWorkingDraftGivesNothingAway(t *testing.T) {
 			t.Errorf("%s: %s", call.tool, data)
 		}
 	}
+}
+
+// Save draft that leaves the draft the same as what readers see ends it: the answer says so, the
+// log has its own words, and there is no draft any more to publish.
+func TestADraftTypedBackToThePublishedVersionEnds(t *testing.T) {
+	e := setup(t, nil)
+	a := e.as(alex)
+	a.startDraft(docs.Process, gcp, e.body(docs.Process, gcp, "Request a GCP project", "Request a GCP project, drafted"))
+	status, body := a.do("PUT", drafts+"?rev=1", e.body(docs.Process, gcp, "", ""))
+	wantStatus(t, status, 200, body)
+	if body["ended"] != true || num(body["revision"]) != 0 {
+		t.Fatalf("answer: %v", body)
+	}
+	if _, err := e.deps.Docs.GetDraft(bg, docs.Process, gcp); !errors.Is(err, docs.ErrNotFound) {
+		t.Fatalf("the draft is still there: %v", err)
+	}
+	entries, _ := e.deps.Audit.Recent(bg, 1)
+	if entries[0].Action != "process.draft-same" || entries[0].Target != gcp || entries[0].Email != alex {
+		t.Fatalf("audit: %+v", entries[0])
+	}
+	status, body = a.do("POST", draftPath(docs.Process, gcp, "publish", 1), nil)
+	wantStatus(t, status, 409, body)
 }

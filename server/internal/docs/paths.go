@@ -69,6 +69,15 @@ func otherServiceNameClashes(services []Named) []string {
 func nameClashes(key, one, many string, entries []Named, unique bool) []string {
 	var out []string
 	k := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+	// an entry whose name another has too is named with its id, so that it can be told from its twin
+	twin := func(i int) string {
+		for j, x := range entries {
+			if j != i && k(x.Name) != "" && k(x.Name) == k(entries[i].Name) {
+				return fmt.Sprintf(" (the one with the id “%s”)", entries[i].ID)
+			}
+		}
+		return ""
+	}
 	for i, e := range entries {
 		if unique && k(e.Name) != "" {
 			for j := 0; j < i; j++ {
@@ -103,7 +112,7 @@ func nameClashes(key, one, many string, entries []Named, unique bool) []string {
 					continue
 				}
 				if k(o.Name) == k(also) {
-					out = append(out, fmt.Sprintf("%s[%d].alsoCalled: The %s “%s” is also called “%s”, which is the name of the %s “%s”: take it off “%s”.", key, i, one, e.Name, also, one, o.Name, e.Name))
+					out = append(out, fmt.Sprintf("%s[%d].alsoCalled: The %s “%s” is also called “%s”, which is the name of the %s “%s”: take it off “%s”%s.", key, i, one, e.Name, also, one, o.Name, e.Name, twin(i)))
 					break
 				}
 				same := false

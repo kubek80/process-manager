@@ -133,7 +133,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
         { text: "The revision sent is the one the changes on screen were made from (`editedFrom`, kept per document object in `revOfDoc`), not `working.revision`: with the newest revision a second tab would overwrite a draft it never saw.", at: "const rev = unpublished ? draftRevisionToSend(editedFrom(), over) : base;" },
         { text: "The fallback to the working draft runs only for a document still `status: \"draft\"`: a refused first publication (`status: \"active\"`) must fail visibly, never land silently in a draft that readers do not see.", at: "if (notFinished(e, doc)) { const v = await saveWorking(doc, 0, docBase); keptAsDraft(e); return v; }" },
         { text: "The working-draft calls answer `404` for one the person may not see and for a deleted document whose deletion the caller cannot be told of (no `known` or `base` version of theirs: `putDraft`, `deletion` in `server/internal/httpapi`); here a `404` is turned into the deleted conflict, so the person gets \"Save mine and bring it back\" instead of a bare error.", at: "if (e instanceof ApiError && e.status === 404) {" },
-        { text: "Unsaved changes go into the working draft before `POST …/publish`; if that save is refused, nothing is published and the conflict dialog takes over: what is published is always what was saved last.", at: 'if (d.dirty && !(await d.save("", keepStatus))) { setDialog(null); return false; }' },
+        { text: "Unsaved changes go into the working draft before `POST …/publish`; if that save is refused, nothing is published and the conflict dialog takes over: what is published is always what was saved last.", at: 'if (!stored) { setDialog(null); return false; }' },
         { text: "A draft conflict met while publishing goes to the working-draft dialog (`raiseConflict`); only a version conflict opens `PublishConflict`.", at: "if (c.draft) { d.raiseConflict(c); return false; }" },
         { text: "Retire, Bring back and Unpublish are offered only while no working draft and no unsaved changes exist (`statusBlock`); the server refuses them too while a working draft exists (`DraftPending` in `docs.Store.Save`, answered by `draftPending` in `server/internal/httpapi/drafts.go`).", at: 'label: "Retire…"' },
         { text: "Retire, Bring back, Unpublish and Delete are shown only to whoever may publish the document as it is stored (`canPublish` without the new placement); this only hides them, the server refuses a member (`notPublisher` in `server/internal/httpapi/content.go`).", at: "const mayChangeStored = canPublish(perms, kind, d.saved);" },
@@ -198,11 +198,19 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       tests: ["src/lib/__tests__/draftState.test.ts"],
     },
     {
+      path: "src/lib/mergeLists.ts",
+      role: "Two people changing the lists at once: a three-way merge by entry for the conflict dialog's \"Keep both\", saved through the one save of `useDraft` (`keepBoth`).",
+      requirements: [
+        { text: "An entry both changed in the same field differently is a conflict, named by entry and field: the merge keeps theirs there and the dialog does not offer Keep both.", at: "if (both.length) { out.conflicts.push({ list: key, id: te.id, name: nameOf(te, me, be), fields: both }); result.push(te); continue; }" },
+      ],
+      tests: ["src/lib/__tests__/mergeLists.test.ts"],
+    },
+    {
       path: "src/components/Editing.tsx",
       role: "Shared by the pages that edit something: the screen's messages, the conflict dialog, the save bar of the lists, the error boundary, the list of versions and the reader's draft line.",
       requirements: [
         { text: "Each new message dismisses the one before: its Undo calls `d.undo`, which steps back from the newest change, so an older message's Undo would take back something else. `EditSession` clears the last one when the screen is left.", at: "if (editMessage !== null) notify.dismiss(editMessage);" },
-        { text: "\"Save mine over theirs\" is off while the rights or the JSON stop a save (`blocked`): the person can then only continue from theirs, never push something the server would refuse.", at: "disabled={busy || !!blocked} onClick={run(() => d.keepMine())}" },
+        { text: "\"Save mine over theirs\" is unavailable while the rights, the JSON or viewing as somebody else stop a save (`blocked`, said in the dialog's warning, which describes it; a press does nothing): the person can then only continue from theirs, never push something the server would refuse.", at: "{...stop.props} onClick={stop.guard(run(() => d.keepMine()))}" },
         { text: "The boundary forgets its fault whenever the draft changes (`resetKey`), so an Undo that removes the cause brings the screen back without a reload.", at: "return props.resetKey !== state.key ? { error: null, key: props.resetKey, saved: \"\" } : null;" },
       ],
       tests: ["e2e/versions.spec.ts", "e2e/editing.spec.ts"],
@@ -216,9 +224,10 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
         { text: "The editing screen's messages and the checker's list are placed over the fields column through CSS variables on the page, removed when the screen is left or the fields are not shown: messages on every other page keep their place.", at: "const clear = () => names.forEach((n) => root.style.removeProperty(n));" },
         { text: "The preview (`main.edit-middle`) comes after the fields in the page, as on the screen: Tab and screen readers meet outline, fields, preview, and \"Skip to the page\" (`skipToPage` in `App.tsx`) still lands on the preview, the editing screen's own main region.", at: '<main className={`edit-middle ${showSkill ? "on-skill" : ""}`} aria-label={showSkill ? "The skill" : "What readers will see"}>' },
         { text: "A press within `DELETE_PAUSE` of the delete button appearing is ignored: after a delete the next item's button is under the same pointer, and a double click would delete it too.", at: "onClick={() => { if (!disabled && deleteReady(shown.current, performance.now())) onDelete(); }}" },
+        { text: "The frame of the editing screen never scrolls (`overflow: clip`, and a scroll that happens all the same, such as a browser bringing a field into view, is put back at once): only its columns scroll, so the bar never leaves the top. Test: `e2e/editframe.spec.ts` and the keyboard walk.", at: "const back = () => { if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } };" },
         { text: "The Publish dialog does nothing while publishing is blocked (`blocked` is the reason, shown on its button).", at: "if (blocked || busy) return;" },
       ],
-      tests: ["e2e/editor.spec.ts", "e2e/editscreen.spec.ts", "e2e/unnamed.spec.ts", "e2e/layout.spec.ts"],
+      tests: ["e2e/editor.spec.ts", "e2e/editscreen.spec.ts", "e2e/unnamed.spec.ts", "e2e/layout.spec.ts", "e2e/editframe.spec.ts"],
     },
     {
       path: "src/components/SkillWorkbench.tsx",
@@ -302,6 +311,14 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       tests: ["e2e/editscreen.spec.ts", "e2e/editor.spec.ts"],
     },
     {
+      path: "src/components/FindBox.tsx",
+      role: "The one find box of a long chooser (the service a step requests, a document's architectures): finds by names, other names and team, and says how many it shows.",
+      requirements: [
+        { text: "It only narrows what the chooser shows: what is chosen stays chosen and listed first, even when the words do not find it.", at: "export function FindBox" },
+      ],
+      tests: ["e2e/services.spec.ts"],
+    },
+    {
       path: "src/components/QuickAdd.tsx",
       role: "The small form that appears on an arrow of the map where a new step will go (its name, kind and who does it).",
       requirements: [{ text: "It only hands the new step's name, kind and participant to the page, which puts it on that arrow with `insertStep`; a name shorter than 3 characters adds nothing.", at: "if (ok) onAdd({ title: title.trim(), type, actor });" }],
@@ -361,7 +378,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
         { text: "The main button of the editing bar follows the brand only through the `-on-dark` tokens, readable on the bar's neutral dark in both themes.", at: "--eb-primary: var(--action-fill-on-dark);" },
         { text: "From 1100 to 1279 px the outline is the rail in a column of its own, so nothing covers the fields; opened, it lies over them.", at: ".edit-screen .edit-body { grid-template-columns: 64px 380px minmax(0, 1fr); }" },
         { text: "From 761 px the messages and the checker's list sit over the fields column, never on the map; on a phone they keep their own place.", at: "body:has(.edit-screen:not(.json)) .toasts { left: calc(var(--edit-fields-left) + 8px);" },
-        { text: "The columns are outline | fields | preview: choosing and editing side by side, the result after them; below 1100 px the outline slides over the fields, and the fields stay the first column.", at: ".edit-body { position: relative; display: grid; grid-template-columns: 256px 400px minmax(0, 1fr); min-height: 0; }" },
+        { text: "The columns are outline | fields | preview: choosing and editing side by side, the result after them; below 1100 px the outline slides over the fields, and the fields stay the first column.", at: ".edit-body { position: relative; display: grid; grid-template-columns: 256px 400px minmax(0, 1fr); min-height: 0; overflow: clip; }" },
       ],
       tests: ["e2e/layout.spec.ts"],
     },

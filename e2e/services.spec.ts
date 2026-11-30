@@ -444,6 +444,103 @@ test("the editor: white space kept as typed, its own Undo never reaches back pas
   expect(res.ok(), await res.text()).toBeTruthy();
 });
 
+test("the editor keeps the word after three backticks, offers Remove the link whenever the cursor is in one, and draws one focus ring", async ({ page }) => {
+  await signIn(page, ALEX);
+  await open(page, "/admin/services/dns-record-change");
+  const area = detail(page).locator(".rich-edit-area");
+  const tools = detail(page).getByRole("toolbar", { name: "Formatting" });
+  await area.locator("p").last().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  // the word after the backticks is text, never a language swallowed
+  await page.keyboard.type("```npm install");
+  await expect(area.locator("pre")).toHaveCount(0);
+  await expect(area).toContainText("```npm install");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("``` ");
+  await expect(area.locator("pre")).toHaveCount(1);
+  await page.keyboard.type("go build");
+  await expect(area.locator("pre")).toHaveText("go build");
+  // one ring: around the editor while its text has the keyboard, only the button's own on a button
+  const ring = () => page.locator(".rich-editor").evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(await ring()).toBe("solid");
+  expect(await area.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+  await tools.getByRole("button", { name: /^Bold/ }).focus();
+  expect(await ring()).toBe("none");
+  // a link: with the cursor just after its last letter, the box still offers to remove it
+  await area.locator("p").last().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("the form");
+  await page.keyboard.press("Shift+Home");
+  await tools.getByRole("button", { name: /^Link/ }).click();
+  await page.getByLabel("Address of the link").fill("https://example.com/form");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(area.locator("a")).toHaveText("the form");
+  await area.locator("a").click();
+  await page.keyboard.press("End");
+  await tools.getByRole("button", { name: /^Link/ }).click();
+  await expect(page.getByLabel("Address of the link")).toHaveValue("https://example.com/form");
+  await page.getByRole("button", { name: "Remove the link" }).click();
+  await expect(area.locator("a")).toHaveCount(0);
+  await expect(area).toContainText("the form");
+  // nothing is saved: the page's Discard puts the sample back
+  await page.locator(".cat-save").getByRole("button", { name: /^Discard/ }).click();
+});
+
+test("the New box of a unique-name list says a name is taken while it is typed, and Add says why it cannot be pressed", async ({ page }) => {
+  await signIn(page, ALEX);
+  await open(page, "/admin/services/dns-record-change");
+  await page.getByRole("button", { name: "New service" }).click();
+  const name = page.locator(".cat-new").getByLabel("Name");
+  await name.fill("dns RECORD change ");
+  const why = "There is already a service called “DNS record change”. Give this one another name.";
+  await expect(page.locator("#cat-new-taken")).toHaveText(why);
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  const addButton = page.getByRole("button", { name: "Add service" });
+  await expect(addButton).toHaveAttribute("aria-disabled", "true");
+  await expect(addButton).toHaveAccessibleDescription(why);
+  await addButton.click();
+  await expect(page.locator(".cat-new")).toBeVisible(); // nothing added
+  await name.fill("DNS record change, urgent");
+  await expect(page.locator("#cat-new-taken")).toHaveCount(0);
+  await expect(addButton).not.toHaveAttribute("aria-disabled", /.*/);
+});
+
+test("two people change the lists at once: the conflict says what each changed and Keep both saves both", async ({ page, request }) => {
+  await signIn(page, ALEX);
+  await open(page, "/admin/services/dns-record-change");
+  // mine: the summary of one service
+  const summary = detail(page).locator('[data-field="summary"]');
+  const was = await summary.inputValue();
+  await summary.fill(`${was} Mine.`);
+  // theirs, meanwhile: another service's other names, saved by Dana
+  const theirs = await changeLists(request, (c) => {
+    const s = c.services.find((x: { id: string }) => x.id !== "dns-record-change");
+    s.alsoCalled = [...(s.alsoCalled ?? []), "Theirs too"];
+  });
+  expect(theirs.ok(), await theirs.text()).toBeTruthy();
+  const other = (await readCatalog(request)).services.find((x: { alsoCalled?: string[] }) => x.alsoCalled?.includes("Theirs too"));
+  await page.locator(".cat-save").getByRole("button", { name: "Save changes" }).click();
+  const dialog = page.getByRole("dialog", { name: /saved first/ });
+  await expect(dialog).toContainText(other.name);
+  await expect(dialog).toContainText("DNS record change");
+  await dialog.getByRole("button", { name: "Keep both" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".cat-save-text")).toHaveCount(0);
+  const now = await readCatalog(request);
+  expect(now.services.find((x: { id: string }) => x.id === "dns-record-change").summary).toBe(`${was} Mine.`);
+  expect(now.services.find((x: { id: string }) => x.id === other.id).alsoCalled).toContain("Theirs too");
+  // put the sample back
+  const back = await changeLists(request, (c) => {
+    c.services.find((x: { id: string }) => x.id === "dns-record-change").summary = was;
+    const o = c.services.find((x: { id: string }) => x.id === other.id);
+    o.alsoCalled = o.alsoCalled.filter((n: string) => n !== "Theirs too");
+    if (!o.alsoCalled.length) delete o.alsoCalled;
+  });
+  expect(back.ok(), await back.text()).toBeTruthy();
+});
+
 test("Admin › Teams names the services a team performs, each leading to it under Services; an unknown team leaves the list's address", async ({ page }) => {
   await signIn(page, ALEX);
   await open(page, "/admin/teams/teams/network-team");

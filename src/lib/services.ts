@@ -50,6 +50,16 @@ export function findServices(c: Pick<Catalog, "teams" | "services">, q: string |
 const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /**
+ * Whether every word typed starts a word of `text` (any order, capitals do not count): the one
+ * compare of the choosers that find an entry by the names people use (a service, an architecture).
+ */
+export function findsWords(q: string, text: string): boolean {
+  const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const starts = wordsOf(text.toLowerCase());
+  return words.every((w) => forms(w).some((f) => starts.some((t) => t.startsWith(f))));
+}
+
+/**
  * A word searched for and its stem without a common ending, so that "cache" finds "caching" and
  * "requests" finds "request": each is matched at the start of a word ("port" finds "portal", not
  * "support"). A service's other names ("pentest") are words of it as its name is.

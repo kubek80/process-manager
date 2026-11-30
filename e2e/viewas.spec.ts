@@ -425,3 +425,55 @@ test("a page left open for one person refuses a change once another signed in be
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByRole("button", { name: "Your account" })).toHaveAttribute("title", /Alex Editor/);
 });
+
+// Rule: every control that would change something is unavailable in one way while viewing: it
+// takes the keyboard, is aria-disabled, its description is the viewing-as sentence, and a press does
+// nothing. Edit and Continue editing too. (Access and Theming are an admin's: an admin cannot view
+// the portal as themselves, so there is nobody to view them as; the unit guard covers their code.)
+test("while viewing, every control that would change something is focusable, aria-disabled and described by the sentence", async ({ page }) => {
+  test.setTimeout(120_000);
+  await viewFromAccess(page, "Alex Editor");
+  const sentence = REFUSAL("Alex Editor");
+  try {
+    const check = async (where: string, controls: ReturnType<Page["locator"]>[]) => {
+      for (const c of controls) {
+        const one = c.first();
+        await expect(one, where).toBeVisible();
+        await expect(one, where).toHaveAttribute("aria-disabled", "true");
+        await expect(one, where).toHaveAccessibleDescription(sentence);
+        await one.focus();
+        await expect(one, `${where}: it takes the keyboard`).toBeFocused();
+      }
+      // and nothing on the page is natively disabled with the sentence only as its title
+      expect(await page.locator(`[disabled][title="${sentence}"]`).count(), where).toBe(0);
+    };
+    await open(page, `/p/${GCP}`);
+    await check("a pattern", [page.getByRole("button", { name: "Edit" }), page.getByRole("button", { name: /^Mark as reviewed$/ }), page.getByRole("button", { name: /^Give feedback$/ }), page.getByRole("button", { name: /^Upvote / }), page.getByRole("button", { name: /^Bookmark / })]);
+    // a press does nothing: the editing screen does not open, no message
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    await expect(page).toHaveURL(new RegExp(`#/p/${GCP}`));
+    await expect(page.locator(".edit-bar")).toHaveCount(0);
+    await open(page, "/s/secure-logging/doc");
+    await check("a standard", [page.getByRole("button", { name: "Edit" }), page.getByRole("button", { name: /^Give feedback$/ })]);
+    await open(page, `/p/${GCP}/skills`);
+    await check("the Skills tab", [page.getByRole("button", { name: "Improve this skill" })]);
+    await open(page, "/admin/services/dns-record-change");
+    await check("Admin › Services", [page.getByRole("button", { name: "New service" }), page.getByRole("button", { name: /^Remove this service/ }), page.getByRole("button", { name: "Bold" })]);
+    // the fields: read, never changed; the form says why once
+    const form = page.locator("fieldset.cat-form");
+    await expect(form).toHaveAccessibleDescription(sentence);
+    const summary = page.getByRole("textbox", { name: /^Summary/ });
+    const before = await summary.inputValue();
+    await summary.focus();
+    await page.keyboard.type("x");
+    await expect(summary).toHaveValue(before);
+    await open(page, "/admin/tools/architectures/api-first");
+    await check("Admin › Tools", [page.getByRole("button", { name: "New architecture" }), page.getByRole("button", { name: "Move up" })]);
+    await open(page, "/team/cloud-platform-team");
+    await check("a team's page", [page.locator("section.group-docs").getByRole("button", { name: "New pattern" })]);
+    await open(page, "/requests");
+    await check("Requests", [page.getByRole("button", { name: "Ask for a pattern or standard" })]);
+  } finally {
+    await band(page).getByRole("button", { name: "Stop viewing" }).click();
+  }
+});

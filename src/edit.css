@@ -17,7 +17,9 @@
 /* in the dark look the ground is the ink itself: the bar is lifted a little so that it stays a bar */
 :root[data-theme="dark"], .look-dark { --eb-bg: var(--bar-2); }
 
-.edit-screen { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; background: var(--bg); }
+/* the frame never scrolls: `clip`, not `hidden`, so that no scrollIntoView or focus can move it (and with
+   it the editing bar); only the columns scroll (EditFrame also puts it back if anything ever does) */
+.edit-screen { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: clip; background: var(--bg); }
 .edit-screen > * { flex: none; }
 .edit-screen > .edit-body { flex: 1 1 0; }
 /* the JSON of the whole document takes the whole width */
@@ -114,7 +116,7 @@
 
 /* the three columns: outline | fields | what readers will see (the order of the page too, so Tab
    and screen readers meet them in the same order) */
-.edit-body { position: relative; display: grid; grid-template-columns: 256px 400px minmax(0, 1fr); min-height: 0; }
+.edit-body { position: relative; display: grid; grid-template-columns: 256px 400px minmax(0, 1fr); min-height: 0; overflow: clip; }
 /* a laptop: the map gets the room the side columns can spare */
 @media (max-width: 1500px) { .edit-body { grid-template-columns: 232px 372px minmax(0, 1fr); } }
 .edit-outline, .edit-middle, .edit-fields { min-height: 0; overflow: auto; overscroll-behavior: contain; }
@@ -650,3 +652,6 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 
 /* a field or box brought into view on a touch screen sits a little under the top of its column (placeInView) */
 @media (pointer: coarse) { .edit-screen :is(.field, input, textarea, select, .workbench-extra-file) { scroll-margin-top: 16px; } }
+/* the part of the skill about what is selected on the screen: marked quietly for a moment */
+.workbench-skill .skill-here { border-radius: 6px; box-shadow: 0 0 0 3px var(--accent-soft); transition: box-shadow .4s; }
+@media (prefers-reduced-motion: reduce) { .workbench-skill .skill-here { transition: none; } }

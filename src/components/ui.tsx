@@ -414,6 +414,19 @@ export function unavailable(reason: string | false | null | undefined, id: strin
     guard: <A extends unknown[]>(run: (...a: A) => unknown) => (...a: A) => { if (!off) run(...a); },
   };
 }
+/**
+ * The one sentence of viewing as another person (`useChangeBlocked`), written once on the page by the
+ * View-as band under this id: every control that would change something points at it.
+ */
+export const VIEWING_WHY = "viewing-as-why";
+/**
+ * A control that would change something, while an admin views the portal as somebody else: in
+ * the one way of `unavailable` (focusable, `aria-disabled`, the viewing-as sentence its
+ * description, the one muted style), and a press does nothing (the View-as band stops it). Never
+ * native `disabled` or a lone `title` for it. A form's fields: the form is described once.
+ */
+export const whileViewing = (blocked: string | false | null | undefined) => unavailable(blocked, VIEWING_WHY);
+
 /** The reason a control is unavailable, its description: visible where there is room (`shown`), else for screen readers only. */
 export function UnavailableWhy({ id, reason, shown }: { id: string; reason?: string | false | null; shown?: boolean }) {
   if (!reason) return null;

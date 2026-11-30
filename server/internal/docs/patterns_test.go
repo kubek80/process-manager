@@ -112,6 +112,8 @@ func TestOtherNamesOfTheServices(t *testing.T) {
 	for body, want := range map[string]string{
 		`[` + svc("a", "DNS record change", `"DNS change"`) + `,` + svc("b", "DNS zone", `"dns change"`) + `]`: "services[1].alsoCalled: The services “DNS record change” and “DNS zone” are both also called “dns change”: keep it on one of them.",
 		`[` + svc("a", "Pentest", "") + `,` + svc("b", "Penetration test", `"pentest"`) + `]`:                  "services[1].alsoCalled: The service “Penetration test” is also called “pentest”, which is the name of the service “Pentest”: take it off “Penetration test”.",
+		// two of the same name: the one to change is told from its twin by its id
+		`[` + svc("a", "Pentest", "") + `,` + svc("b", "Penetration test", `"pentest"`) + `,` + svc("c", "Penetration test", "") + `]`: "services[1].alsoCalled: The service “Penetration test” is also called “pentest”, which is the name of the service “Pentest”: take it off “Penetration test” (the one with the id “b”).",
 	} {
 		if err := clash(body); !errors.Is(err, docs.ErrInvalid) || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", body, err)

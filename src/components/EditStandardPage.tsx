@@ -128,6 +128,16 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
   // a standard that is still (almost) blank: say where to start
   const fresh = s.draftKind === "unpublished" && draft.requirements.length <= 2 && draft.requirements.some((r) => r.title === EXAMPLE.firstRequirement || r.statement === EXAMPLE.statement);
 
+  // a move says what it did, with its own Undo, as a delete does (the message goes at the next change)
+  const moveReq = (id: string, before: string | null) => {
+    const next = moveRequirementTo(draft, id, before);
+    if (next === draft) return;
+    noteMove(next, id);
+    setDraft(next);
+    const r = next.requirements.find((x) => x.id === id);
+    const at = next.requirements.findIndex((x) => x.id === id) + 1;
+    editNotice.info(`Requirement ${id}${r?.title?.trim() ? ` “${shortName(r.title)}”` : " (no name yet)"} is now number ${at} of ${next.requirements.length}.`, { label: "Undo", run: () => d.undo() });
+  };
   let fields;
   if (!drawable) fields = <p className="empty-hint pad">Repair the JSON first: its problems are listed next to it.</p>;
   else if (current) {
@@ -144,7 +154,7 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
         if (neighbour) selectReq(neighbour.id); else { selectReq(null); setSection("requirements"); }
         focusSelectedInOutline(neighbour?.title);
       }}
-      onMove={(before) => { const next = moveRequirementTo(draft, current.id, before); noteMove(next, current.id); setDraft(next); }}
+      onMove={(before) => moveReq(current.id, before)}
       onAddAfter={() => add(current.id)} />;
   } else {
     const head = <h2 className="fields-section-title">{sectionLabel}</h2>;
@@ -158,8 +168,9 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
               onFocus={(e) => { if (draft.summary === EXAMPLE.standardSummary) e.target.select(); }} /></Field>
             <Field label="Issued by" hint="The team that reviews it, answers feedback and grants exceptions">
               <select data-field="owner" value={draft.owner} onChange={(e) => set({ owner: e.target.value })}>
+                {!draft.owner && <option value="">Choose…</option>}
                 <TeamOptions />
-                {!catalog.teams.some((t) => t.id === draft.owner) && <option value={draft.owner}>{draft.owner} (not in the list)</option>}
+                {!!draft.owner && !catalog.teams.some((t) => t.id === draft.owner) && <option value={draft.owner}>{draft.owner} (not in the list)</option>}
               </select>
             </Field>
           </EditSection>
@@ -237,15 +248,15 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
           onSelect={(e) => choose({ section: e.section, item: e.item })}
           onEnter={() => { s.setPanel("fields"); focusFirstField(); }}
           onAdd={{ section: "requirements", label: "Add a requirement", placeholder: "Short name of the rule", run: (name) => { const r = appendRequirement(draft, name); setDraft(r.standard); selectReq(r.id); } }}
-          onMove={(id, before) => { const next = moveRequirementTo(draft, id, before); noteMove(next, id); setDraft(next); }}
+          onMove={(id, before) => moveReq(id, before)}
           onNudge={(id, dir) => {
             const ids = draft.requirements.map((r) => r.id), i = ids.indexOf(id);
-            const put = (before: string | null) => { const next = moveRequirementTo(draft, id, before); noteMove(next, id); setDraft(next); };
+            const put = (before: string | null) => moveReq(id, before);
             if (dir === -1 && i > 0) put(ids[i - 1]);
             if (dir === 1 && i >= 0 && i < ids.length - 1) put(ids[i + 2] ?? null);
           }} /> : null}
         workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `standard/${standard.id}`,
-          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} changes={publishList("standard", standard, s.d.clean, catalog).map((l) => l.text)} /> } : undefined}
+          render: (goTo) => <SkillWorkbench kind="standard" here={reqId ? { requirement: reqId } : undefined} doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} changes={publishList("standard", standard, s.d.clean, catalog).map((l) => l.text)} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

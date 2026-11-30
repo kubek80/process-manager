@@ -815,6 +815,9 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {
 		return
 	}
 	if err := a.validateFormat(kind, body); err != nil {
+		if kind == docs.Catalog {
+			err = withListProblems(err, body) // everything at once, as the app's checker says it
+		}
 		a.fail(w, r, err)
 		return
 	}
@@ -972,7 +975,7 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, sv saving) {
 		draftPending(w, kind, pending)
 		return
 	case errors.As(err, &dc):
-		draftConflict(w, dc)
+		a.draftConflict(w, r, kind, id, dc)
 		return
 	case errors.Is(err, docs.ErrPublished):
 		writeError(w, 409, fmt.Sprintf("This %s is published: its unpublished changes are published with Publish, not saved over it.", word[kind]))
@@ -1261,4 +1264,19 @@ func (a *api) historyVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, body)
+}
+
+// withListProblems adds to a refusal of the lists' format what the lists' own check finds in them
+// (names that clash, entries that are not there): one refusal says everything at once, as the
+// app's checker does (validateCatalog), never one problem after another.
+func withListProblems(formatErr error, body []byte) error {
+	var l docs.Lists
+	if json.Unmarshal(body, &l) != nil {
+		return formatErr
+	}
+	cerr := docs.Check(docs.Catalog, body, l)
+	if cerr == nil {
+		return formatErr
+	}
+	return fmt.Errorf("%w; %s", formatErr, strings.TrimPrefix(cerr.Error(), docs.ErrInvalid.Error()+": "))
 }

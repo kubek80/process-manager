@@ -8,7 +8,7 @@ import {
 } from "../lib/requests";
 import { createRequest, go, href, loadRequests, setRequestState, voteRequest, withdrawRequest } from "../lib/store";
 import { useChangeBlocked, usePerms } from "../lib/session";
-import { confirmDialog, Field, LoadError, Loading, Modal, notify, useLayer } from "./ui";
+import { confirmDialog, Field, LoadError, Loading, Modal, notify, useLayer, whileViewing } from "./ui";
 import { KindTag } from "./marks";
 import "../requests.css";
 import { formatDate } from "../lib/dates";
@@ -121,7 +121,7 @@ export function RequestsPage({ state, kind, processes, standards }: {
           <h1>Requests</h1>
           <p className="lead">Missing a pattern or standard? Ask for it, and vote for what others asked for: the most wanted come first. Whoever looks after that kind of content plans it, makes it, or says why not.</p>
         </div>
-        <button className="btn primary" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={16} />Ask for a pattern or standard</button>
+        <button className="btn primary" {...whileViewing(blocked).props} onClick={() => setAsking(true)}><Plus size={16} />Ask for a pattern or standard</button>
       </header>
 
       <div className="req-filters">
@@ -149,7 +149,7 @@ export function RequestsPage({ state, kind, processes, standards }: {
           {requests.length === 0
             ? <p><b>Nothing has been asked for yet.</b> Missing a pattern or a standard? Be the first to ask: others can vote for it.</p>
             : <p><b>No {filter === "all" ? "" : `${STATE_LABEL[filter].toLowerCase()} `}requests{kind ? ` for ${kindNouns(kind)}` : ""}.</b> {filter === "open" ? "Missing something? Ask for it." : "Choose another state above to see the others."}</p>}
-          <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={15} />Ask for a pattern or standard</button>
+          <button className="btn" {...whileViewing(blocked).props} onClick={() => setAsking(true)}><Plus size={15} />Ask for a pattern or standard</button>
         </div>
       )}
       {requests && shown.length > 0 && (
@@ -195,7 +195,7 @@ function RequestItem({ r, showState, processes, standards, onVote, onWithdraw, o
     <li className={`req-item state-${r.state}`} aria-labelledby={titleId}>
       <button className={`req-vote ${r.votedByMe ? "on" : ""}`} aria-pressed={r.votedByMe}
         aria-label={`Vote for ${r.title}, ${r.votes} ${r.votes === 1 ? "vote" : "votes"}`}
-        disabled={!!blocked} title={blocked || (r.votedByMe ? "You voted for this. Press again to take your vote back." : "Vote: I need this too")} onClick={onVote}>
+        {...whileViewing(blocked).props} title={blocked ? undefined : (r.votedByMe ? "You voted for this. Press again to take your vote back." : "Vote: I need this too")} onClick={onVote}>
         <ChevronUp size={18} aria-hidden="true" /><b className="req-votes">{r.votes}</b>
       </button>
       <div className="req-body">
@@ -278,7 +278,7 @@ function MorePop({ acts, run, onClose }: { acts: RequestAct[]; run: (a: RequestA
       {acts.map((a, i) => {
         const Icon = ACT_ICON[a];
         return (
-          <button key={a} className={`req-more-item ${a === "withdraw" || a === "remove" ? "danger" : ""}`} data-autofocus={i === 0 ? "" : undefined} disabled={!!blocked} title={blocked || undefined} onClick={() => run(a)}>
+          <button key={a} className={`req-more-item ${a === "withdraw" || a === "remove" ? "danger" : ""}`} data-autofocus={i === 0 ? "" : undefined} {...whileViewing(blocked).props} onClick={() => run(a)}>
             <Icon size={15} aria-hidden="true" />{ACTION_LABEL[a]}
           </button>
         );

@@ -1,6 +1,8 @@
 import { compareNames } from "../lib/order";
 import { useRef, useState, type ReactNode } from "react";
 import { focusSoon } from "../lib/focus";
+import { FindBox } from "./FindBox";
+import { findsWords } from "../lib/services";
 import { Alert } from "./Alert";
 import { ArrowLeft, CalendarCheck, Code2, Compass, Layers, Rows3, Server, Shapes } from "lucide-react";
 import type { DocMeta, Governed, Rigour, TargetKind } from "../types";
@@ -103,6 +105,7 @@ export function PatternsEditor({ value, onChange }: { value: string[] | undefine
   const { catalog } = useCatalog();
   const perms = usePerms();
   const picked = value ?? [];
+  const [find, setFind] = useState("");
   // by name, as Tools and Admin list them (a new one is not last because it was added last)
   const all: { id: string; name: string; alsoCalled?: string[]; description?: string }[] = [...(catalog.patterns ?? [])].sort((a, b) => compareNames(a.name, b.name));
   for (const id of picked) if (!all.some((x) => x.id === id)) all.push({ id, name: `${id} (not in the list)` });
@@ -113,11 +116,15 @@ export function PatternsEditor({ value, onChange }: { value: string[] | undefine
       </p>
     );
   }
+  // many: a box finds them by name and other names ("EDA"); the chosen ones stand first and always show
+  const found = find.trim() ? all.filter((x) => findsWords(find, `${x.name} ${(x.alsoCalled ?? []).join(" ")}`)) : all;
+  const listed = [...all.filter((x) => picked.includes(x.id)), ...found.filter((x) => !picked.includes(x.id))];
   return (
     <div className="field">
       <span className="field-label">Architectures{" "}<em aria-hidden="true">{picked.length ? "tagged with the selected architectures" : "not tagged"}</em></span>
+      {all.length > 8 && <FindBox value={find} onChange={setFind} label="Find an architecture" placeholder="Find by name or other name, e.g. EDA" shown={found.length} total={all.length} />}
       <div className="chips" role="group" aria-label="Architectures">
-        {all.map((x) => (
+        {listed.map((x) => (
           <button key={x.id} className={`chip ${picked.includes(x.id) ? "on" : ""}`} aria-pressed={picked.includes(x.id)} title={x.description ? `${patternTitle(x)}: ${x.description}` : patternTitle(x)}
             onClick={() => {
               const next = all.map((y) => y.id).filter((id) => (id === x.id ? !picked.includes(id) : picked.includes(id)));

@@ -37,7 +37,10 @@ export function useFieldMarks(issues: Issue[] | undefined, how: FieldMarking) {
     for (const issue of issues ?? []) {
       if (issue.level !== "error") continue;
       const el = how.find(issue, box);
-      if (!el || wanted.has(el)) continue;
+      if (!el) continue;
+      // a field with several problems says all of them, one after another (never only the first)
+      const had = wanted.get(el);
+      if (had) { if (!had.text.includes(how.text(issue))) had.text = `${had.text} ${how.text(issue)}`; had.example = had.example && !!how.example?.(issue); continue; }
       const holder = el.closest<HTMLElement>(HOLDER) ?? el.parentElement ?? el;
       wanted.set(el, { text: how.text(issue), example: !!how.example?.(issue), holder });
     }
@@ -70,6 +73,22 @@ export function focusWhenShown(find: () => HTMLElement | null, mark?: (el: HTMLE
   const attempt = () => {
     const el = find();
     if (!el) { if (tries-- > 0) setTimeout(attempt, 40); return; }
+    // a list with nothing in it yet is gone to by its "Add …" button: a new empty row is opened
+    // with the keyboard in it, so that typing at once loses nothing (a row left empty is dropped)
+    if (el.matches("[data-adds]")) {
+      const list = el.closest<HTMLElement>(".field") ?? el.parentElement;
+      el.click();
+      let wait = 20;
+      const row = () => {
+        const rows = list?.querySelectorAll<HTMLElement>("textarea, input");
+        const last = rows?.[rows.length - 1];
+        if (!last) { if (wait-- > 0) requestAnimationFrame(row); return; }
+        placeInView(last, "center");
+        last.focus({ preventScroll: true });
+      };
+      row();
+      return;
+    }
     placeInView(el, "center");
     el.focus({ preventScroll: true });
     mark?.(el);

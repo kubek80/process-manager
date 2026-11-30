@@ -246,7 +246,7 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
           onEnter={focusFields}
           moveBlocked={(id) => flowMoveBlocked(draft, id)} />}
         workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `process/${process.id}`,
-          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} changes={publishList("process", process, s.d.clean, catalog).map((l) => l.text)} /> } : undefined}
+          render: (goTo) => <SkillWorkbench kind="process" here={stepId && draft.steps.some((x) => x.id === stepId) ? { step: draft.steps.findIndex((x) => x.id === stepId) + 1 } : undefined} doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} changes={publishList("process", process, s.d.clean, catalog).map((l) => l.text)} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}
