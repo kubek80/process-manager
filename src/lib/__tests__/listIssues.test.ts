@@ -164,6 +164,10 @@ describe("where a problem of the lists is", () => {
     expect(listIssueField("teams[0].contact")).toEqual(['.contact-fields input[id$="-contact"]']);
     expect(listIssueField("tools[2].id")).toEqual(['[data-field="name"]']);
     expect(listIssueField("tiers[1]")).toEqual(['[data-field="name"]']);
+    // a missing required field is marked on its own field, never on the name
+    expect(listIssueField("services[3]", 'is missing the required field "team"')).toEqual(['[data-field="team"]']);
+    expect(listIssueField("services[3]", 'is missing the required field "form"')).toEqual(['[data-field="form"]']);
+    expect(listIssueField("services[3]", 'is missing the required field "name"')).toEqual(['[data-field="name"]']);
   });
 
   it("calls an entry by its name, else its id", () => {

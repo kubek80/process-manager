@@ -16,7 +16,7 @@ import { slugify, uniqueId } from "../lib/edit";
 import { docCount, removeHint, useCatalog } from "../lib/catalog";
 import { useDraft } from "../lib/draft";
 import { BehindBanner, ConflictDialog, SaveBar } from "./Editing";
-import { go, href, loadMembers, PLACE_LISTS, placeOfList, type CatalogList, type ListPlace } from "../lib/store";
+import { go, href, loadMembers, PLACE_LISTS, placeOfList, type CatalogList, type ListPlace, loadDraftUses, type DraftUses } from "../lib/store";
 import { hasErrors, validateCatalog } from "../lib/validate";
 import { checkerSummary, issueText, listIssueField, listIssuePlace, refusalText } from "../lib/editing";
 import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
@@ -206,7 +206,13 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const { draft, clean, dirty } = d;
   const setDraft = d.change;
   // a save the server refused reads like a problem the page found itself: by name, never by place
-  useEffect(() => { if (d.error) { notify.error("The lists could not be saved.", refusalText(d.error, "lists", clean)); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "… removed" says what the save will do: a refused save takes it back, so it never stands beside the refusal
+  const removedNotes = useRef<number[]>([]);
+  useEffect(() => {
+    if (!d.error) return;
+    removedNotes.current.forEach((n) => notify.dismiss(n)); removedNotes.current = [];
+    notify.error("The lists could not be saved.", refusalText(d.error, "lists", clean)); d.clearError();
+  }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
   const [key, setKeyHere] = useState<Key>(routeList ?? PLACE_LISTS[routePlace ?? "teams"][0]);
   const [selected, setSelectedHere] = useState<string | null>(routeId ?? null);
   // The reader's places keep the list and the entry in the address (a link, Back, the group page's
@@ -233,12 +239,14 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     const moved = placeOfList(k) !== placeOfList(keyRef.current);
     setKeyHere(k); keyRef.current = k;
     if (!editor) go({ page: "catalog", list: k }, { replace: true });
-    // Admin: going to a problem of the other place moves to that place (its menu entry and heading), on the same page
-    else if (moved) go({ page: "admin", section: "lists", place: placeOfList(k) }, { replace: true });
+    // Admin: the address follows the list shown, in place (no new step of the history; the page and
+    // its one draft stay); going to a problem of the other place moves to that place's menu entry too
+    else go({ page: "admin", section: "lists", ...(moved ? { place: placeOfList(k) } : {}), list: k }, { replace: true });
   };
   const setSelected = (id: string | null) => {
     setSelectedHere(id);
-    if (!editor) go({ page: "catalog", list: keyRef.current, ...(id ? { id } : {}) }, { replace: true });
+    // the address names the entry shown, so that a link or a reload shows it again
+    go(editor ? { page: "admin", section: "lists", list: keyRef.current, ...(id ? { id } : {}) } : { page: "catalog", list: keyRef.current, ...(id ? { id } : {}) }, { replace: true });
   };
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -253,6 +261,10 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const [membersError, setMembersError] = useState("");
   const reloadMembers = useCallback(() => { loadMembers().then((m) => { setMembers(m); setMembersError(""); }, (e) => setMembersError(e.message)); }, []);
   useEffect(reloadMembers, [reloadMembers]);
+  // what drafts use of the lists (working drafts, and drafts the person may not see): the server
+  // refuses to remove those, so the page says it first; read again after every save
+  const [draftUses, setDraftUses] = useState<DraftUses>({});
+  useEffect(() => { if (editor) loadDraftUses().then(setDraftUses, () => setDraftUses({})); }, [editor, version]);
 
   const kind = KINDS[key];
   // how many entries of a list are the person's own (teams, platforms, practices)
@@ -272,6 +284,10 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const first = sections ? sections[0]?.groups[0]?.teams[0] as Row | undefined : shown[0];
   const current = adding ? undefined : rows.find((r) => r.id === selected) ?? first;
   const uses = current ? usesOf(key, current.id, docs) : [];
+  const drafted = current ? draftUses[`${key}/${current.id}`] : undefined;
+  const draftCount = (drafted?.by.length ?? 0) + (drafted?.hidden ?? 0);
+  // what uses it in words, for its heading and for why it cannot go: "1 pattern and 1 draft"
+  const usedWords = [countOf(uses), draftCount ? `${draftCount} ${draftCount === 1 ? "draft" : "drafts"}` : ""].filter(Boolean).join(" and ");
   // the teams of a tribe, the tribes of a domain, as the lists now have them
   const inner = INNER[key];
   const innerOf = (id: string) => (inner ? ((draft[inner.of] ?? []) as Row[]).filter((r) => r[inner.field] === id).sort((a, b) => a.name.localeCompare(b.name)) : []);
@@ -311,7 +327,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     const next = rows.filter((_, i) => i !== at);
     setRows(next);
     setSelected(next[Math.min(at, next.length - 1)]?.id ?? null);
-    notify.info(`${entry.name || `The ${KINDS[list].noun}`} removed`, {
+    removedNotes.current.push(notify.info(`${entry.name || `The ${KINDS[list].noun}`} removed`, {
       label: "Undo",
       run: () => {
         const now = latest.current, have = (now[list] ?? []) as Row[];
@@ -319,13 +335,13 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
         setDraft({ ...now, [list]: [...have.slice(0, at), entry, ...have.slice(at)] });
         setKey(list); setSelected(entry.id); setAdding(false);
       },
-    }, "It is gone for everyone once the lists are saved.");
+    }, "It is gone for everyone once the lists are saved."));
   };
   // Each problem leads to its place: that list's tab, that entry, the keyboard on the field. The
   // fields of the entry shown are marked as on the editing screen (`useFieldMarks`).
   const detailBox = useRef<HTMLElement>(null);
   const fieldOf = (i: Issue, box: HTMLElement): HTMLElement | null => {
-    for (const sel of listIssueField(i.path)) { const el = box.querySelector<HTMLElement>(sel); if (el && el.getClientRects().length) return el; }
+    for (const sel of listIssueField(i.path, i.message)) { const el = box.querySelector<HTMLElement>(sel); if (el && el.getClientRects().length) return el; }
     return null;
   };
   const issueEntry = (i: Issue) => {
@@ -436,7 +452,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
         <section className="cat-list" ref={listBox}>
           <div className="cat-list-bar">
             <div className="search"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${kind.title.toLowerCase()}`} aria-label={`Search ${kind.title.toLowerCase()}`} /></div>
-            {editor && <button className="btn" onClick={() => { setAdding(true); setNewName(""); }}><Plus size={16} />New {kind.noun}</button>}
+            {editor && <button className="btn" disabled={!!viewOnly} title={viewOnly || undefined} onClick={() => { setAdding(true); setNewName(""); }}><Plus size={16} />New {kind.noun}</button>}
           </div>
           {sections ? (
             <div className="cat-sections">
@@ -507,16 +523,18 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 </div>
                 {editor && ORDERED.includes(key) && (
                   <div className="cat-order">
-                    <button className="icon-btn" title="Move up" aria-label="Move up" onClick={() => move(-1)} disabled={rows[0]?.id === current.id}><ArrowUp size={16} /></button>
-                    <button className="icon-btn" title="Move down" aria-label="Move down" onClick={() => move(1)} disabled={rows[rows.length - 1]?.id === current.id}><ArrowDown size={16} /></button>
+                    <button className="icon-btn" title={viewOnly || "Move up"} aria-label="Move up" onClick={() => move(-1)} disabled={!!viewOnly || rows[0]?.id === current.id}><ArrowUp size={16} /></button>
+                    <button className="icon-btn" title={viewOnly || "Move down"} aria-label="Move down" onClick={() => move(1)} disabled={!!viewOnly || rows[rows.length - 1]?.id === current.id}><ArrowDown size={16} /></button>
                   </div>
                 )}
               </header>
 
               {editor ? (
-                <div className="form">
+                // viewing as somebody else: every field shows, none takes a change, and says why
+                <fieldset className="form cat-form" disabled={!!viewOnly} title={viewOnly || undefined}>
+                  {viewOnly && <p className="muted small cat-viewonly">{viewOnly}</p>}
                   <Field label="Name"><input data-field="name" value={current.name} maxLength={key === "services" ? 80 : 40} onChange={(e) => upd({ name: e.target.value })} /></Field>
-                  {key === "services" && <ServiceFields key={current.id} value={current} teams={teamChoices(draft)} onChange={upd} />}
+                  {key === "services" && <ServiceFields key={current.id} value={current} teams={teamChoices(draft)} onChange={upd} blocked={viewOnly || undefined} />}
                   {WITH_ICON.includes(key) && <IconField key={current.id} icon={current.icon} name={current.name} onChange={(icon) => upd({ icon })} />}
                   {WITH_OTHER_NAMES.includes(key) && (
                     <Field label="Also called" hint={key === "paths" ? "Other names people use for it, separated by commas, e.g. golden path. Searching for one finds what is for this path." : "Other names people use for it, separated by commas, e.g. EDA. Searching for one finds what is tagged with this architecture."}>
@@ -549,7 +567,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                         : <input data-field={f.field} value={current[f.field] ?? ""} placeholder={f.placeholder} onChange={(e) => upd({ [f.field]: e.target.value })} />}
                     </Field>
                   ))}
-                </div>
+                </fieldset>
               ) : group ? (
                 <div className="cat-group-facts">
                   {key === "teams" && partOf(draft, current).length > 0 && <p className="cat-part-of"><PartOf pieces={partOf(draft, current)} /></p>}
@@ -613,7 +631,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 </div>
               ) : (
               <div className="cat-usage">
-                <h3>Used by {uses.length ? countOf(uses) : performs.length ? "no pattern or standard" : "nothing yet"}</h3>
+                <h3>Used by {usedWords || (performs.length ? "no pattern or standard" : "nothing yet")}</h3>
                 <ul>
                   {uses.map((u) => (
                     <li key={("requirements" in u.process ? "s/" : "p/") + u.process.id}>
@@ -622,6 +640,9 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                       </button>
                     </li>
                   ))}
+                  {/* drafts: unpublished changes the person may see, by name; any other draft only counted */}
+                  {drafted?.by.map((b) => <li key={b} className="cat-draft-use"><span><strong>{b.replace(/^the unpublished changes to /, "Unpublished changes to ")}</strong><em>a draft</em></span></li>)}
+                  {!!drafted?.hidden && <li className="cat-draft-use"><span><strong>{drafted.hidden === 1 ? "A draft you cannot see" : `${drafted.hidden} drafts you cannot see`}</strong></span></li>}
                 </ul>
                 {/* a team that performs services: they are named, each leading to it under Services (the same draft) */}
                 {performs.length > 0 && (
@@ -651,11 +672,11 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
 
               {editor && (
                 <div className="cat-danger">
-                  <button className="btn danger" disabled={!twin && (uses.length > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0)} onClick={() => remove(current)}>
+                  <button className="btn danger" disabled={!!viewOnly || (!twin && (uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0))} title={viewOnly || undefined} onClick={() => remove(current)}>
                     <Trash2 size={15} />Remove this {kind.noun}
                   </button>
                   <span className="muted small">{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
-                    : performs.length && !uses.length && !stillMembers ? performsHint(performs.length) : removeHint(countOf(uses), stillMembers, kind.noun)}</span>
+                    : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length) : removeHint(usedWords, stillMembers, kind.noun)}</span>
                 </div>
               )}
             </>
@@ -749,12 +770,12 @@ function performsHint(n: number): string {
  * the owning team is), its front-door form and the words of its button, and its description, as
  * rich text (the editor is loaded only here).
  */
-function ServiceFields({ value, teams, onChange }: { value: Row; teams: ReturnType<typeof teamChoices>; onChange: (patch: Partial<Row>) => void }) {
+function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams: ReturnType<typeof teamChoices>; onChange: (patch: Partial<Row>) => void; blocked?: string }) {
   return (
     <>
       <Field label="Summary" hint="One or two plain sentences: what people get. Shown on cards, in the box of a pattern and to AI agents.">
-        <input data-field="summary" maxLength={200} value={value.summary ?? ""} placeholder="e.g. A new or changed DNS record in the company's zones, within one working day"
-          onChange={(e) => onChange({ summary: e.target.value || undefined })} />
+        <textarea data-field="summary" rows={2} maxLength={200} value={value.summary ?? ""} placeholder="e.g. A new or changed DNS record in the company's zones, within one working day"
+          onChange={(e) => onChange({ summary: e.target.value.replace(/\s*\n\s*/g, " ") || undefined })} />
       </Field>
       <Field label="Performed by" hint="The team that does the work">
         <select data-field="team" value={value.team ?? ""} onChange={(e) => onChange({ team: e.target.value || undefined })}>
@@ -774,7 +795,7 @@ function ServiceFields({ value, teams, onChange }: { value: Row; teams: ReturnTy
       <div className="field">
         <span className="field-label" id={`desc-${value.id}`}>Description<em>What people get, what to prepare, how long it takes. Pictures cannot be added.</em></span>
         <Suspense fallback={<p className="muted small">Loading the editor…</p>}>
-          <RichEditor value={value.description ?? ""} labelledBy={`desc-${value.id}`} max={RICH_MAX} onChange={(html) => onChange({ description: html || undefined })} />
+          <RichEditor value={value.description ?? ""} labelledBy={`desc-${value.id}`} max={RICH_MAX} disabled={blocked} onChange={(html) => onChange({ description: html || undefined })} />
         </Suspense>
       </div>
     </>

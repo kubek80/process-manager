@@ -98,6 +98,11 @@ describe("cleaning rich text", () => {
   });
   it("knows an editor's empty paragraph from words", () => {
     expect(richEmpty(richTree(body({ tag: "p", kids: [] })))).toBe(true);
+    // a pasted table is not kept, but its cells stay apart: a row a paragraph, its cells divided
+    expect(clean({ tag: "table", kids: [{ tag: "tbody", kids: [
+      { tag: "tr", kids: [{ tag: "th", kids: ["Name"] }, { tag: "th", kids: ["Team"] }] },
+      { tag: "tr", kids: [{ tag: "td", kids: ["cell1"] }, { tag: "td", kids: [{ tag: "strong", kids: ["cell2"] }] }, { tag: "td", kids: [] }] },
+    ] }] })).toBe("<p>Name · Team</p><p>cell1 · <strong>cell2</strong></p>");
     expect(richEmpty(richTree(body({ tag: "p", kids: [" "] })))).toBe(true);
     expect(richEmpty(richTree(body({ tag: "p", kids: ["x"] })))).toBe(false);
   });

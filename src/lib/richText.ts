@@ -85,6 +85,15 @@ export function richTree(node: DomLike): RichNode[] {
     if (k.nodeType !== 1) continue; // comments, processing instructions
     const name = k.nodeName.toLowerCase();
     if (DROP.has(name)) continue;
+    // a table is not kept, but its words stay apart: a row becomes a paragraph, its cells divided by " · "
+    if (name === "tr") {
+      const cells = Array.from(k.childNodes).filter((c) => c.nodeType === 1 && ["td", "th"].includes(c.nodeName.toLowerCase()))
+        .map((c) => richTree(c).filter((n) => typeof n === "string" || !isBlock(n) || n.tag === "p").flatMap((n) => (typeof n !== "string" && n.tag === "p" ? n.children : [n])))
+        .filter((c) => !richEmpty(c));
+      const row: RichNode[] = cells.flatMap((c, i) => (i ? [" · ", ...c] : c));
+      if (row.length) out.push({ tag: "p", children: row });
+      continue;
+    }
     const tag = RENAME[name] ?? name;
     const children = richTree(k);
     if (ALLOWED.has(tag)) {

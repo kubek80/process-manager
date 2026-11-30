@@ -178,6 +178,9 @@ export async function loadCatalog(): Promise<{ catalog: Catalog; version: number
   };
 }
 export const putCatalog = (c: Catalog, base: number, note?: string) => call<DocMeta>("PUT", `/api/catalog${saveQuery(base, note)}`, c);
+/** How drafts use the entries of the lists, by "<list>/<id>" (for those who manage the lists): the working drafts the person may see in words, the other drafts counted. */
+export type DraftUses = Record<string, { by: string[]; hidden: number }>;
+export const loadDraftUses = async () => (await call<{ uses: DraftUses }>("GET", "/api/catalog/drafts")).uses;
 
 export const loadHistory = async (kind: TargetKind | "catalog", id: string) => (await call<{ versions: DocVersion[] }>("GET", `/api/history/${kind}/${id}`)).versions;
 export const loadVersion = <T>(kind: TargetKind | "catalog", id: string, version: number) => call<T>("GET", `/api/history/${kind}/${id}/${version}`);
@@ -519,6 +522,14 @@ function codeHref(v: CodeView): string {
   return `#/admin/code/${encodeURIComponent(v.category)}${file}${v.at?.trim() ? `?at=${encodeURIComponent(v.at.trim())}` : ""}`;
 }
 
+/** The word after a reader's page's id ("#/p/x/checklist" -> "checklist"). */
+const readerTab = (h: string) => /^#\/[ps]\/[a-z0-9-]+\/([^/?#]+)/.exec(h)?.[1] ?? "";
+/** Words people may type for a tab, read as the tab they mean (its name on the page); any other word opens the first tab. */
+const TAB_WORD: Record<"process" | "standard", Record<string, string>> = {
+  process: { map: "flow", checklist: "list" },
+  standard: { requirements: "doc" },
+};
+
 const parse = (h: string = location.hash): Route => {
   const search = h.match(/^#\/search(?:\?(.*))?$/);
   if (search) return parseSearch(search[1] ?? "");
@@ -572,6 +583,9 @@ const parse = (h: string = location.hash): Route => {
   }
   const adminLists = h.match(/^#\/admin\/(teams|tools|lists)(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?\/?$/);
   if (adminLists) return { page: "admin", section: "lists", ...parseLists(adminLists[1] === "tools" ? "tools" : "teams", adminLists[2], adminLists[3]) };
+  // Admin › Skills names the skill shown, so that it can be linked and survives a reload
+  const adminSkill = h.match(/^#\/admin\/skills\/([a-z0-9-]+)\/?$/);
+  if (adminSkill) return { page: "admin", section: "skills", id: adminSkill[1] };
   const admin = h.match(/^#\/admin(?:\/(access|lists|skills|health|activity|statistics|theming|system|code))?/);
   if (admin) return { page: "admin", section: (admin[1] as AdminSection) ?? "access" };
   const es = h.match(/^#\/s\/([a-z0-9-]+)\/(?:edit(?:\/([A-Z][A-Z0-9-]*))?|json)/);
@@ -579,9 +593,9 @@ const parse = (h: string = location.hash): Route => {
   const ep = h.match(/^#\/p\/([a-z0-9-]+)\/(?:edit(?:\/([a-z0-9-]+))?|json)/);
   if (ep) return { page: "edit-process", id: ep[1], ...(ep[2] ? { item: ep[2] } : {}) };
   const s = h.match(/^#\/s\/([a-z0-9-]+)(?:\/(doc|feedback|skills)(?:\/([A-Z][A-Z0-9-]*))?)?/);
-  if (s) return { page: "standard", id: s[1], tab: (s[2] as StandardTab) ?? "doc", ...(s[3] ? { item: s[3] } : {}) };
+  if (s) return { page: "standard", id: s[1], tab: (s[2] as StandardTab) ?? (TAB_WORD.standard[readerTab(h)] as StandardTab | undefined) ?? "doc", ...(s[3] ? { item: s[3] } : {}) };
   const m = h.match(/^#\/p\/([a-z0-9-]+)(?:\/(flow|list|feedback|skills)(?:\/([a-z0-9-]+))?)?/);
-  return m ? { page: "process", id: m[1], tab: (m[2] as Tab) ?? "flow", ...(m[3] ? { item: m[3] } : {}) } : { page: "home" };
+  return m ? { page: "process", id: m[1], tab: (m[2] as Tab) ?? (TAB_WORD.process[readerTab(h)] as Tab | undefined) ?? "flow", ...(m[3] ? { item: m[3] } : {}) } : { page: "home" };
 };
 /** The route an address stands for; exported for tests. */
 export const parseRoute = (hash: string): Route => parse(hash);
@@ -744,7 +758,8 @@ export const href = (r: Route): string => {
     case "guide": return "#/guide";
     case "mine": return "#/mine";
     case "requests": return `#/requests${requestsQuery(r)}`;
-    case "admin": return r.section === "code" ? codeHref(r) : r.section === "lists" ? listsPath("#/admin/", r) : `#/admin/${r.section}`;
+    case "admin": return r.section === "code" ? codeHref(r) : r.section === "lists" ? listsPath("#/admin/", r)
+      : r.section === "skills" && r.id ? `#/admin/skills/${r.id}` : `#/admin/${r.section}`;
     case "standard": return r.tab === "json" ? `#/s/${r.id}/edit` : `#/s/${r.id}/${r.tab}${r.item ? `/${r.item}` : ""}`;
     case "process": return r.tab === "json" ? `#/p/${r.id}/edit` : `#/p/${r.id}/${r.tab}${r.item ? `/${r.item}` : ""}`;
     case "edit-process": return `#/p/${r.id}/edit${r.item ? `/${r.item}` : ""}`;
@@ -788,6 +803,11 @@ export function correctedListsAddress(hash: string): string | null {
 export function correctedAddress(hash: string): string | null {
   const lists = correctedListsAddress(hash);
   if (lists) return lists;
+  // a reader's page with a word for a tab it does not have (`#/p/x/checklist`): the tab it means, or the first
+  if (/^#\/[ps]\/[a-z0-9-]+\/[^/?#]+/.test(hash) && !/^#\/[ps]\/[a-z0-9-]+\/(edit|json)(\/|$)/.test(hash)) {
+    const right = href(parse(hash));
+    if (right !== hash && !/^#\/[ps]\/[a-z0-9-]+\/(flow|list|feedback|skills|doc)(\/[A-Za-z0-9-]+)?$/.test(hash)) return right;
+  }
   // `#/patterns/` and `#/patterns/<anything>` open the list too and are put right like `#/processes/…`;
   // `#/architectures/<id>` (and a slash after an architecture's id) is its page
   const older = /^#\/processes(\/|\?|$)/.test(hash) || /^#\/patterns\//.test(hash) || /^#\/architectures\/[a-z0-9-]+\/?$/.test(hash) || /^#\/architecture\/[a-z0-9-]+\/$/.test(hash)

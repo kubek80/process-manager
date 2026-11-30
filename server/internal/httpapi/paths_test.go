@@ -10,12 +10,12 @@ import (
 // that is not in the list is refused.
 func TestUsedPathsCannotBeRemoved(t *testing.T) {
 	e := setup(t, nil)
-	for _, c := range []struct{ id, usedBy string }{
-		{"paved-path", "Request a GCP project"},
-		{"greenfield", "Request a repository"},
+	for _, c := range []struct{ id, name, usedBy string }{
+		{"paved-path", "Paved path", "Request a GCP project"},
+		{"greenfield", "Greenfield", "Request a repository"},
 	} {
 		status, out := e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("paths", c.id)))
-		if status != 400 || !strings.Contains(out["error"].(string), "“"+c.id+"” is still used by") || !strings.Contains(out["error"].(string), c.usedBy) {
+		if status != 400 || !strings.Contains(out["error"].(string), "“"+c.name+"” is still used by") || !strings.Contains(out["error"].(string), c.usedBy) {
 			t.Errorf("removing paths/%s: %d %v", c.id, status, out)
 		}
 	}

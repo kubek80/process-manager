@@ -89,10 +89,11 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
   );
 }
 
-export function Rows({ label, hint, items, onChange, placeholder, code, line, max, field }: {
+export function Rows({ label, hint, items, onChange, placeholder, code, line, max, field, adds }: {
   label: string; hint?: string; items: string[]; onChange: (v: string[]) => void; placeholder: string; code?: boolean;
   /** one short line per item instead of a text box */ line?: boolean; max?: number;
   /** the data's name of the list, for going to it from the checker or a tip (`issueField`) */ field?: string;
+  /** what the Add button adds, in words: "Add a step to comply" */ adds?: string;
 }) {
   const refs = useRef<(HTMLInputElement | HTMLTextAreaElement | null)[]>([]);
   const full = max !== undefined && items.length >= max;
@@ -123,7 +124,7 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
             <button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${label} ${i + 1}`}><X size={15} /></button>
           </div>
         ))}
-        {!full && <button className="btn small ghost" data-field={field} onClick={() => onChange([...items, ""])}><Plus size={14} />Add</button>}
+        {!full && <button className="btn small ghost" data-field={field} onClick={() => onChange([...items, ""])}><Plus size={14} />{adds ?? "Add"}</button>}
       </div>
     </div>
   );
@@ -217,7 +218,7 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
         <IdField id={r.id} taken={standard.requirements.filter((x) => x !== r).map((x) => x.id)} onRename={onRename} />
       </div>
       <EditSection title="How to comply">
-        <Rows label="Steps to comply" hint="One action per item" items={r.guidance ?? []} onChange={(guidance) => onChange({ guidance })} placeholder="e.g. Use the logging library's redaction list." />
+        <Rows label="Steps to comply" field="guidance" adds="Add a step to comply" hint="One action per item" items={r.guidance ?? []} onChange={(guidance) => onChange({ guidance })} placeholder="e.g. Use the logging library's redaction list." />
         <Field label="Pattern that helps to comply">
           <select value={r.processId ?? ""} onChange={(e) => onChange({ processId: e.target.value || undefined })}>
             <option value="">None</option>
@@ -227,8 +228,8 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
       </EditSection>
       <EditSection title="Good and bad examples" folded={!has("examples")}
         summary={good || bad ? `${good} good, ${bad} bad` : none}>
-        <Rows label="Good examples" field="good" items={r.examples?.good ?? []} onChange={(g) => onChange({ examples: { ...r.examples, good: g } })} placeholder="Code or text that complies" code />
-        <Rows label="Bad examples" field="bad" items={r.examples?.bad ?? []} onChange={(b) => onChange({ examples: { ...r.examples, bad: b } })} placeholder="Code or text that breaks the rule" code />
+        <Rows label="Good examples" field="good" adds="Add a good example" items={r.examples?.good ?? []} onChange={(g) => onChange({ examples: { ...r.examples, good: g } })} placeholder="Code or text that complies" code />
+        <Rows label="Bad examples" field="bad" adds="Add a bad example" items={r.examples?.bad ?? []} onChange={(b) => onChange({ examples: { ...r.examples, bad: b } })} placeholder="Code or text that breaks the rule" code />
       </EditSection>
       <EditSection title="How it is checked" folded={!has("verification")}
         summary={<>{METHOD[r.verification.method]}{r.verification.description ? ` · ${r.verification.description}` : ""}</>}>
@@ -246,9 +247,9 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
         summary={review.lookFor.length
           ? `${review.lookFor.length} sign${review.lookFor.length === 1 ? "" : "s"} of a violation · ${review.paths?.length ? `only ${review.paths.length} kind${review.paths.length === 1 ? "" : "s"} of file` : "any file"} · ${review.severity ?? defaultSeverity(r.level)}`
           : <span className="muted">Not checked in pull requests</span>}>
-        <Rows label="Signs of a violation in a pull request" hint="Leave empty if it cannot be seen in a change" items={review.lookFor} onChange={(lookFor) => setReview({ lookFor })}
+        <Rows label="Signs of a violation in a pull request" field="lookFor" adds="Add a sign of a violation" hint="Leave empty if it cannot be seen in a change" items={review.lookFor} onChange={(lookFor) => setReview({ lookFor })}
           placeholder="e.g. A variable named like password or token passed to a log call" />
-        <Rows line max={10} label="Files" hint="One file or folder per row: * stands for any name, ** for any folders. Leave empty for all files" items={review.paths ?? []} onChange={(paths) => setReview({ paths })} placeholder="e.g. **/*.{ts,tsx}" />
+        <Rows line max={10} label="Files" field="paths" adds="Add a file or folder" hint="One file or folder per row: * stands for any name, ** for any folders. Leave empty for all files" items={review.paths ?? []} onChange={(paths) => setReview({ paths })} placeholder="e.g. **/*.{ts,tsx}" />
         <Field label="Report as">
           <select value={review.severity ?? ""} onChange={(e) => setReview({ severity: (e.target.value || undefined) as Severity | undefined })}>
             <option value="">Default for the level ({defaultSeverity(r.level)})</option>

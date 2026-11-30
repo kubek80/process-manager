@@ -128,7 +128,7 @@ export function ProcessBefore({ process, all, set }: { process: Process; all: Pr
                   onChange={(e) => upd({ title: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") { e.preventDefault(); set({ prerequisites: [...pre.slice(0, i + 1), { title: "" }, ...pre.slice(i + 1)] }); }
-                    if (e.key === "Backspace" && q.title === "" && !q.description && !q.processId) {
+                    if (e.key === "Backspace" && q.title === "" && !q.description && !q.processId && !q.url) {
                       e.preventDefault(); set({ prerequisites: pre.filter((_, j) => j !== i) });
                       if (i > 0) requestAnimationFrame(() => refs.current[i - 1]?.focus());
                     }
@@ -143,6 +143,11 @@ export function ProcessBefore({ process, all, set }: { process: Process; all: Pr
                   <option value="">No pattern for this</option>
                   {all.filter((p) => p.id !== process.id).map((p) => <option key={p.id} value={p.id}>Get it via: {p.title}</option>)}
                 </select>
+              </div>
+              {/* where to get it or read more, when no pattern provides it: readers get "More information", an assistant the link */}
+              <div className="row indent">
+                <input type="url" className="grow" value={q.url ?? ""} placeholder="Link where to get it, https://…" aria-label={`Link for prerequisite ${i + 1}`}
+                  onChange={(e) => upd({ url: e.target.value.trim() || undefined })} />
               </div>
             </div>
           );

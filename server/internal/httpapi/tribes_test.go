@@ -18,15 +18,15 @@ import (
 func TestUsedPillarsTribesAndDomainsCannotBeRemoved(t *testing.T) {
 	e := setup(t, nil)
 	status, out := e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("pillars", "cloud-foundations")))
-	if status != 400 || out["error"] != "cannot remove what is still in use: “cloud-foundations” is still used by the team “Azure Platform team”, the team “Cloud Platform team”. Change those first." {
+	if status != 400 || out["error"] != "cannot remove what is still in use: “Cloud foundations” is still used by the team “Azure Platform team”, the team “Cloud Platform team”. Change those first." {
 		t.Fatalf("removing a pillar with teams: %d %v", status, out)
 	}
 	status, out = e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("tribes", "connectivity-tribe")))
-	if status != 400 || out["error"] != "cannot remove what is still in use: “connectivity-tribe” is still used by the pillar “Core network”, the pillar “Edge and APIs”. Change those first." {
+	if status != 400 || out["error"] != "cannot remove what is still in use: “Connectivity” is still used by the pillar “Core network”, the pillar “Edge and APIs”. Change those first." {
 		t.Fatalf("removing a tribe with pillars: %d %v", status, out)
 	}
 	status, out = e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("domains", "engineering-enablement")))
-	if status != 400 || !strings.Contains(out["error"].(string), "“engineering-enablement” is still used by the tribe “Developer tools”") {
+	if status != 400 || !strings.Contains(out["error"].(string), "“Engineering enablement” is still used by the tribe “Developer tools”") {
 		t.Fatalf("removing a domain with tribes: %d %v", status, out)
 	}
 	// the team taken out of the pillar in the same save: the pillar can go

@@ -220,9 +220,11 @@ test("while viewing, what would change something is greyed with the sentence, on
     await disabledWithReason(panel.getByRole("button", { name: "Save and regenerate" }), "Alex Editor", "skill: Save and regenerate");
     await open(page, "/admin/tools");
     await page.getByRole("tab", { name: /^Tools/ }).click();
+    // the fields of the entry show, take nothing, and say why
     const desc = page.locator(".cat-detail textarea, .cat-detail input").first();
-    await desc.fill(`${await desc.inputValue()} (typed while viewing)`);
-    await disabledWithReason(page.getByRole("button", { name: "Save changes" }), "Alex Editor", "Admin › Tools: Save changes");
+    await expect(desc).toBeDisabled();
+    await expect(page.locator(".cat-detail .cat-viewonly")).toHaveText(REFUSAL("Alex Editor"));
+    await disabledWithReason(page.getByRole("button", { name: "New tool" }), "Alex Editor", "Admin › Tools: New tool");
   } finally {
     await clearFeedback(request, "process", GCP);
   }

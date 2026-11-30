@@ -101,7 +101,8 @@ export function PatternsEditor({ value, onChange }: { value: string[] | undefine
   const { catalog } = useCatalog();
   const perms = usePerms();
   const picked = value ?? [];
-  const all: { id: string; name: string; alsoCalled?: string[]; description?: string }[] = [...(catalog.patterns ?? [])];
+  // by name, as Tools and Admin list them (a new one is not last because it was added last)
+  const all: { id: string; name: string; alsoCalled?: string[]; description?: string }[] = [...(catalog.patterns ?? [])].sort((a, b) => a.name.localeCompare(b.name));
   for (const id of picked) if (!all.some((x) => x.id === id)) all.push({ id, name: `${id} (not in the list)` });
   if (!all.length) {
     return (

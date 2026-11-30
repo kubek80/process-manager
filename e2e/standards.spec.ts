@@ -155,12 +155,12 @@ test("changing a requirement gives the skill and the review agent a new version 
   // the open feedback about it is shown next to its fields
   await expect(drawer.locator(".item-feedback")).toContainText("Which logger for Python?");
   await drawer.getByRole("textbox", { name: /^The rule/ }).fill("Logs are written as structured key/value records in JSON, not free text.");
-  await drawer.locator(".field", { hasText: "Steps to comply" }).getByRole("button", { name: "Add", exact: true }).click();
+  await drawer.getByRole("button", { name: "Add a step to comply" }).click();
   await drawer.getByPlaceholder("Use the logging library's redaction list.").last().fill("Use structlog for Python.");
   await unfold(page, "For reviewers");
   // which files: said without the word "pattern"
   await expect(drawer.getByText("One file or folder per row: * stands for any name, ** for any folders. Leave empty for all files")).toBeVisible();
-  await drawer.locator(".field", { hasText: "Signs of a violation" }).getByRole("button", { name: "Add", exact: true }).click();
+  await drawer.getByRole("button", { name: "Add a sign of a violation" }).click();
   await drawer.getByPlaceholder(/A variable named like password/).last().fill("logging.info with an f-string");
   await expect(page.locator(".edit-preview #req-SEC-LOG-05")).toContainText("in JSON, not free text");
   // saved as a draft, nothing changes for readers, the skill or the agent

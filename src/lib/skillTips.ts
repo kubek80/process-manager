@@ -25,10 +25,11 @@ const filled = (list: unknown) => Array.isArray(list) && list.some(has);
 const named = (what: string, n: number, title: unknown) => `${what} ${n}${has(title) ? ` “${(title as string).trim()}”` : " (no name yet)"}`;
 
 /**
- * The tips for a pattern. `skilled`: the ids of the patterns that have a skill now (published and
- * in use), for a sub-pattern step to hand over to.
+ * The tips for a pattern. Each is something the person can do on the editing screen and that
+ * makes the skill say more; what depends on another document (a sub-pattern without a skill) is
+ * not a tip.
  */
-export function patternTips(p: Process, skilled: ReadonlySet<string>): SkillTip[] {
+export function patternTips(p: Process): SkillTip[] {
   const out: SkillTip[] = [];
   const steps = Array.isArray(p.steps) ? p.steps : [];
   // the front matter's description is "Follow the company pattern “…”: <summary> Use when …"
@@ -40,23 +41,22 @@ export function patternTips(p: Process, skilled: ReadonlySet<string>): SkillTip[
   (Array.isArray(p.prerequisites) ? p.prerequisites : []).forEach((q, i) => {
     // "If missing: follow the pattern …" or the link, only when one of them is given
     if (!has(q?.processId) && !has(q?.url))
-      out.push({ key: `pre:${i}`, path: `prerequisites[${i}].processId`, where: named("Prerequisite", i + 1, q?.title), text: "Says nothing about what to do when it is missing: name the pattern that provides it, or a link, so the assistant can help the person get it." });
+      out.push({ key: `pre:${i}`, path: `prerequisites[${i}].processId`, where: named("Prerequisite", i + 1, q?.title), text: "Says nothing about what to do when it is missing: choose the pattern that provides it, or add a link where to get it, so the assistant can help the person get it." });
   });
   steps.forEach((s, i) => {
     const where = named("Step", i + 1, s?.title);
     const mine = s?.actor === "me";
+    // a decision is answered by its branches, a wait is waited for: neither has actions or a result
+    const acted = mine && s?.type !== "decision" && s?.type !== "wait";
     // the exact actions are written only for the person's own steps
-    if (mine && s?.type !== "subprocess" && s?.type !== "service" && s?.type !== "wait" && !filled(s?.instructions))
+    if (acted && s?.type !== "subprocess" && s?.type !== "service" && !filled(s?.instructions))
       out.push({ key: `ins:${s?.id ?? i}`, path: `steps[${i}].instructions`, where, text: "One of the person’s own steps has no exact actions: the assistant has to guess how to do it." });
     // "in <tool>" with no "Open: <link>", on a step the assistant helps the person do
-    if (mine && s?.type !== "subprocess" && has(s?.tool) && !has(s?.url))
+    if (acted && s?.type !== "subprocess" && has(s?.tool) && !has(s?.url))
       out.push({ key: `url:${s?.id ?? i}`, path: `steps[${i}].url`, where, text: "Done in a tool, but with no link to the place in it: the assistant cannot send the person straight there." });
     // "- Result: …" lets the assistant check that the step worked
-    if (mine && !has(s?.outcome))
+    if (acted && !has(s?.outcome))
       out.push({ key: `out:${s?.id ?? i}`, path: `steps[${i}].outcome`, where, text: "No result for one of the person’s own steps: the assistant cannot check that the step worked before going on." });
-    // "This step is the pattern “…”, which has no skill at the moment: ask the person how to do it."
-    if (s?.type === "subprocess" && has(s?.subProcessId) && !skilled.has(s.subProcessId as string))
-      out.push({ key: `sub:${s?.id ?? i}`, path: `steps[${i}].subProcessId`, where, text: "The pattern this step stands for has no skill now (it is a draft, retired or has no steps): the assistant has nothing to hand over to and must ask the person." });
   });
   return out;
 }
@@ -69,9 +69,8 @@ export function standardTips(s: Standard): SkillTip[] {
   // "- Scope: …" only with a scope
   if (!has(s.scope))
     out.push({ key: "scope", path: "scope", where: "Scope and exceptions", text: "No scope: the assistant cannot tell which work the standard is about, and applies it everywhere or nowhere." });
-  // "Follow the pattern …" for exceptions, else only "Ask <team>."
-  if (!has(s.exceptionProcessId))
-    out.push({ key: "exception", path: "exceptionProcessId", where: "Scope and exceptions", text: "No pattern for asking for an exception: the assistant can only tell the person to ask the issuing team." });
+  // no tip for an exception pattern: without one the skill says "Ask <team>", a whole instruction,
+  // and most standards have none to name
   (Array.isArray(s.requirements) ? s.requirements : []).forEach((r, i) => {
     const where = has(r?.id) ? `${r.id}${has(r?.title) ? ` “${r.title.trim()}”` : ""}` : named("Requirement", i + 1, r?.title);
     const key = (k: string) => `${k}:${r?.id ?? i}`;

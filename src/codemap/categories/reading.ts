@@ -430,7 +430,7 @@ export const reading: CodeCategory = {
       path: "src/components/ServicesPage.tsx",
       role: "The place Services (`#/services`: every service with its summary, the team that performs it as a link and its request button; a search and a choice of team in the address) and the page of one (`#/service/:id`: its quiet mark, summary, team with its place, the one main button that opens the front-door form, the description through `RichText`, and where it is used).",
       requirements: [
-        { text: "The front-door form opens in a new tab with `rel=\"noopener noreferrer\"`; on a service's page it is the one main button of the view.", at: "<a className=\"btn primary svc-request\" href={s.form} target=\"_blank\" rel=\"noopener noreferrer\">" },
+        { text: "The front-door form opens in a new tab with `rel=\"noopener noreferrer\"`; on a service's page it is the one main button of the view. Its name for screen readers says which service and that it opens a new tab (`formName`).", at: "<a className=\"btn primary svc-request\" href={s.form} target=\"_blank\" rel=\"noopener noreferrer\" aria-label={formName(s)}>" },
         { text: "\"Used in\" lists only published patterns (`serviceUses`): a draft is never revealed, also to those who may see it elsewhere.", at: "const uses = serviceUses(processes, id);" },
         { text: "With no services the place says so, and tells a lists manager where to add one.", at: "{manager && <p className=\"muted\">Add the first one in" },
       ],
@@ -448,7 +448,7 @@ export const reading: CodeCategory = {
       path: "src/components/ServiceBox.tsx",
       role: "The box of a service step in its panel, in the checklist and in print: the service's name to its page, the team that performs it and the button that opens its front-door form.",
       requirements: [
-        { text: "The step's own link is shown beside the box only when it leads elsewhere (`StepBody`), so there are never two buttons that mean the same.", at: "<a className=\"btn link-btn svc-request\" href={s.form} target=\"_blank\" rel=\"noopener noreferrer\">" },
+        { text: "The step's own link is shown beside the box only when it leads elsewhere (`StepBody`), so there are never two buttons that mean the same.", at: "<a className=\"btn link-btn svc-request\" href={s.form} target=\"_blank\" rel=\"noopener noreferrer\" aria-label={formName(s)}>" },
       ],
       tests: ["e2e/services.spec.ts"],
     },

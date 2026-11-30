@@ -110,15 +110,14 @@ func TestASkillPreviewIsOnlyForWhoMayDraftIt(t *testing.T) {
 		wantStatus(t, status, 200, out)
 	}
 	// a reader, and an owner of another practice, may not: for them it is not there to work on
+	const refused = "Only those who may work on the drafts of this pattern can see the skill it would make."
 	for _, who := range []string{sam, riley} {
 		status, out := e.as(who).do("POST", previewPath(docs.Process, gcp), body)
-		wantError(t, status, out, 404, "That does not exist.")
+		wantError(t, status, out, 403, refused)
 	}
 	// moving it where the person may not draft is refused like a draft save
 	status, out := e.as(morgan).do("POST", previewPath(docs.Process, gcp), strings.Replace(body, `"platform": "google-cloud"`, `"platform": "github"`, 1))
-	if status != 403 {
-		t.Fatalf("moved by a member: %d %v", status, out)
-	}
+	wantError(t, status, out, 403, refused)
 	// signed out
 	if status, _ := e.anonymous().do("POST", previewPath(docs.Process, gcp), body); status != 401 {
 		t.Fatalf("signed out: %d", status)

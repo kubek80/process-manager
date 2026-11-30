@@ -21,9 +21,9 @@ test("an architecture's page: its words, what is tagged with it, and the ways to
   // the lists filtered by it
   await page.getByRole("link", { name: "Patterns tagged with it" }).click();
   await expect(page).toHaveURL(/#\/patterns\?architecture=api-first$/);
+  // no standard is tagged with it: no link to an empty list
   await open(page, "/architecture/api-first");
-  await page.getByRole("link", { name: "Standards tagged with it" }).click();
-  await expect(page).toHaveURL(/#\/standards\?architecture=api-first$/);
+  await expect(page.getByRole("link", { name: "Standards tagged with it" })).toHaveCount(0);
   // no "Edit" for a reader
   await open(page, "/architecture/api-first");
   await expect(page.getByRole("link", { name: "Edit in Admin › Tools" })).toHaveCount(0);
@@ -31,7 +31,9 @@ test("an architecture's page: its words, what is tagged with it, and the ways to
   await open(page, "/tools/architectures/event-driven");
   await page.getByRole("link", { name: "Open the page of Event-driven" }).click();
   await expect(page).toHaveURL(/#\/architecture\/event-driven$/);
-  await expect(page.locator(".group-empty")).toContainText("Nothing is tagged with this architecture yet.");
+  // nothing is tagged with it: no link at all, and a reader is not told how to tag (they cannot)
+  await expect(page.locator(".group-empty")).toHaveText("Nothing is tagged with this architecture yet.");
+  await expect(page.getByRole("link", { name: /tagged with it/ })).toHaveCount(0);
 });
 
 test("an architecture's page: corrected addresses, an unknown one, and Edit for a lists manager", async ({ page }) => {

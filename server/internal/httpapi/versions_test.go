@@ -245,7 +245,7 @@ func TestListEntriesInUseCannotBeRemoved(t *testing.T) {
 	}
 	// a team that performs a service cannot go while the service names it
 	status, out = e.as(alex).do("PUT", "/api/catalog", without(`"id": "network-team"`))
-	if status != 400 || !strings.Contains(out["error"].(string), "“network-team” is still used by the service “Firewall rule change”") {
+	if status != 400 || !strings.Contains(out["error"].(string), "“Network team” is still used by the service “Firewall rule change”") {
 		t.Fatalf("removing a team that performs a service: %d %v", status, out)
 	}
 	// a team nothing refers to can go - unless a role is limited to it (here: with the service it performed)

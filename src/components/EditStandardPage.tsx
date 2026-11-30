@@ -244,8 +244,8 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
             if (dir === -1 && i > 0) put(ids[i - 1]);
             if (dir === 1 && i >= 0 && i < ids.length - 1) put(ids[i + 2] ?? null);
           }} /> : null}
-        workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst,
-          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} published={standard.status !== "draft"} tips={tips} goTo={goTo} /> } : undefined}
+        workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `standard/${standard.id}`,
+          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

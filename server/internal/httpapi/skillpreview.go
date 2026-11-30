@@ -47,12 +47,10 @@ func (a *api) previewSkill(kind string) http.HandlerFunc {
 		}
 		// a draft the caller may not see is, for them, something that does not exist
 		stored := err == nil && canSee(s, kind, cur.Body)
-		if stored && !s.CanDraft(kind, belongsOf(cur.Body)) {
-			notThere(w)
-			return
-		}
-		if !s.CanDraft(kind, belongsOf(body)) {
-			deniedFor(w, kind, s)
+		// one refusal for every case, in the workbench's own words (nothing is being saved): the
+		// same for a document they see, a draft they may not see and an id that does not exist
+		if (stored && !s.CanDraft(kind, belongsOf(cur.Body))) || !s.CanDraft(kind, belongsOf(body)) {
+			writeError(w, 403, "Only those who may work on the drafts of this "+word[kind]+" can see the skill it would make.")
 			return
 		}
 		st := skills.Stored{Read: stored, NextVersion: 1}

@@ -6,7 +6,7 @@ import { docCount, useCatalog } from "../lib/catalog";
 import { kindNoun } from "../lib/kinds";
 import { belongsHeading, contactsOk, groupEntry, groupFilter, KIND_WORD, LIST_OF, partOf, tidyContacts } from "../lib/groups";
 import { GROUP, hasMembers, type GroupKind } from "../lib/members";
-import { canChangeDetails, canCreate, canManageMembers, editsAll, groupRank, newDocPlaces } from "../lib/rights";
+import { canChangeDetails, canCreate, canManageMembers, editsAll, groupRank, newDocPlaces, ownsServiceButCannotChange } from "../lib/rights";
 import { canDraft, canManage, useChangeBlocked, useMe, usePerms } from "../lib/session";
 import { sortResults, type MetaByKind } from "../lib/sorting";
 import { useListView } from "../lib/paging";
@@ -21,7 +21,7 @@ import { ContactFields, type DetailsValue } from "./ContactFields";
 import { ContactList, PartOf, RankMark } from "./GroupParts";
 import { GroupMembers } from "./TeamMembers";
 import { confirmDialog, Modal, notify } from "./ui";
-import { servicesOfTeam } from "../lib/services";
+import { servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
 import "../group.css";
 import "../services.css";
 
@@ -99,6 +99,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
                 <li key={s.id}><a href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>{s.summary && <span className="muted small">{s.summary}</span>}</li>
               ))}
             </ul>
+            {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
           </section>
         )}
 

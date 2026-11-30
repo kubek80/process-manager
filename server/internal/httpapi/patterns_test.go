@@ -11,7 +11,7 @@ import (
 func TestUsedPatternsCannotBeRemoved(t *testing.T) {
 	e := setup(t, nil)
 	status, out := e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("patterns", "api-first")))
-	if status != 400 || !strings.Contains(out["error"].(string), "“api-first” is still used by “Onboard an API to Apigee”") {
+	if status != 400 || !strings.Contains(out["error"].(string), "“API-first” is still used by “Onboard an API to Apigee”") {
 		t.Fatalf("removing patterns/api-first: %d %v", status, out)
 	}
 	// serverless tags nothing in the sample: it can go
@@ -46,7 +46,7 @@ func TestUsedPatternsCannotBeRemoved(t *testing.T) {
 	status, out = e.as(alex).do("PUT", "/api/processes/request-gcp-project", body)
 	wantStatus(t, status, 200, out)
 	status, out = e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("patterns", "cell-based")))
-	if status != 400 || !strings.Contains(out["error"].(string), "“cell-based” is still used by “Request a GCP project”") {
+	if status != 400 || !strings.Contains(out["error"].(string), "“Cell-based” is still used by “Request a GCP project”") {
 		t.Fatalf("removing a pattern just tagged: %d %v", status, out)
 	}
 }

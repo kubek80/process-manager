@@ -87,7 +87,8 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
         })()}
         <span className="spacer" />
         <CopyButton label="Copy" text={() => content} />
-        <a className="btn" href={`/api/skills/${skill.id}/download`} download><Download size={16} />Download</a>
+        {/* the version shown: the latest, or the older one chosen above */}
+        <a className="btn" href={`/api/skills/${skill.id}/download${version ? `?version=${version}` : ""}`} download><Download size={16} />{version ? `Download version ${version}` : "Download"}</a>
       </div>
       <SkillText text={content} label={`What the ${K.label.toLowerCase()} says`} />
 
@@ -96,9 +97,11 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
         {editing ? (
           <>
             <textarea rows={5} value={extra} maxLength={8000} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Generated files under gen/ are exempt." aria-label="Extra guidance" />
+            {/* a withdrawn skill makes no new version now: the guidance waits for the source to be published again */}
+            {!skill.active && <p className="muted small">This skill is withdrawn: the guidance is kept and goes into the skill once its {kindNoun(skill.sourceKind)} is published again.</p>}
             {saveError && <LoadError what="The guidance was not saved." error={`${saveError} What you typed is still here.`} />}
             <div className="btn-row">
-              <button className="btn primary" disabled={saving || !!blocked} title={blocked || undefined} onClick={saveExtra}><Check size={15} />Save and regenerate</button>
+              <button className="btn primary" disabled={saving || !!blocked} title={blocked || undefined} onClick={saveExtra}><Check size={15} />{skill.active ? "Save and regenerate" : "Save the guidance"}</button>
               <button className="btn ghost" onClick={() => { setEditing(false); setExtra(skill.extra); setSaveError(""); }}>Cancel</button>
             </div>
           </>
@@ -127,7 +130,11 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   // whoever may work on its drafts can improve the skill on the editing screen's workbench
   const perms = usePerms();
   const blocked = useChangeBlocked();
-  const improve = !blocked && canDraft(perms, kind, revision as Belongs | undefined);
+  const improve = canDraft(perms, kind, revision as Belongs | undefined);
+  // viewing as somebody else: the link stays where it is, unavailable, with the reason (as Edit does)
+  const improveLink = (words: string) => (blocked
+    ? <> <button type="button" className="link-btn improve-skill" disabled title={blocked} aria-disabled="true">{words}</button></>
+    : <> <a className="improve-skill" href={href({ page: kind === "process" ? "edit-process" : "edit-standard", id })} onClick={() => askForWorkbench(kind, id)}>{words}</a></>);
 
   if (error) return <LoadError what="The skills could not be loaded." error={error} onRetry={load} />;
   if (!list) return <Loading />;
@@ -135,13 +142,13 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
     <div className="skills-empty">
       <Sparkles size={22} />
       <p><b>No skill yet.</b> Skills are generated when the {kindNoun(kind)} is active. Drafts and retired {kindNouns(kind)} have none.
-        {improve && <> <a className="improve-skill" href={href({ page: kind === "process" ? "edit-process" : "edit-standard", id })} onClick={() => askForWorkbench(kind, id)}>See the skill it will become</a></>}</p>
+        {improve && improveLink("See the skill it will become")}</p>
     </div>
   );
   return (
     <div className="skills-tab">
       <p className="lead small">Generated from this {kindNoun(kind)} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.
-        {improve && <> <a className="improve-skill" href={href({ page: kind === "process" ? "edit-process" : "edit-standard", id })} onClick={() => askForWorkbench(kind, id)}>Improve this skill</a></>}</p>
+        {improve && improveLink("Improve this skill")}</p>
       <div className="skill-picker" role="tablist">
         {list.map((s) => {
           const K = SKILL_KIND[s.kind];

@@ -281,3 +281,9 @@ export const pageWhileViewing = (r: Route, me: ViewingState): Route => {
  */
 export const mayViewAs = (me: ViewingState, email: string) =>
   !!me.perms?.admin && !me.viewedBy && !!me.user && !!email && email.trim().toLowerCase() !== me.user.email.toLowerCase();
+
+/**
+ * An Owner of the team that performs a service who may not change it: services are part of the
+ * lists, which only lists managers change. The page tells them who does, instead of nothing.
+ */
+export const ownsServiceButCannotChange = (p: Perms, team: string | undefined) => !!team && groupRank(p, "team", team) === "owner" && !canManageLists(p);

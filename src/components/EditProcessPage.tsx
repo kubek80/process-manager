@@ -76,8 +76,7 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
   const drawable = s.drawable;
   // the skill workbench: tips from the draft, and whether "Improve this skill" asked to open on it
   const [workbenchFirst] = useState(() => takeWorkbenchRequest("process", process.id));
-  const skilled = useMemo(() => new Set(all.filter((p) => (p.status ?? "active") === "active" && p.steps?.length).map((p) => p.id)), [all]);
-  const tips = useMemo(() => (drawable ? patternTips(draft, skilled) : []), [draft, skilled, drawable]);
+  const tips = useMemo(() => (drawable ? patternTips(draft) : []), [draft, drawable]);
   const setDraft = d.change;
   const set = (patch: Partial<Process>) => setDraft((p) => ({ ...p, ...patch }));
   // the step selected is in the address (so a link can point at it); a section only on screen
@@ -245,8 +244,8 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
           onNudge={(id, dir) => { const next = nudgeStep(draft, id, dir); noteMove(next, id); restructure(next, moved(id, next), id); }}
           onEnter={focusFields}
           moveBlocked={(id) => flowMoveBlocked(draft, id)} />}
-        workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst,
-          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} published={process.status !== "draft"} tips={tips} goTo={goTo} /> } : undefined}
+        workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `process/${process.id}`,
+          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

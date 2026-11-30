@@ -1,7 +1,7 @@
 import { ArrowUpRight, ConciergeBell, ExternalLink } from "lucide-react";
 import "../services.css";
 import { useCatalog } from "../lib/catalog";
-import { formWords, serviceOf } from "../lib/services";
+import { formName, formWords, serviceOf } from "../lib/services";
 import { href } from "../lib/store";
 import { GroupLink } from "./GroupParts";
 
@@ -26,7 +26,7 @@ export function ServiceBox({ id }: { id: string }) {
         </div>
       </div>
       {s.summary && <p className="svc-box-summary small">{s.summary}</p>}
-      <a className="btn link-btn svc-request" href={s.form} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" />{formWords(s)}</a>
+      <a className="btn link-btn svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}><ExternalLink size={15} aria-hidden="true" />{formWords(s)}</a>
     </div>
   );
 }

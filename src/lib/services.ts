@@ -10,6 +10,11 @@ import { plainOfHtml } from "./richText";
 /** The words of a service's button: its own, else "Request this service" (the server's `docs.DefaultFormLabel`). */
 export const DEFAULT_FORM_LABEL = "Request this service";
 export const formWords = (s: Pick<Service, "formLabel">) => (s.formLabel?.trim() ? s.formLabel.trim() : DEFAULT_FORM_LABEL);
+/** Who changes a service, said to the Owners of the team that performs it (they cannot themselves). */
+export const SERVICE_CHANGED_BY = "Your team performs this service, but only people who manage the lists can change it: its description, its form and the team. An admin of the portal can tell you who they are.";
+export const SERVICES_CHANGED_BY = "Your team performs these services, but only people who manage the lists can change them: their descriptions, forms and team. An admin of the portal can tell you who they are.";
+/** What a screen reader says for a service's button: its words, which service, and that it opens a new tab. */
+export const formName = (s: Pick<Service, "formLabel" | "name">) => `${formWords(s)}: ${s.name?.trim() || "a service"}, opens in a new tab`;
 
 /** A service of the lists; undefined for an id the lists do not have. */
 export const serviceOf = (c: Pick<Catalog, "services">, id: string | undefined): Service | undefined =>

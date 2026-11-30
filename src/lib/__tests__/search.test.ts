@@ -325,3 +325,22 @@ describe("filters of an old link", () => {
     expect(DROPPED_FILTER_TEXT).toBe("A filter in this link no longer exists and was left out.");
   });
 });
+
+describe("search: the words inside a requirement and a step", () => {
+  const sample: SearchInput = { processes: sampleProcesses, standards: sampleStandards, catalog: sampleCatalog, filters: {}, drafts: false };
+  const found = (q: string) => search({ ...sample, q }).results.map((r) => r.doc.id);
+  it("finds a standard by a requirement's why, how to comply and examples", () => {
+    for (const q of ["redaction", "slog", "pino", "salted hash"]) expect(found(q)).toContain("secure-logging");
+  });
+  it("finds a pattern by a step's actions and its result", () => {
+    const gcp = sampleProcesses.find((p) => p.id === "request-gcp-project")!;
+    const action = gcp.steps.flatMap((s) => s.instructions ?? []).find((i) => /\w{6,}/.test(i))!;
+    const word = action.match(/[A-Za-z]{8,}/)![0];
+    expect(found(word)).toContain("request-gcp-project");
+    const result = gcp.steps.find((s) => s.outcome)!.outcome!;
+    expect(found(result.match(/[A-Za-z]{6,}/)![0])).toContain("request-gcp-project");
+  });
+  it("still puts a match in the title first", () => {
+    expect(found("logging")[0]).toBe("secure-logging");
+  });
+});

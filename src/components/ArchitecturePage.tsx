@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight, PencilLine, Shapes } from "lucide-react";
 import type { FeedbackByTarget, Process, Standard } from "../types";
 import { useCatalog } from "../lib/catalog";
-import { canManageLists } from "../lib/rights";
+import { canCreate, canManageLists } from "../lib/rights";
+import { search } from "../lib/search";
 import { usePerms } from "../lib/session";
 import type { MetaByKind } from "../lib/sorting";
 import { href } from "../lib/store";
@@ -21,10 +22,14 @@ export function ArchitecturePage({ id, processes, standards, feedback, meta }: {
   const perms = usePerms();
   const entry = (catalog.patterns ?? []).find((p) => p.id === id)!;
   const also = (entry.alsoCalled ?? []).filter((a) => a.trim());
+  // a link to a list narrowed to it only when that list has something (what this person may see)
+  const tagged = search({ processes, standards, catalog, filters: { pattern: [id] }, drafts: true }).results;
   const tools = [
-    <a key="p" className="btn small" href={href({ page: "library", pattern: [id] })}>Patterns tagged with it<ArrowRight size={14} aria-hidden="true" /></a>,
-    <a key="s" className="btn small" href={href({ page: "standards", pattern: [id] })}>Standards tagged with it<ArrowRight size={14} aria-hidden="true" /></a>,
+    ...(tagged.some((r) => r.kind === "process") ? [<a key="p" className="btn small" href={href({ page: "library", pattern: [id] })}>Patterns tagged with it<ArrowRight size={14} aria-hidden="true" /></a>] : []),
+    ...(tagged.some((r) => r.kind === "standard") ? [<a key="s" className="btn small" href={href({ page: "standards", pattern: [id] })}>Standards tagged with it<ArrowRight size={14} aria-hidden="true" /></a>] : []),
   ];
+  // how a document is tagged is said only to whoever can write one
+  const writes = canCreate(perms, "process") || canCreate(perms, "standard");
   return (
     <div className="page group-page cluster-page architecture-page" data-group="architecture">
       <a className="back" href={href({ page: "catalog", list: "patterns", id })}><ArrowLeft size={16} aria-hidden="true" />Tools</a>
@@ -43,7 +48,7 @@ export function ArchitecturePage({ id, processes, standards, feedback, meta }: {
       </header>
       <div className="group-body architecture-body">
         <GroupDocs filters={{ pattern: [id] }} heading="Patterns and standards about systems built this way" tools={tools}
-          empty="Nothing is tagged with this architecture yet. A pattern or standard is tagged on its editing screen, under About."
+          empty={writes ? "Nothing is tagged with this architecture yet. A pattern or standard is tagged on its editing screen, under About." : "Nothing is tagged with this architecture yet."}
           processes={processes} standards={standards} feedback={feedback} meta={meta} />
       </div>
     </div>

@@ -143,7 +143,7 @@ test("Admin › Tools has Architectures: other names, a used one that cannot be 
   // the server refuses it too, naming what uses it
   const refused = await putLists(page.request, (c) => { c.patterns = c.patterns.filter((p: { id: string }) => p.id !== "api-first"); });
   expect(refused.status()).toBe(400);
-  expect((await refused.json()).error).toBe("cannot remove what is still in use: “api-first” is still used by “Onboard an API to Apigee”. Change those first.");
+  expect((await refused.json()).error).toBe("cannot remove what is still in use: “API-first” is still used by “Onboard an API to Apigee”. Change those first.");
   // and the page says the same when it is tried there: Undo is offered by the page, the save is refused
   await signIn(page, ALEX);
   await open(page, "/admin/tools");

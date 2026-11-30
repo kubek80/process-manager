@@ -90,7 +90,7 @@ test("an admin adds a platform, a practice and a category, uses them, and can re
     const lists = await got.json();
     const refused = await page.request.put(`/api/catalog?base=${got.headers()["x-document-version"]}`, { data: { ...lists, platforms: lists.platforms.filter((p: { id: string }) => p.id !== "kubernetes") }, headers: CSRF });
     expect(refused.status()).toBe(400);
-    expect((await refused.json()).error).toContain("“kubernetes” is still used by “Lists demo”");
+    expect((await refused.json()).error).toContain("“Kubernetes” is still used by “Lists demo”");
 
     // once nothing uses them, they go
     await remove(page, "lists-demo");
@@ -354,7 +354,7 @@ test("a platform that still has members cannot be removed until they are gone", 
   const version = Number((await page.request.get("/api/catalog")).headers()["x-document-version"]);
   const refused = await page.request.put(`/api/catalog?base=${version}`, { data: { ...lists, platforms: lists.platforms.filter((p: { id: string }) => p.id !== "mainframe") }, headers: CSRF });
   expect(refused.ok()).toBeFalsy();
-  expect((await refused.json()).error).toBe("cannot remove what is still in use: 1 person is still one of the owners or members of “mainframe” (sam@example.com). Take their roles first, then it can be removed.");
+  expect((await refused.json()).error).toBe("cannot remove what is still in use: 1 person is still one of the owners or members of “Mainframe” (sam@example.com). Take their roles first, then it can be removed.");
 
   // a lists manager who is not an admin sees the same, from the members everyone may read
   await signIn(page, ALEX);

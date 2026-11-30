@@ -36,11 +36,13 @@ const SECTIONS: { id: AdminSection; label: string; icon: typeof List; admin?: bo
   { id: "code", label: "Code map", icon: CodeXml, admin: true, hint: "How the portal is built, for whoever reviews its code" },
 ];
 
-function SkillsSection() {
+function SkillsSection({ id }: { id?: string }) {
   const [skills, setSkills] = useState<Skill[] | null>(null);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | Skill["kind"]>("all");
-  const [open, setOpen] = useState<string | null>(null);
+  // the skill shown is in the address (#/admin/skills/<id>); choosing one replaces it in place
+  const open = id ?? null;
+  const setOpen = (to: string) => go({ page: "admin", section: "skills", id: to }, { replace: true });
   const [error, setError] = useState("");
   const reload = useCallback(() => { setError(""); loadSkills().then(setSkills, (e) => setError(e.message)); }, []);
   useEffect(reload, [reload]);
@@ -79,6 +81,8 @@ function SkillsSection() {
             })}
             {shown.length === 0 && <li className="cat-empty">{skills.length ? "No skill matches." : "No skills yet."}</li>}
           </ul>
+          {/* the counts above include the withdrawn ones listed here; said, so that the numbers add up */}
+          {skills.some((s) => !s.active) && <p className="muted small skill-withdrawn-count">{(() => { const n = skills.filter((s) => !s.active).length; return `Of these, ${n} ${n === 1 ? "is" : "are"} withdrawn: their source is a draft, retired or deleted.`; })()}</p>}
         </section>
         <section className="cat-detail">
           {current ? <>
@@ -280,7 +284,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
           : <><h1>{current.label}</h1><p className="lead">{current.hint}</p></>}</header>}
         {current.id === "access" && <UsersSection />}
         {current.id === "lists" && <CatalogPage processes={processes} standards={standards} editable place={place} list={list} id={id} />}
-        {current.id === "skills" && <SkillsSection />}
+        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} />}
         {current.id === "health" && <HealthSection processes={processes} standards={standards} feedback={feedback} meta={meta} />}
         {current.id === "activity" && <ActivitySection processes={processes} standards={standards} feedback={feedback} />}
         {current.id === "statistics" && <StatisticsSection />}

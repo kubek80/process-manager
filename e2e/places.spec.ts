@@ -117,7 +117,8 @@ test("Admin › Teams and Admin › Tools are one page with one draft: changes u
   await expect(page).toHaveURL(/#\/admin\/teams$/);
   await expect(detail(page).getByLabel("What they do")).toHaveValue("Runs the company's names, changed in a test.");
   await page.goBack();
-  await expect(page).toHaveURL(/#\/admin\/tools$/);
+  // the address follows the entry shown, in place: Back returns to Tools as it was left, at Terraform
+  await expect(page).toHaveURL(/#\/admin\/tools\/tools\/terraform$/);
   await expect(detail(page).getByLabel("What it is used for")).toHaveValue("Infrastructure as code, changed in a test.");
   // leaving both still asks
   await navigate(page, "Guide");
@@ -148,7 +149,7 @@ test("what is to fix in the lists is listed under both entries, and going to a p
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
   await expect(issues).toContainText("Give the team with the id “dns-team” a name.");
   await issues.getByRole("button", { name: /a name\.$/ }).click();
-  await expect(page).toHaveURL(/#\/admin\/teams$/);
+  await expect(page).toHaveURL(/#\/admin\/teams\/teams\/dns-team$/);
   await expect(page.locator(".admin-main > header.admin-head h1")).toHaveText("Teams");
   await expect(sideMenu(page).getByRole("link", { name: "Teams" })).toHaveAttribute("aria-current", "page");
   await expect(detail(page).locator('[data-field="name"]')).toBeFocused();
@@ -160,7 +161,7 @@ test("what is to fix in the lists is listed under both entries, and going to a p
   await sideMenu(page).getByRole("link", { name: "Teams" }).click();
   await expect(issues).toContainText("Give the tool with the id “terraform” a name.");
   await issues.getByRole("button", { name: /a name\.$/ }).click();
-  await expect(page).toHaveURL(/#\/admin\/tools$/);
+  await expect(page).toHaveURL(/#\/admin\/tools\/tools\/terraform$/);
   await expect(detail(page).locator('[data-field="name"]')).toBeFocused();
   await page.getByRole("button", { name: "Discard" }).click();
 });

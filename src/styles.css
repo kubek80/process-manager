@@ -979,7 +979,8 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 /* a skill as formatted text (Markdown, src/components/Markdown.tsx) and the Formatted | Source switch */
 .skill-text { display: grid; gap: 8px; min-width: 0; }
 .skill-text-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.skill-content.skill-formatted { font-family: var(--font-family); font-size: var(--fs-md); line-height: var(--lh-md); white-space: normal; background: var(--surface); }
+.skill-content.skill-formatted { font-family: var(--font-family); font-size: var(--fs-md); line-height: var(--lh-md); white-space: normal; background: var(--surface); max-height: none; overflow: visible; }
+/* a formatted skill is read at its full length with the page; the source keeps its own scroller */
 .markdown { display: grid; gap: 10px; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
 .markdown > * { margin: 0; }
 .markdown .md-h { color: var(--text); font-weight: var(--fw-strong); margin-top: 6px; }
@@ -1252,3 +1253,10 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
   .cat-list ul { max-height: max(360px, calc(100dvh - 210px)); }
 }
 
+/* Admin › Teams / Tools / Services: the fields of an entry as one group (disabled together while viewing as somebody else) */
+.cat-form { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cat-viewonly { margin: 0; }
+
+/* "Improve this skill" on the Skills tab (unavailable while viewing as somebody else) */
+.improve-skill { margin-left: 4px; white-space: nowrap; }
+button.improve-skill { background: none; border: 0; padding: 0; font: inherit; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; cursor: not-allowed; }

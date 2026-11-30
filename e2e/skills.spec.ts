@@ -109,3 +109,40 @@ test("the registry lists every skill and review agent; extra guidance survives r
   await panel.locator("..").getByRole("link", { name: /Open the standard it comes from/ }).click();
   await expect(page.getByRole("heading", { name: "Infrastructure as code", exact: true })).toBeVisible();
 });
+
+test("Download saves the version shown; a formatted skill is read at its full length; Admin › Skills names the skill in the address", async ({ page }) => {
+  await signIn(page, DANA);
+  // a second version, with guidance, so that there is an older one to choose
+  await open(page, "/admin/skills/process-request-gcp-project");
+  await expect(page).toHaveURL(/#\/admin\/skills\/process-request-gcp-project$/);
+  const panel = page.locator(".skill-panel");
+  await expect(panel.locator(".skill-head h3")).toHaveText("Pattern: Request a GCP project");
+  // the formatted text flows with the page: no scroller of its own
+  const box = panel.locator(".skill-formatted");
+  expect(await box.evaluate((e) => getComputedStyle(e).overflowY)).toBe("visible");
+  expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  // choosing another skill replaces the address; a reload keeps it
+  await page.locator(".cat-item", { hasText: "Pattern: Publish an internal library" }).click();
+  await expect(page).toHaveURL(/#\/admin\/skills\/process-publish-internal-library$/);
+  await page.reload();
+  await expect(panel.locator(".skill-head h3")).toHaveText("Pattern: Publish an internal library");
+  // the version shown is what Download saves
+  const before = (await readSkill(page, "process-publish-internal-library")).skill.version;
+  await panel.getByRole("button", { name: /Add guidance|Change/ }).click();
+  await panel.locator(".skill-extra textarea").fill("Round one: download the version shown.");
+  await panel.getByRole("button", { name: "Save and regenerate" }).click();
+  await expect(panel.locator(".skill-version select")).toContainText(`${before + 1} (latest)`);
+  await expect(panel.getByRole("link", { name: "Download" })).toHaveAttribute("href", "/api/skills/process-publish-internal-library/download");
+  await panel.locator(".skill-version select").selectOption(String(before));
+  const older = panel.getByRole("link", { name: `Download version ${before}` });
+  await expect(older).toHaveAttribute("href", `/api/skills/process-publish-internal-library/download?version=${before}`);
+  const [download] = await Promise.all([page.waitForEvent("download"), older.click()]);
+  const text = fs.readFileSync(await download.path(), "utf8");
+  expect(text).not.toContain("Round one: download the version shown.");
+  expect(text).toContain(`This is version ${before} of the generated text.`);
+  // put the guidance back as it was
+  await panel.locator(".skill-version select").selectOption("0");
+  await panel.getByRole("button", { name: "Change" }).click();
+  await panel.locator(".skill-extra textarea").fill("");
+  await panel.getByRole("button", { name: "Save and regenerate" }).click();
+});

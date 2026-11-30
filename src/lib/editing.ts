@@ -450,8 +450,11 @@ export function refusalText(error: string, kind: TargetKind | "lists", doc: unkn
  * to bring the keyboard to it and mark it: CSS selectors to try in order. An id cannot be changed,
  * so its problems lead to the name; a problem of the whole entry too.
  */
-export function listIssueField(path: string): string[] {
-  const { field, contact } = listIssuePlace(path);
+export function listIssueField(path: string, message = ""): string[] {
+  const place = listIssuePlace(path);
+  // a required field that is missing: the problem is the entry's, but it belongs on that field
+  const missing = place.field === undefined ? /required field "([A-Za-z]+)"/.exec(message)?.[1] : undefined;
+  const { field, contact } = missing ? { ...place, field: missing } : place;
   if (contact) return [`[data-contact-field="${field}"] input`, ".contact-fields input"];
   switch (field) {
     case "description": return ['[data-field="description"]', '.contact-fields textarea[id$="-description"]'];
@@ -880,12 +883,12 @@ export function issueField(path: string, kind?: TargetKind): { selectors: string
     case "actor": sel.push(".step-core [aria-pressed=true]", ".step-core .chips button"); break;
     case "type": sel.push(".kind-pick"); break;
     case "title": case "name": case "description": case "processId": case "url":
-      if (parts[0]?.key === "prerequisites") sel.push(`[aria-label="${last.key === "title" ? `Prerequisite ${(at("prerequisites") ?? 0) + 1}` : last.key === "description" ? `About prerequisite ${(at("prerequisites") ?? 0) + 1}` : `Pattern that provides prerequisite ${(at("prerequisites") ?? 0) + 1}`}"]`);
+      if (parts[0]?.key === "prerequisites") sel.push(`[aria-label="${last.key === "title" ? `Prerequisite ${(at("prerequisites") ?? 0) + 1}` : last.key === "description" ? `About prerequisite ${(at("prerequisites") ?? 0) + 1}` : last.key === "url" ? `Link for prerequisite ${(at("prerequisites") ?? 0) + 1}` : `Pattern that provides prerequisite ${(at("prerequisites") ?? 0) + 1}`}"]`);
       else if (parts[0]?.key === "actors") sel.push(`[aria-label="${last.key === "description" ? "About" : "Name of"} participant ${(at("actors") ?? 0) + 1}"]`);
       else if (parts.some((p) => p.key === "resources")) sel.push(`[aria-label="${last.key === "url" ? "Address of" : last.key === "description" ? "What" : "Name of"} link ${(at("resources") ?? 0) + 1}${last.key === "description" ? " does for the reader" : ""}"]`);
       else if (context === "step" && last.key === "title") sel.push("input.step-title");
       break;
-    case "lookFor": sel.push(".edit-fields [aria-label^='Signs of a violation']"); break;
+    case "lookFor": sel.push(".edit-fields [aria-label^='Signs of a violation']", '.edit-fields [data-field="lookFor"]'); break;
     case "actors": if (last.i !== undefined) { sel.push(`[aria-label="Name of participant ${last.i + 1}"]`); break; } // falls through
     default: if (last.key) sel.push(`[data-field="${last.key}"]`);
   }

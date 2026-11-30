@@ -95,7 +95,6 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
             data-autofocus={step.title === EXAMPLE.newStep ? "" : undefined} onFocus={selectExample(EXAMPLE.newStep, EXAMPLE.firstStep)} />
         </Field>
         <WhoField process={process} step={step} onChange={onChange} setProcess={setProcess} />
-        {step.type === "service" && <ServiceField step={step} onChange={onChange} />}
         <KindField type={step.type} onPick={(t) => {
           const next = setStepType(process, step.id, t);
           setProcess(next);
@@ -103,6 +102,8 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
           const said = newDecisionNotice(process, next, step.id);
           if (said) { editNotice.info(said); markBackPath(); }
         }} />
+        {/* the kind first, then the service a service step asks for */}
+        {step.type === "service" && <ServiceField step={step} onChange={onChange} />}
       </div>
 
       <EditSection title="What to do">
@@ -493,7 +494,9 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
         {groups.map((g) => <optgroup key={g.name} label={g.name}>{g.list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
         {step.service && !services.some((s) => s.id === step.service) && <option value={step.service}>{step.service} (not in the list)</option>}
       </select>
-      {(perms.admin || perms.catalog) && <p className="muted small field-note">Services are added and changed in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>.</p>}
+      {(perms.admin || perms.catalog)
+        ? <p className="muted small field-note">Services are added and changed in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>.</p>
+        : <p className="muted small field-note">Services are added by the people who manage the lists. If the one you need is missing, ask them or an admin of the portal.</p>}
     </Field>
   );
 }

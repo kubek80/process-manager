@@ -233,7 +233,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       path: "src/lib/skillTips.ts",
       role: "\"To make the skill better\": the tips of the workbench, worked out from the document alone. Each stands on a line the generator writes only when the field is there; none blocks saving or publishing, and none is the checker's \"to fix\" or \"suggestions\".",
       requirements: [
-        { text: "Exact actions are asked for only on the person's own steps, as the generator writes them only there.", at: "if (mine && s?.type !== \"subprocess\" && s?.type !== \"service\" && s?.type !== \"wait\" && !filled(s?.instructions))" },
+        { text: "Exact actions are asked for only on the person's own steps, as the generator writes them only there.", at: "if (acted && s?.type !== \"subprocess\" && s?.type !== \"service\" && !filled(s?.instructions))" },
         { text: "No signs of a violation means the review agent leaves the requirement out; signs without files mean it looks in every changed file.", at: "else if (!filled(r?.review?.paths))" },
       ],
       tests: ["src/lib/__tests__/skillTips.test.ts", "e2e/workbench.spec.ts"],

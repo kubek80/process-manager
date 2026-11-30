@@ -45,7 +45,24 @@ const keys = (k: string) => (MAC ? k.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/
  * pasted: from Word, Google Docs or a web page the allowed formatting stays and the rest goes. Its
  * own Undo and Redo work inside it; the page's Undo, Redo and Discard change what it shows.
  */
-export default function RichEditor({ value, onChange, labelledBy, max }: { value: string; onChange: (html: string) => void; labelledBy: string; max: number }) {
+/**
+ * A typed address as the link it means: a web or mail address as it is, an email address with
+ * mailto:, a bare "example.com/x" or "www.example.org" with https:// added; null when it is none.
+ */
+export function linkOf(typed: string): string | null {
+  const t = typed.trim();
+  if (!t) return null;
+  if (validHref(t)) return t;
+  if (/^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/.test(t) && validHref(`mailto:${t}`)) return `mailto:${t}`;
+  if (/^[^\s@/:]+\.[a-z]{2,}(?:[/?#][^\s]*)?$/i.test(t) && validHref(`https://${t}`)) return `https://${t}`;
+  return null;
+}
+
+export default function RichEditor({ value, onChange, labelledBy, max, disabled }: {
+  value: string; onChange: (html: string) => void; labelledBy: string; max: number;
+  /** Why it cannot be changed now (viewing as somebody else): it shows, and nothing in it can be pressed or typed. */
+  disabled?: string;
+}) {
   const sent = useRef(value); // what this editor last gave the page
   const editor = useEditor({
     injectCSS: false,
@@ -75,6 +92,8 @@ export default function RichEditor({ value, onChange, labelledBy, max }: { value
     const now = editor.state;
     editor.view.updateState(EditorState.create({ doc: now.doc, plugins: now.plugins, selection: now.selection }));
   }, [editor, value]);
+  // viewing as somebody else: the text shows, nothing can be typed
+  useEffect(() => { editor?.setEditable(!disabled, false); }, [editor, disabled]);
   // what the editor shows as on (bold, a heading…) only while it, or its toolbar, has the keyboard
   const [within, setWithin] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
@@ -93,13 +112,14 @@ export default function RichEditor({ value, onChange, labelledBy, max }: { value
   let index = 0;
   // the Tab stop is never a button that cannot be pressed (Undo with nothing to undo): then Bold
   const stopOff = (stop === 10 && !state.undo) || (stop === 11 && !state.redo);
-  const tool = (label: string, shortcut: string, Icon: typeof BoldIcon, on: boolean | null, run: () => void, disabled = false, expanded?: boolean) => {
+  const blocked = disabled;
+  const tool = (label: string, shortcut: string, Icon: typeof BoldIcon, on: boolean | null, run: () => void, off = false, expanded?: boolean) => {
     const at = index++;
     const name = `${label}${shortcut ? ` (${keys(shortcut)})` : ""}`;
     return (
-      <button type="button" className="icon-btn" aria-label={name} title={name} tabIndex={at === (stopOff ? 0 : stop) ? 0 : -1} data-at={at}
+      <button type="button" className="icon-btn" aria-label={name} title={blocked || name} tabIndex={at === (stopOff ? 0 : stop) ? 0 : -1} data-at={at}
         {...(on === null ? {} : { "aria-pressed": within && on })} {...(expanded === undefined ? {} : { "aria-expanded": expanded })}
-        disabled={disabled} onFocus={() => setStop(at)} onMouseDown={(e) => e.preventDefault()} onClick={run}><Icon size={16} aria-hidden="true" /></button>
+        disabled={off || !!blocked} onFocus={() => setStop(at)} onMouseDown={(e) => e.preventDefault()} onClick={run}><Icon size={16} aria-hidden="true" /></button>
     );
   };
   // one Tab stop: the arrows go through the buttons that can be pressed, Home and End to the first and last
@@ -113,39 +133,54 @@ export default function RichEditor({ value, onChange, labelledBy, max }: { value
     to.focus();
   };
   const applyLink = () => {
-    const url = (linking ?? "").trim();
-    if (!url) chain().extendMarkRange("link").unsetLink().run();
-    else if (validHref(url)) chain().extendMarkRange("link").setLink({ href: url }).run();
+    const typed = (linking ?? "").trim();
+    const url = linkOf(typed);
+    if (!typed) { if (state.href) chain().extendMarkRange("link").unsetLink().run(); }
+    else if (url) chain().extendMarkRange("link").setLink({ href: url }).run();
     else return;
     setLinking(null);
   };
+  const typedLink = (linking ?? "").trim();
+  const fixedLink = linkOf(typedLink);
   const length = cleanRichHtml(editor.getHTML()).length;
   return (
     <div className="rich-editor" onFocus={() => setWithin(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setWithin(false); }}>
-      <div ref={toolbar} className="rich-tools" role="toolbar" aria-label="Formatting" onKeyDown={roam}>
-        {tool("Bold", "Ctrl+B", BoldIcon, state.bold, () => chain().toggleBold().run())}
-        {tool("Italic", "Ctrl+I", ItalicIcon, state.italic, () => chain().toggleItalic().run())}
+      {/* the groups wrap together on a narrow screen, never one button apart from its group */}
+      <div ref={toolbar} className="rich-tools" role="toolbar" aria-label="Formatting" aria-disabled={blocked ? true : undefined} onKeyDown={roam}>
+        <span className="rich-group">
+          {tool("Bold", "Ctrl+B", BoldIcon, state.bold, () => chain().toggleBold().run())}
+          {tool("Italic", "Ctrl+I", ItalicIcon, state.italic, () => chain().toggleItalic().run())}
+        </span>
         <span className="sep" aria-hidden="true" />
-        {tool("Heading", "", Heading3, state.h3, () => chain().toggleHeading({ level: 3 }).run())}
-        {tool("Subheading", "", Heading4, state.h4, () => chain().toggleHeading({ level: 4 }).run())}
-        {tool("Bulleted list", "Ctrl+Shift+8", List, state.bullet, () => chain().toggleBulletList().run())}
-        {tool("Numbered list", "Ctrl+Shift+7", ListOrdered, state.ordered, () => chain().toggleOrderedList().run())}
-        {tool("Quote", "Ctrl+Shift+B", Quote, state.quote, () => chain().toggleBlockquote().run())}
+        <span className="rich-group">
+          {tool("Heading", "", Heading3, state.h3, () => chain().toggleHeading({ level: 3 }).run())}
+          {tool("Subheading", "", Heading4, state.h4, () => chain().toggleHeading({ level: 4 }).run())}
+          {tool("Bulleted list", "Ctrl+Shift+8", List, state.bullet, () => chain().toggleBulletList().run())}
+          {tool("Numbered list", "Ctrl+Shift+7", ListOrdered, state.ordered, () => chain().toggleOrderedList().run())}
+          {tool("Quote", "Ctrl+Shift+B", Quote, state.quote, () => chain().toggleBlockquote().run())}
+        </span>
         <span className="sep" aria-hidden="true" />
-        {tool("Code", "Ctrl+E", CodeIcon, state.code, () => chain().toggleCode().run())}
-        {tool("Code block", "", SquareCode, state.block, () => chain().toggleCodeBlock().run())}
-        {tool("Link", "", Link2, null, () => setLinking(linking === null ? state.href : null), false, linking !== null)}
+        <span className="rich-group">
+          {tool("Code", "Ctrl+E", CodeIcon, state.code, () => chain().toggleCode().run())}
+          {tool("Code block", "", SquareCode, state.block, () => chain().toggleCodeBlock().run())}
+          {tool("Link", "", Link2, null, () => setLinking(linking === null ? state.href : null), false, linking !== null)}
+        </span>
         <span className="sep" aria-hidden="true" />
-        {tool("Undo", "Ctrl+Z", Undo2, null, () => chain().undo().run(), !state.undo)}
-        {tool("Redo", "Ctrl+Shift+Z", Redo2, null, () => chain().redo().run(), !state.redo)}
+        <span className="rich-group">
+          {tool("Undo", "Ctrl+Z", Undo2, null, () => chain().undo().run(), !state.undo)}
+          {tool("Redo", "Ctrl+Shift+Z", Redo2, null, () => chain().redo().run(), !state.redo)}
+        </span>
       </div>
+      {blocked && <p className="muted small rich-blocked">{blocked}</p>}
       {linking !== null && (
         <form className="rich-link" onSubmit={(e) => { e.preventDefault(); applyLink(); }}>
           <input autoFocus value={linking} placeholder="https://… or mailto:team@company.com" aria-label="Address of the link"
             onChange={(e) => setLinking(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setLinking(null); editor.commands.focus(); } }} />
-          <button type="submit" className="btn small" disabled={!!linking.trim() && !validHref(linking.trim())}>{linking.trim() ? "Apply" : "Remove the link"}</button>
+          {/* with no address typed: Remove the link only where there is one */}
+          <button type="submit" className="btn small" disabled={typedLink ? !fixedLink : !state.href}>{typedLink || !state.href ? "Apply" : "Remove the link"}</button>
           <button type="button" className="btn small ghost" onClick={() => { setLinking(null); editor.commands.focus(); }}>Cancel</button>
-          {!!linking.trim() && !validHref(linking.trim()) && <span className="muted small">Write the whole address, starting with https:// (or mailto: for an email).</span>}
+          {!!typedLink && !fixedLink && <span className="muted small">Write the whole address, starting with https:// (or mailto: for an email).</span>}
+          {!!typedLink && fixedLink && fixedLink !== typedLink && <span className="muted small">It will open {fixedLink}</span>}
         </form>
       )}
       <EditorContent editor={editor} />

@@ -135,6 +135,8 @@ interface Doc {
 
 const str = (x: unknown) => (typeof x === "string" ? x : "");
 const list = <T,>(x: T[] | undefined): T[] => (Array.isArray(x) ? x.filter((v) => v && typeof v === "object") : []);
+/** The texts of a list of texts (actions, steps to comply, examples); anything else left out. */
+const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
 const nameIn = (l: { id: string; name: string }[] | undefined, id?: string) => (id ? (l ?? []).find((x) => x.id === id)?.name ?? id : "");
 
 /** The words of the paths a document names: each one's name and its other names ("golden path" for the paved path). */
@@ -171,13 +173,17 @@ function index(kind: TargetKind, d: Process | Standard, c: SearchInput["catalog"
   let rules = 0;
   if (kind === "process") {
     const p = d as Process;
-    for (const s of list(p.steps)) items.push(item({ where: "step", item: str(s.id), label: str(s.title) || str(s.id) }, [s.title, s.description, nameIn(c.tools, s.tool), ...serviceTexts(c, s.service)]));
+    // a step is found by what is done in it too: its actions and its result (the chunk text has them)
+    for (const s of list(p.steps)) items.push(item({ where: "step", item: str(s.id), label: str(s.title) || str(s.id) }, [s.title, s.description, nameIn(c.tools, s.tool), ...serviceTexts(c, s.service), ...texts(s.instructions), s.outcome]));
     for (const pr of list(p.prerequisites)) items.push(item({ where: "prerequisite", label: str(pr.title) }, [pr.title, pr.description]));
     if (p.rigour && RIGOUR_LABEL[p.rigour]) rigour[p.rigour] = 1;
   } else {
     const s = d as Standard;
     for (const r of list(s.requirements)) {
-      items.push(item({ where: "requirement", item: str(r.id), label: str(r.title) || str(r.id) }, [r.title, r.id, r.statement]));
+      // a requirement is found by why it is there, how to comply and its examples too: the library or
+      // header an engineer is touching is often named only there (the chunk text has them all)
+      items.push(item({ where: "requirement", item: str(r.id), label: str(r.title) || str(r.id) },
+        [r.title, r.id, r.statement, r.rationale, ...texts(r.guidance), ...texts(r.examples?.good), ...texts(r.examples?.bad)]));
       if (!appliesTo(r, profile)) continue;
       rules++;
       const rg = LEVEL_RIGOUR[r.level];

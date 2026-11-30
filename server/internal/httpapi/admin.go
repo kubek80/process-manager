@@ -305,7 +305,17 @@ func (a *api) downloadSkill(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	content, err := a.Skills.Content(r.Context(), sk.ID, 0)
+	// ?version=N: the version the page shows (an older one), as it was; none: the latest
+	version := 0
+	if raw := r.URL.Query().Get("version"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 {
+			writeError(w, 404, "That does not exist.")
+			return
+		}
+		version = n
+	}
+	content, err := a.Skills.Content(r.Context(), sk.ID, version)
 	if err != nil {
 		a.fail(w, r, err)
 		return
@@ -320,7 +330,8 @@ func (a *api) downloadSkill(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(content))
 	// Counted for the process or standard it comes from (a skill and a review agent alike), unless
 	// that no longer exists. Only
-	// this, the latest text as a file, is a download; reading an older version in the app is not.
+	// this, the text as a file (the latest or the version shown), is a download; reading a
+	// version in the app is not.
 	// A failure to count never fails the download.
 	// At most once per person, skill and day: downloading again and again adds nothing.
 	// Never for a draft: counts must not show that it exists. Never while an admin views the

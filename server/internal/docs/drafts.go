@@ -148,6 +148,25 @@ func (s *Store) GetDraft(ctx context.Context, kind, id string) (WorkingDraft, er
 	return d, err
 }
 
+// WorkingDrafts returns every working draft of one kind, with its body: what the lists may not
+// lose while it waits (an entry it names is still in use).
+func (s *Store) WorkingDrafts(ctx context.Context, kind string) ([]WorkingDraft, error) {
+	rows, err := s.Pool.Query(ctx, `select kind, id, body, base, revision, updated_at, updated_by, updated_by_name from working_drafts where kind = $1 order by id`, kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []WorkingDraft
+	for rows.Next() {
+		var d WorkingDraft
+		if err := rows.Scan(&d.Kind, &d.ID, &d.Body, &d.Base, &d.Revision, &d.UpdatedAt, &d.UpdatedBy, &d.UpdatedByName); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
 // Drafts says which documents of one kind have a working draft, by id: one query for a list.
 func (s *Store) Drafts(ctx context.Context, kind string) (map[string]DraftInfo, error) {
 	rows, err := s.Pool.Query(ctx, `select id, updated_at, updated_by, updated_by_name from working_drafts where kind = $1`, kind)

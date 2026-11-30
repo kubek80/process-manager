@@ -13,6 +13,12 @@ const OLD_TO_NEW: [string, string][] = [
   // the list of patterns with a slash or a tail: the same rule
   ["#/patterns/", "#/patterns"],
   ["#/patterns/anything", "#/patterns"],
+  // a reader's page with a word for a tab it does not have: the tab it means, else the first
+  ["#/p/request-gcp-project/checklist", "#/p/request-gcp-project/list"],
+  ["#/p/request-gcp-project/map", "#/p/request-gcp-project/flow"],
+  ["#/p/request-gcp-project/nonsense", "#/p/request-gcp-project/flow"],
+  ["#/s/secure-logging/requirements", "#/s/secure-logging/doc"],
+  ["#/s/secure-logging/whatever", "#/s/secure-logging/doc"],
   // an architecture's page: the plural is a likely slip, a slash after the id too
   ["#/architectures/event-driven", "#/architecture/event-driven"],
   ["#/architecture/event-driven/", "#/architecture/event-driven"],
@@ -64,6 +70,11 @@ describe("the older addresses", () => {
     // an unknown kind is dropped, in either word
     expect(parseRoute("#/search?type=widget,pattern")).toEqual({ page: "search", type: ["process"] });
   });
+  it("names the skill shown in Admin › Skills, so that it can be linked", () => {
+    expect(parseRoute("#/admin/skills/process-request-gcp-project")).toEqual({ page: "admin", section: "skills", id: "process-request-gcp-project" });
+    expect(href({ page: "admin", section: "skills", id: "review-secure-logging" })).toBe("#/admin/skills/review-secure-logging");
+    expect(href({ page: "admin", section: "skills" })).toBe("#/admin/skills");
+  });
   it("reads an architecture's page, and names it in the tab", () => {
     expect(parseRoute("#/architecture/event-driven")).toEqual({ page: "architecture", id: "event-driven" });
     expect(href({ page: "architecture", id: "api-first" })).toBe("#/architecture/api-first");
@@ -80,7 +91,8 @@ describe("the older addresses", () => {
   });
   it("leaves right and unrelated addresses alone", () => {
     for (const right of ["#/", "#/patterns", "#/patterns?q=x", "#/search?q=process", "#/search?q=pattern", "#/standards?q=x", "#/p/request-gcp-project/flow", "#/p/request-gcp-project/edit",
-      "#/tools/architectures", "#/admin/tools/architectures/api-first", "#/services", "#/guide"]) expect(correctedAddress(right)).toBeNull();
+      "#/tools/architectures", "#/admin/tools/architectures/api-first", "#/services", "#/guide",
+      "#/p/request-gcp-project/list/raise-request", "#/p/request-gcp-project/edit/raise-request", "#/s/secure-logging/doc/SEC-LOG-01", "#/s/secure-logging/edit", "#/p/x/json"]) expect(correctedAddress(right)).toBeNull();
   });
   it("carries an address a browser kept from before (viewing as somebody else returns there) into today's words", () => {
     // ViewAsBand keeps the address to return to in sessionStorage and reads it through correctedAddress

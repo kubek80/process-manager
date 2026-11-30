@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, Check, FileText, Lightbulb, Pencil, Sparkles } from "lucide-react";
 import type { SkillPreview, TargetKind } from "../types";
-import { previewSkill, putSkillExtra } from "../lib/store";
+import { ApiError, previewSkill, putSkillExtra } from "../lib/store";
 import { kindNoun } from "../lib/kinds";
 import type { SkillTip } from "../lib/skillTips";
 import { useChangeBlocked } from "../lib/session";
@@ -17,18 +17,18 @@ export const PREVIEW_PAUSE = 700;
  * formatted; what would make it better, each tip going to its field; and its extra guidance.
  * Nothing here is saved with the document: the preview stores nothing.
  */
-export function SkillWorkbench({ kind, doc, published, tips, goTo }: {
+export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
   kind: TargetKind;
   /** The document as edited now. */
   doc: { id: string } & Record<string, unknown>;
-  /** Whether readers have the document now (then there is a skill to compare with). */
-  published: boolean;
+  /** The stored document: never published, published (there is a skill to compare with), or retired (its skill is withdrawn). */
+  state: "draft" | "published" | "retired";
   tips: SkillTip[];
   goTo: (path: string) => void;
 }) {
   const noun = kindNoun(kind);
   const [preview, setPreview] = useState<SkillPreview | null>(null);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<{ text: string; retry: boolean } | null>(null);
   const [updating, setUpdating] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -40,8 +40,14 @@ export function SkillWorkbench({ kind, doc, published, tips, goTo }: {
     setUpdating(true);
     const t = setTimeout(() => {
       previewSkill(kind, doc.id, JSON.parse(text)).then(
-        (p) => { if (n !== asked.current) return; setPreview(p); setProblem(""); setUpdating(false); },
-        (e: Error) => { if (n !== asked.current) return; setProblem(e.message); setUpdating(false); },
+        (p) => { if (n !== asked.current) return; setPreview(p); setProblem(null); setUpdating(false); },
+        (e: ApiError) => {
+          if (n !== asked.current) return;
+          // the document cannot be read as a skill yet: the server's sentence about it; anything else
+          // is the workbench's own trouble, which never touches the person's work
+          setProblem(e.status === 400 ? { text: e.message, retry: false } : { text: "The skill could not be made just now. Your work on this screen is not affected.", retry: true });
+          setUpdating(false);
+        },
       );
     }, preview ? PREVIEW_PAUSE : 0);
     return () => clearTimeout(t);
@@ -74,12 +80,16 @@ export function SkillWorkbench({ kind, doc, published, tips, goTo }: {
       <section className="workbench-skill" aria-labelledby="wb-skill">
         <h2 id="wb-skill">The skill</h2>
         <p className="workbench-state" role="status">
-          {updating ? "Updating…" : problem ? "" : !preview ? "" : files.length === 0 ? "" : !published
+          {updating ? "Updating…" : problem ? "" : !preview ? "" : files.length === 0 ? "" : state === "draft"
             ? `This is what the skill will say once the ${noun} is published.`
+            : state === "retired" ? `The ${noun} is retired, so people have no skill from it. This is what it would say if the ${noun} were brought back.`
             : !file?.published ? `This ${file?.kind === "review-agent" ? "review agent" : "skill"} is new: people get it once the changes are published.`
             : file.same ? "Same as the published skill." : "Differs from the published skill: people get this once the changes are published."}
         </p>
-        {problem && <p className="workbench-problem">{preview ? "Showing the last skill that could be made. " : ""}{problem}</p>}
+        {problem && (
+          <p className="workbench-problem">{preview ? "Showing the last skill that could be made. " : ""}{problem.text}
+            {problem.retry && <> <button type="button" className="btn small" onClick={() => setRefresh((n) => n + 1)}>Try again</button></>}</p>
+        )}
         {preview && files.length === 0 && <p className="workbench-none">{preview.reason}</p>}
         {files.length > 1 && (
           <div className="skill-picker" role="tablist" aria-label="Files">
@@ -93,15 +103,15 @@ export function SkillWorkbench({ kind, doc, published, tips, goTo }: {
           tools={<CopyButton label="Copy" text={() => file.content} />} />}
       </section>
 
-      {file && <ExtraGuidance key={file.id} fileId={file.id} extra={file.extra} published={file.published} canEdit={!!preview?.canEditExtra} noun={noun}
+      {file && <ExtraGuidance key={file.id} fileId={file.id} extra={file.extra} published={file.published} retired={state === "retired"} canEdit={!!preview?.canEditExtra} noun={noun}
         onSaved={() => setRefresh((n) => n + 1)} />}
     </div>
   );
 }
 
 /** The extra guidance of one file: written here by whoever may write it, saved to the published skill at once. */
-function ExtraGuidance({ fileId, extra, published, canEdit, noun, onSaved }: {
-  fileId: string; extra: string; published: boolean; canEdit: boolean; noun: string; onSaved: () => void;
+function ExtraGuidance({ fileId, extra, published, retired, canEdit, noun, onSaved }: {
+  fileId: string; extra: string; published: boolean; retired: boolean; canEdit: boolean; noun: string; onSaved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(extra);
@@ -115,7 +125,9 @@ function ExtraGuidance({ fileId, extra, published, canEdit, noun, onSaved }: {
   return (
     <section className="skill-extra workbench-extra" aria-labelledby="wb-extra">
       <h2 id="wb-extra"><FileText size={15} aria-hidden="true" />Extra guidance</h2>
-      {!published
+      {retired
+        ? <p className="muted">The {noun} is retired: its extra guidance is kept and used again if it is brought back.</p>
+        : !published
         ? <p className="muted">Extra guidance can be added once the {noun} is published and has a skill.</p>
         : <p className="muted">Unlike the rest of this screen, extra guidance does not wait for Publish: it is saved to the published skill at once.</p>}
       {editing ? (

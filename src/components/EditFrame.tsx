@@ -609,7 +609,12 @@ export interface Workbench {
   render: (goTo: (path: string) => void) => ReactNode;
   /** Open on the workbench rather than on what readers will see ("Improve this skill" on the Skills tab). */
   first?: boolean;
+  /** "process/<id>": which view was open is kept for the document while it is being edited (also across a publication). */
+  doc: string;
 }
+
+/** The view of the third column last chosen per document, while its editing screen is open (never in the address). */
+const OPEN_VIEW = new Map<string, "readers" | "skill">();
 
 export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo, onBack, discard, save, publish, more, unsaved, saveLine, banners, outline, middle, fields, fieldsLabel, selection, panel, setPanel, json, notice, onNotice, fieldIssues, fixBefore, stepper, workbench }: {
   kind: "process" | "standard"; title: string; state: EditState;
@@ -729,7 +734,20 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
     setMarked(null);
   }, [issues, marked]);
   // the third column: what readers will see, or the skill workbench (the screen's own state, not in the address)
-  const [view, setView] = useState<"readers" | "skill">(() => (workbench?.first ? "skill" : "readers"));
+  const [view, setViewHere] = useState<"readers" | "skill">(() => (workbench?.first ? "skill" : workbench ? OPEN_VIEW.get(workbench.doc) ?? "readers" : "readers"));
+  const wbDoc = workbench?.doc;
+  const setView = (v: "readers" | "skill") => {
+    setViewHere(v);
+    if (wbDoc) OPEN_VIEW.set(wbDoc, v);
+    // on a phone the fields lie over the column: the view tapped is the one shown
+    setPanel(null);
+  };
+  // the choice lasts while the document is being edited (a publication renews the screen); leaving forgets it
+  useEffect(() => () => {
+    if (!wbDoc) return;
+    const [k, id] = wbDoc.split("/");
+    if (!location.hash.startsWith(`#/${k === "process" ? "p" : "s"}/${id}/edit`)) OPEN_VIEW.delete(wbDoc);
+  }, [wbDoc]);
   const showSkill = !!workbench && !json && view === "skill";
   const [visiting, setVisiting] = useState<string | null>(null);
   // a tip goes to its field as the checker's list does: the item is chosen and the field takes the
@@ -792,7 +810,7 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
       </header>
       {banners && <div className="edit-banners">{banners}</div>}
       <div className="panel-strip">
-        <button className="btn small" onClick={() => setPanel(panel === "outline" ? null : "outline")} aria-expanded={panel === "outline"}><ListTree size={15} />Outline</button>
+        <button className="btn small outline-toggle-strip" onClick={() => setPanel(panel === "outline" ? null : "outline")} aria-expanded={panel === "outline"} title="Outline"><ListTree size={15} /><span className="strip-word">Outline</span></button>
         <button className="btn small fields-toggle" onClick={() => setPanel(panel === "fields" ? null : "fields")} aria-expanded={panel === "fields"}><PanelRight size={15} /><span>{fieldsLabel}</span></button>
         {/* on a phone the switch of the third column stands here, where it takes no height from the map */}
         {phone && viewSwitch}
@@ -817,7 +835,7 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
           if (phone) setPanel("outline");
           requestAnimationFrame(() => item.focus());
         }}>
-          <div className="panel-close"><button className="btn small ghost" onClick={() => setPanel(null)}><ArrowLeft size={16} />{kind === "process" ? "Back to the map" : "Back to the requirements"}</button></div>
+          <div className="panel-close"><button className="btn small ghost" onClick={() => setPanel(null)}><ArrowLeft size={16} />{showSkill ? "Back to the skill" : kind === "process" ? "Back to the map" : "Back to the requirements"}</button></div>
           <KindOf.Provider value={kind}><Stepping.Provider value={{ stepper, step }}><Visiting.Provider value={visiting}>{fields}</Visiting.Provider></Stepping.Provider></KindOf.Provider>
         </aside>
         {/* after the fields: what they change, as readers will see it ("Skip to the page" leads here) */}

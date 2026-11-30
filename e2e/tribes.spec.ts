@@ -103,10 +103,11 @@ test("a domain, a tribe in it, a pillar in the tribe and a team in the pillar: m
   await expect(detail(page).locator(".cat-inner li")).toHaveText(["Payments demo"]);
   await expect(page.getByRole("button", { name: "Remove this domain" })).toBeDisabled();
   // the server refuses all three, naming who is still in it
-  for (const [list, id, who] of [["pillars", PILLAR, "the team “Fulfilment team”"], ["tribes", TRIBE, "the pillar “Checkout demo”"], ["domains", DOMAIN, "the tribe “Payments demo”"]]) {
+  // the server names each by its name, as the page does
+  for (const [list, id, name, who] of [["pillars", PILLAR, "Checkout demo", "the team “Fulfilment team”"], ["tribes", TRIBE, "Payments demo", "the pillar “Checkout demo”"], ["domains", DOMAIN, "Customer demo", "the tribe “Payments demo”"]]) {
     const gone = await putLists(page.request, (c) => { c[list] = c[list].filter((x: { id: string }) => x.id !== id); });
     expect(gone.status()).toBe(400);
-    expect((await gone.json()).error).toBe(`cannot remove what is still in use: “${id}” is still used by ${who}. Change those first.`);
+    expect((await gone.json()).error).toBe(`cannot remove what is still in use: “${name}” is still used by ${who}. Change those first.`);
   }
 
   // readers: the teams under their domain, then each pillar with its tribe

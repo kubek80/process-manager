@@ -462,6 +462,99 @@ func (a *api) syncIndex(ctx context.Context, kind, id string) {
 
 // stillUsed refuses to drop entries of the lists that processes, standards or roles still
 // name: they would be left pointing at nothing.
+// draftUse is how drafts use one entry of the lists, as the caller may be told it: the working
+// drafts they may see, in words, and how many other drafts (never-published ones they may not
+// see, and working drafts they may not see) name it.
+type draftUse struct {
+	By     []string `json:"by"`
+	Hidden int      `json:"hidden"`
+}
+
+// draftUses says, by "<list>/<id>", which entries of the lists drafts use beyond what the caller
+// can read in the documents themselves. A working draft (unpublished changes, or what a
+// never-published document cannot be stored as yet) uses what it names as much as a stored
+// document does; removing that would break somebody's work.
+func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, error) {
+	out := map[string]*draftUse{}
+	add := func(entry string) *draftUse {
+		if out[entry] == nil {
+			out[entry] = &draftUse{By: []string{}}
+		}
+		return out[entry]
+	}
+	each := func(u docs.Uses, fn func(entry string)) {
+		for key, ids := range u.Lists {
+			for id, on := range ids {
+				if on {
+					fn(key + "/" + id)
+				}
+			}
+		}
+	}
+	for _, kind := range []string{docs.Process, docs.Standard} {
+		list, err := a.Docs.List(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		stored := map[string]docs.Doc{}
+		for _, d := range list {
+			stored[d.ID] = d
+			if !canSee(s, kind, d.Body) {
+				each(docs.UsesOf(kind, d.Body), func(entry string) { add(entry).Hidden++ })
+			}
+		}
+		working, err := a.Docs.WorkingDrafts(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		for _, wd := range working {
+			d, ok := stored[wd.ID]
+			if !ok {
+				continue // its document is gone: the draft goes with it
+			}
+			seen := canSee(s, kind, d.Body)
+			mine := seen && s.CanSeeDraft(kind, belongsOf(d.Body))
+			before := docs.UsesOf(kind, d.Body)
+			title := d.ID
+			if t, ok := docs.TargetOf(d); ok && t.Title != "" {
+				title = t.Title
+			}
+			each(docs.UsesOf(kind, wd.Body), func(entry string) {
+				key, id, _ := strings.Cut(entry, "/")
+				switch {
+				case before.Lists[key][id]:
+					// already said by the document itself (or counted with it)
+				case mine:
+					add(entry).By = append(add(entry).By, "the unpublished changes to “"+title+"”")
+				default:
+					add(entry).Hidden++
+				}
+			})
+		}
+	}
+	for _, u := range out {
+		sort.Strings(u.By)
+	}
+	return out, nil
+}
+
+// listUses answers GET /api/catalog/drafts: what drafts use of the lists, for whoever manages
+// them, so that Admin › Teams / Tools / Services can say it before a save is refused.
+func (a *api) listUses(w http.ResponseWriter, r *http.Request) {
+	s := who(r)
+	if !s.CanEdit(docs.Catalog, rbac.Belongs{}) {
+		writeError(w, 403, "Only people who manage the lists can see this.")
+		return
+	}
+	uses, err := a.draftUses(r.Context(), s)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, 200, map[string]any{"uses": uses})
+}
+
 func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 	old, err := a.Docs.Lists(ctx)
 	if err != nil {
@@ -487,6 +580,9 @@ func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 			return err
 		}
 		for _, d := range list {
+			if !canSee(s, kind, d.Body) {
+				continue // counted below, with the drafts
+			}
 			u := docs.UsesOf(kind, d.Body)
 			title := d.ID
 			if t, ok := docs.TargetOf(d); ok && t.Title != "" {
@@ -494,14 +590,21 @@ func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 			}
 			for _, entry := range removed {
 				key, id, _ := strings.Cut(entry, "/")
-				switch {
-				case !u.Lists[key][id]:
-				case canSee(s, kind, d.Body):
+				if u.Lists[key][id] {
 					usedBy[entry] = append(usedBy[entry], "“"+title+"”")
-				default:
-					hidden[entry]++
 				}
 			}
+		}
+	}
+	// the drafts: the working drafts the caller may see by name, every other draft counted
+	drafts, err := a.draftUses(ctx, s)
+	if err != nil {
+		return err
+	}
+	for _, entry := range removed {
+		if u := drafts[entry]; u != nil {
+			usedBy[entry] = append(usedBy[entry], u.By...)
+			hidden[entry] += u.Hidden
 		}
 	}
 	// within the lists: a pillar the teams are part of, a tribe the pillars are part of, a domain
@@ -557,7 +660,8 @@ func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 		}
 		// the people tied to it: its owners (a team's Owners) and members, counted; by address for admins
 		key, id, _ := strings.Cut(entry, "/")
-		var tied, alone string // "2 people are still its owners or members", "2 people are still owners or members of “x”"
+		name := docs.Name(old.ByKey(key), id) // by its name, as the app says it
+		var tied, alone string                // "2 people are still its owners or members", "2 people are still owners or members of “x”"
 		if people := roles[entry]; len(people) > 0 {
 			who := "owners or members"
 			if key == "teams" {
@@ -573,17 +677,17 @@ func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 				names = " (" + strings.Join(list, ", ") + ")"
 			}
 			tied = fmt.Sprintf("%d people are still its %s%s", len(people), who, names)
-			alone = fmt.Sprintf("%d people are still %s of “%s”%s", len(people), who, id, names)
+			alone = fmt.Sprintf("%d people are still %s of “%s”%s", len(people), who, name, names)
 			if len(people) == 1 {
 				tied = fmt.Sprintf("1 person is still one of its %s%s", who, names)
-				alone = fmt.Sprintf("1 person is still one of the %s of “%s”%s", who, id, names)
+				alone = fmt.Sprintf("1 person is still one of the %s of “%s”%s", who, name, names)
 			}
 		}
 		switch {
 		case len(users) > 0 && tied != "":
-			problems = append(problems, fmt.Sprintf("“%s” is still used by %s, and %s", id, strings.Join(users, ", "), tied))
+			problems = append(problems, fmt.Sprintf("“%s” is still used by %s, and %s", name, strings.Join(users, ", "), tied))
 		case len(users) > 0:
-			problems = append(problems, fmt.Sprintf("“%s” is still used by %s", id, strings.Join(users, ", ")))
+			problems = append(problems, fmt.Sprintf("“%s” is still used by %s", name, strings.Join(users, ", ")))
 		case tied != "":
 			problems = append(problems, alone)
 		default:

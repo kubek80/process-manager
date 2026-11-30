@@ -322,14 +322,15 @@ func dropEntry(key, id string) func(map[string]any) {
 
 func TestUsedCategoriesPracticesAndPlatformsCannotBeRemoved(t *testing.T) {
 	e := setup(t, nil)
-	for _, c := range []struct{ key, id, usedBy string }{
-		{"categories", "cloud", "Request a GCP project"},
-		{"platforms", "google-cloud", "Infrastructure as code"},
-		{"practices", "engineering", "Code review"},
-		{"practices", "security", "Secure logging"}, // the team "security" stays: only the practice goes
+	// the refusal names an entry by its name, as the app says it
+	for _, c := range []struct{ key, id, name, usedBy string }{
+		{"categories", "cloud", "Cloud", "Request a GCP project"},
+		{"platforms", "google-cloud", "Google Cloud", "Infrastructure as code"},
+		{"practices", "engineering", "Engineering", "Code review"},
+		{"practices", "security", "Cyber security", "Secure logging"}, // the team "security" stays: only the practice goes
 	} {
 		status, out := e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry(c.key, c.id)))
-		if status != 400 || !strings.Contains(out["error"].(string), "“"+c.id+"” is still used by") || !strings.Contains(out["error"].(string), c.usedBy) {
+		if status != 400 || !strings.Contains(out["error"].(string), "“"+c.name+"” is still used by") || !strings.Contains(out["error"].(string), c.usedBy) {
 			t.Errorf("removing %s/%s: %d %v", c.key, c.id, status, out)
 		}
 	}
@@ -343,11 +344,11 @@ func TestUsedCategoriesPracticesAndPlatformsCannotBeRemoved(t *testing.T) {
 	status, out = e.as(dana).do("POST", "/api/admin/access", map[string]string{"email": sam, "role": "platform-owner", "scope": "aws"})
 	wantStatus(t, status, 200, out)
 	status, out = e.as(alex).do("PUT", "/api/catalog", e.catalogWith(dropEntry("platforms", "aws")))
-	if status != 400 || !strings.Contains(out["error"].(string), "1 person is still one of the owners or members of “aws”. Take their roles first, then it can be removed.") {
+	if status != 400 || !strings.Contains(out["error"].(string), "1 person is still one of the owners or members of “AWS”. Take their roles first, then it can be removed.") {
 		t.Fatalf("a platform with an owner: %d %v", status, out)
 	}
 	status, out = e.as(dana).do("PUT", "/api/catalog", e.catalogWith(dropEntry("platforms", "aws")))
-	if status != 400 || !strings.Contains(out["error"].(string), "1 person is still one of the owners or members of “aws” (sam@example.com)") {
+	if status != 400 || !strings.Contains(out["error"].(string), "1 person is still one of the owners or members of “AWS” (sam@example.com)") {
 		t.Fatalf("admins see whose: %d %v", status, out)
 	}
 	// a team with the same id is a different entry: the platform owner does not keep the team

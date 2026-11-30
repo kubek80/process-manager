@@ -88,7 +88,7 @@ export const api: CodeCategory = {
       path: "server/internal/httpapi/skillpreview.go",
       role: "Route: `POST /api/{processes|standards}/{id}/skill-preview`, the skill workbench's preview. It stores, counts, logs and indexes nothing.",
       requirements: [
-        { text: "Only for those who may work on the document's drafts: a stored document they may see but not draft is not there for them.", at: "if stored && !s.CanDraft(kind, belongsOf(cur.Body)) {" },
+        { text: "Only for those who may work on the document's drafts; everyone else gets one refusal in the same words, whether the document is one they see, a draft they may not see or an id that does not exist.", at: "if (stored && !s.CanDraft(kind, belongsOf(cur.Body))) || !s.CanDraft(kind, belongsOf(body)) {" },
         { text: "A draft the caller may not see is, for them, a new document: nothing stored of it is read, so the answer is the one for an id that does not exist.", at: "stored := err == nil && canSee(s, kind, cur.Body)" },
       ],
       tests: ["server/internal/httpapi/skillpreview_test.go"],

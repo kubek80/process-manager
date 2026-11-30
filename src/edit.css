@@ -589,7 +589,6 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 .workbench-problem { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text); font-size: var(--fs-md); line-height: var(--lh-md); }
 .workbench .skill-content { max-height: none; }
 .workbench-extra h2 { font-size: var(--fs-md); line-height: var(--lh-md); }
-.improve-skill { margin-left: 4px; white-space: nowrap; }
 /* the switch stands beside the name in the head of what readers will see: it takes no line of its own */
 .preview-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .preview-top > .preview-head { flex: 1 1 auto; min-width: 0; }
@@ -603,3 +602,7 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 }
 .panel-strip > .middle-view { padding: 2px; margin-left: auto; }
 .panel-strip > .middle-view .seg-item { height: 26px; padding: 0 9px; }
+/* on a phone with the switch in the strip, Outline is its icon (its word stays for screen readers), so the fields' name can be read */
+@media (max-width: 760px) {
+  .panel-strip:has(> .middle-view) .strip-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

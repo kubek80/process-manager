@@ -51,13 +51,15 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(page.locator(".svc-count")).toHaveText("6 services");
   // each card: its name to its page, its summary, the team as a link and the front-door form
   const dns = card(page).filter({ hasText: "DNS record change" });
-  await expect(dns.getByRole("link", { name: "DNS record change" })).toHaveAttribute("href", "#/service/dns-record-change");
+  await expect(dns.getByRole("link", { name: "DNS record change", exact: true })).toHaveAttribute("href", "#/service/dns-record-change");
   await expect(dns.locator(".svc-team")).toHaveText("Performed by DNS team");
   await expect(dns.getByRole("link", { name: "DNS team" })).toHaveAttribute("href", "#/team/dns-team");
   const request = dns.getByRole("link", { name: "Request this service" });
   await expect(request).toHaveAttribute("href", "https://forms.example.com/dns/record-change");
   await expect(request).toHaveAttribute("target", "_blank");
   await expect(request).toHaveAttribute("rel", "noopener noreferrer");
+  // each card's button says which service it requests and that it opens a new tab
+  await expect(request).toHaveAccessibleName("Request this service: DNS record change, opens in a new tab");
   await expect(card(page).filter({ hasText: "Penetration test" }).getByRole("link", { name: "Book a penetration test" })).toBeVisible();
   // the search, in the address; words of the description count too
   await page.getByLabel("Search services").fill("dig +short");
@@ -136,6 +138,13 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   const checker = page.locator(".cat-issues");
   await expect(checker).toContainText("Choose the team that performs the service “Badge request”.");
   await expect(checker).toContainText("Give the front-door form of the service “Badge request”: the link where people request it.");
+  // a missing team is marked on "Performed by" and the keyboard lands there, never on the name
+  await checker.getByRole("button", { name: /Choose the team that performs/ }).click();
+  await expect(detail(page).getByLabel("Performed by")).toBeFocused();
+  await expect(detail(page).getByLabel("Performed by")).toHaveAttribute("aria-invalid", "true");
+  await expect(detail(page).locator('[data-field="name"]')).not.toHaveAttribute("aria-invalid", "true");
+  await checker.getByRole("button", { name: /Give the front-door form/ }).click();
+  await expect(detail(page).getByLabel("Front-door form")).toBeFocused();
   await detail(page).getByLabel("Summary").fill("A building badge for a new joiner.");
   await detail(page).getByLabel("Performed by").selectOption({ label: "Service Management" });
   await detail(page).getByLabel("Front-door form").fill("forms.example.com/badge");
@@ -214,7 +223,7 @@ test("a service in a pattern: chosen on the editing screen, a box on the map and
   await expect(block.locator(".meta-service")).toHaveText("Network team");
   await block.locator(".block-main").click();
   const box = page.locator(".drawer .svc-box");
-  await expect(box.getByRole("link", { name: "Firewall rule change" })).toHaveAttribute("href", "#/service/firewall-rule-change");
+  await expect(box.getByRole("link", { name: "Firewall rule change", exact: true })).toHaveAttribute("href", "#/service/firewall-rule-change");
   await expect(box.locator(".svc-box-team")).toHaveText("Performed by Network team");
   await expect(box.getByRole("link", { name: "Request this service" })).toHaveAttribute("href", "https://forms.example.com/network/firewall-rule");
   // the checklist has the same box
@@ -231,7 +240,7 @@ test("a service in a pattern: chosen on the editing screen, a box on the map and
 test("a service a pattern uses, and a team that performs services, cannot be removed: the refusal says who", async ({ request }) => {
   const used = await changeLists(request, (c) => { c.services = c.services.filter((s: { id: string }) => s.id !== "dns-record-change"); });
   expect(used.status()).toBe(400);
-  expect(await used.text()).toContain("“dns-record-change” is still used by “Onboard a site to Akamai”");
+  expect(await used.text()).toContain("“DNS record change” is still used by “Onboard a site to Akamai”");
   const team = await changeLists(request, (c) => { c.teams = c.teams.filter((t: { id: string }) => t.id !== "edge-cdn-team"); });
   expect(team.status()).toBe(400);
   expect(await team.text()).toContain("the service “CDN configuration change”");
@@ -371,7 +380,8 @@ test("Admin › Teams names the services a team performs, each leading to it und
   const usage = detail(page).locator(".cat-usage");
   await expect(usage.getByRole("heading")).toHaveText(["Used by no pattern or standard", "Performs 1 service"]);
   await usage.getByRole("button", { name: /Firewall rule change/ }).click();
-  await expect(page).toHaveURL(/#\/admin\/services$/);
+  // the address follows the entry shown
+  await expect(page).toHaveURL(/#\/admin\/services\/firewall-rule-change$/);
   await expect(page.locator(".admin-main > header.admin-head h1")).toHaveText("Services");
   await expect(detail(page).locator('[data-field="name"]')).toHaveValue("Firewall rule change");
   // a team in the address that performs no service is dropped, as every filter drops what is gone
@@ -381,4 +391,83 @@ test("Admin › Teams names the services a team performs, each leading to it und
   // the plural with an entry is that service's page
   await open(page, "/services/dns-record-change");
   await expect(page).toHaveURL(/#\/service\/dns-record-change$/);
+});
+
+test("a working draft keeps the service it requests: the panel says so before a save, the server refuses by name, and no \"removed\" stays beside the refusal", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await login(request);
+  // unpublished changes to Akamai request another service
+  const got = await request.get("/api/processes");
+  const akamai = (await got.json()).processes.find((p: { id: string }) => p.id === "onboard-site-to-akamai");
+  const body = JSON.parse(JSON.stringify(akamai).replace('"service":"dns-record-change"', '"service":"firewall-rule-change"'));
+  const started = await request.put(`/api/processes/onboard-site-to-akamai/draft?rev=0`, { data: body, headers: CSRF });
+  expect(started.ok(), await started.text()).toBeTruthy();
+  try {
+    await signIn(page, ALEX);
+    await open(page, "/admin/services/firewall-rule-change");
+    await expect(detail(page).getByRole("heading", { name: "Used by 1 draft" })).toBeVisible();
+    await expect(detail(page).locator(".cat-draft-use")).toHaveText(["Unpublished changes to “Onboard a site to Akamai”a draft"]);
+    await expect(detail(page).getByRole("button", { name: "Remove this service" })).toBeDisabled();
+    // a save that removes it anyway is refused, naming it by its name
+    const res = await changeLists(request, (c) => { c.services = c.services.filter((s: { id: string }) => s.id !== "firewall-rule-change"); });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).error).toBe("cannot remove what is still in use: “Firewall rule change” is still used by the unpublished changes to “Onboard a site to Akamai”. Change those first.");
+  } finally {
+    const d = await (await request.get("/api/processes/onboard-site-to-akamai/draft")).json();
+    await request.delete(`/api/processes/onboard-site-to-akamai/draft?rev=${d.revision}`, { headers: CSRF });
+  }
+});
+
+test("a refused save of the lists takes back its \"removed\" message", async ({ page, request }) => {
+  await signIn(page, ALEX);
+  await open(page, "/admin/services/cloud-project-support");
+  await detail(page).getByRole("button", { name: "Remove this service" }).click();
+  await expect(page.locator(".toast", { hasText: "Cloud project support removed" })).toBeVisible();
+  // meanwhile a pattern starts requesting it
+  await login(request);
+  const { processes } = await (await request.get("/api/processes")).json();
+  const gcp = processes.find((p: { id: string }) => p.id === "request-gcp-project");
+  const copy = { ...gcp, id: `${PREFIX}uses-support`, title: "Service demo using support", steps: gcp.steps.map((s: Record<string, unknown>, i: number) => (i === 0 ? { ...s, type: "service", service: "cloud-project-support" } : s)) };
+  const put = await request.put(`/api/processes/${copy.id}?base=0`, { data: copy, headers: CSRF });
+  expect(put.ok(), await put.text()).toBeTruthy();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".toast", { hasText: "The lists could not be saved." })).toContainText("“Cloud project support” is still used by “Service demo using support”");
+  await expect(page.locator(".toast", { hasText: "Cloud project support removed" })).toHaveCount(0);
+});
+
+test("while viewing as somebody else, the fields of a service and its editor take nothing, and say why", async ({ page }) => {
+  await signIn(page, DANA);
+  await open(page, "/admin/access");
+  expect((await page.request.post("/api/admin/view-as", { data: { email: ALEX }, headers: CSRF })).ok()).toBeTruthy();
+  try {
+    await open(page, "/admin/services/penetration-test");
+    await page.reload();
+    await expect(detail(page).locator('[data-field="name"]')).toBeDisabled();
+    await expect(detail(page).getByLabel("Summary")).toBeDisabled();
+    await expect(detail(page).locator(".cat-viewonly")).toContainText("viewing the portal as");
+    await expect(detail(page).locator(".rich-edit-area")).toHaveAttribute("contenteditable", "false");
+    await expect(detail(page).getByRole("button", { name: /^Bold/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "New service" })).toBeDisabled();
+  } finally {
+    await page.request.delete("/api/admin/view-as", { headers: CSRF });
+  }
+});
+
+test("the step editor asks for the kind first, then the service; a team's Owner is told who changes its services", async ({ page }) => {
+  await signIn(page, ALEX);
+  await openEditor(page, "process", "onboard-site-to-akamai", "switch-dns");
+  const labels = await page.locator(".edit-fields .step-core .field-label").allTextContents();
+  const kind = labels.findIndex((l) => l.startsWith("Kind of step")), service = labels.findIndex((l) => l.startsWith("Service"));
+  expect(kind).toBeGreaterThanOrEqual(0);
+  expect(service).toBeGreaterThan(kind);
+  // Casey owns the Cloud Platform team, which performs a service, and cannot change the lists
+  await signIn(page, "casey@example.com");
+  await open(page, "/service/cloud-project-support");
+  await expect(page.locator(".svc-changed-by")).toContainText("only people who manage the lists can change it");
+  await open(page, "/team/cloud-platform-team");
+  await expect(page.locator(".svc-changed-by")).toContainText("only people who manage the lists can change them");
+  // somebody who owns no team that performs it is not told
+  await signIn(page, SAM);
+  await open(page, "/service/cloud-project-support");
+  await expect(page.locator(".svc-changed-by")).toHaveCount(0);
 });

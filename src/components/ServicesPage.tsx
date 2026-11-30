@@ -3,9 +3,9 @@ import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, Searc
 import type { Process } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { partOf } from "../lib/groups";
-import { canManageLists } from "../lib/rights";
+import { canManageLists, ownsServiceButCannotChange } from "../lib/rights";
 import { usePerms } from "../lib/session";
-import { findServices, formWords, knownServicesView, serviceOf, serviceTeams, serviceUses } from "../lib/services";
+import { findServices, formName, formWords, SERVICE_CHANGED_BY, knownServicesView, serviceOf, serviceTeams, serviceUses } from "../lib/services";
 import { go, href, type ServicesView } from "../lib/store";
 import { GroupLink, PartOf } from "./GroupParts";
 import { RichText } from "./RichText";
@@ -76,7 +76,7 @@ export function ServicesPage({ q, team }: ServicesView) {
                       {s.summary && <p className="svc-summary">{s.summary}</p>}
                       <p className="svc-team">Performed by <GroupLink kind="team" id={s.team}>{catalog.teams.find((t) => t.id === s.team)?.name ?? s.team}</GroupLink></p>
                     </div>
-                    <a className="btn svc-request" href={s.form} target="_blank" rel="noopener noreferrer">{formWords(s)}<ExternalLink size={14} aria-hidden="true" /></a>
+                    <a className="btn svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={14} aria-hidden="true" /></a>
                   </li>
                 ))}
               </ul>
@@ -107,10 +107,11 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
           {canManageLists(perms) && <a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a>}
         </div>
         {s.summary?.trim() ? <p className="lead group-lead">{s.summary}</p> : null}
+        {ownsServiceButCannotChange(perms, s.team) && <p className="muted small svc-changed-by">{SERVICE_CHANGED_BY}</p>}
         <div className="svc-facts">
           <p className="svc-team">Performed by {team ? <GroupLink kind="team" id={team.id}>{team.name}</GroupLink> : s.team}
             {team && partOf(catalog, team).length > 0 && <span className="svc-team-part"> · <PartOf pieces={partOf(catalog, team)} /></span>}</p>
-          <a className="btn primary svc-request" href={s.form} target="_blank" rel="noopener noreferrer">{formWords(s)}<ExternalLink size={15} aria-hidden="true" /></a>
+          <a className="btn primary svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={15} aria-hidden="true" /></a>
         </div>
       </header>
 

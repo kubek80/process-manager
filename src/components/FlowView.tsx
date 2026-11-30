@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Clock, Expand, Flag, Hand, Maximize2, Minus, Plus, User, Workflow, Wrench, ConciergeBell } from "lucide-react";
-import type { Catalog, Feedback, Process, StepType } from "../types";
+import type { Catalog, Feedback, Process, Step, StepType } from "../types";
 import { diamondPoints, L as L_FULL, L_COMPACT, layoutProcess } from "../lib/layout";
 import { LANE_COLORS, LANE_TILES, STEP_META } from "../lib/stepMeta";
 import { toolName, useCatalog } from "../lib/catalog";
@@ -18,6 +18,16 @@ import "../detail.css";
  * first, so that a narrow block cuts the end of a name (the kicker and the bell already say
  * "Service"; the step's panel has the service and its form).
  */
+/** The words of a block's last line, whole: the tool, the typical time, a sub-pattern, the team a service step asks. */
+function blockMeta(c: Catalog, s: Step): string[] {
+  return [
+    s.tool ? toolName(c, s.tool) : "",
+    s.duration ?? "",
+    s.subProcessId && !s.tool ? "opens a sub-pattern" : "",
+    s.service && !s.tool ? `service by ${serviceLine(c, s.service)}` : "",
+  ].filter((w) => w.trim());
+}
+
 function serviceLine(c: Catalog, id: string): string {
   const s = (c.services ?? []).find((x) => x.id === id);
   if (!s) return "no longer listed";
@@ -62,6 +72,7 @@ export function FlowView({ process, selectedId, done, feedback, onSelect, onInse
   onMoveToLane?: (stepId: string, actorId: string) => void;
 }) {
   const { catalog } = useCatalog();
+  const metaWords = (s: Step) => blockMeta(catalog, s);
   const L = picture ? L_COMPACT : L_FULL;
   const layout = useMemo(() => layoutProcess(process, L), [process, L]);
   // The lane names are a column of their own beside the scrolled drawing, outside it: nothing of
@@ -485,13 +496,14 @@ export function FlowView({ process, selectedId, done, feedback, onSelect, onInse
                 <Main className="block-main" {...(picture === "print" ? {} : {
                   ...(picture ? { role: "img" } : { onClick: () => { leaveFit("select"); onSelect(s.id); } }),
                   tabIndex: tabStop === s.id ? 0 : -1, onKeyDown: (e: React.KeyboardEvent) => roam(e, s.id),
-                  "aria-label": `${n.index + 1}. ${s.title || "(no name yet)"}, ${meta.label}${process.actors[n.lane] ? `, by ${process.actors[n.lane].name}` : ""}`,
+                  "aria-label": `${n.index + 1}. ${s.title || "(no name yet)"}, ${meta.label}${metaWords(s).map((w) => `, ${w}`).join("")}${process.actors[n.lane] ? `, by ${process.actors[n.lane].name}` : ""}`,
                 })}>
                   {!decision && <TypeIcon type={s.type} size={picture ? 30 : 34} />}
                   <span className="block-text">
                     <span className="block-type">{meta.label}</span>
                     <span className={`block-title ${s.title?.trim() ? "" : "unnamed"}`.trim()}>{s.title?.trim() ? s.title : "(no name yet)"}</span>
-                    <span className="block-meta">
+                    {/* a line too long for the block is cut: its whole words on hover and for screen readers (the block's name) */}
+                    <span className="block-meta" title={metaWords(s).join(" · ") || undefined}>
                       {s.tool && <span className="meta-tool">{toolIcon(s.tool) ? <EntryIcon icon={toolIcon(s.tool)} size={12} /> : <Wrench size={11} />}{toolName(catalog, s.tool)}</span>}
                       {s.duration && <span className="meta-time"><Clock size={11} />{s.duration}</span>}
                       {s.subProcessId && !s.tool && <span><Workflow size={11} />opens a sub-pattern</span>}
