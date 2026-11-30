@@ -153,11 +153,11 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
       about: (
         <>
           <EditSection title="Name and summary">
-            <Field label="Name" hint="What it is about, in a few words"><input value={draft.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
+            <Field label="Name" hint="What it is about, in a few words"><input data-field="title" value={draft.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
             <Field label="Summary" hint="What it protects or achieves. An AI assistant reads it first to decide when the standard applies."><textarea rows={3} maxLength={400} value={draft.summary} data-field="summary" onChange={(e) => set({ summary: e.target.value })}
               onFocus={(e) => { if (draft.summary === EXAMPLE.standardSummary) e.target.select(); }} /></Field>
             <Field label="Issued by" hint="The team that reviews it, answers feedback and grants exceptions">
-              <select value={draft.owner} onChange={(e) => set({ owner: e.target.value })}>
+              <select data-field="owner" value={draft.owner} onChange={(e) => set({ owner: e.target.value })}>
                 <TeamOptions />
                 {!catalog.teams.some((t) => t.id === draft.owner) && <option value={draft.owner}>{draft.owner} (not in the list)</option>}
               </select>
@@ -168,9 +168,9 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
       ),
       scope: (<>
         <EditSection title="Scope and exceptions">
-          <Field label="Scope" hint="What it covers and what it does not"><textarea rows={4} maxLength={400} value={draft.scope ?? ""} onChange={(e) => set({ scope: e.target.value })} /></Field>
+          <Field label="Scope" hint="What it covers and what it does not"><textarea data-field="scope" rows={4} maxLength={400} value={draft.scope ?? ""} onChange={(e) => set({ scope: e.target.value })} /></Field>
           <Field label="How to ask for an exception" hint="Readers who cannot comply follow this">
-            <select value={draft.exceptionProcessId ?? ""} onChange={(e) => set({ exceptionProcessId: e.target.value || undefined })}>
+            <select data-field="exceptionProcessId" value={draft.exceptionProcessId ?? ""} onChange={(e) => set({ exceptionProcessId: e.target.value || undefined })}>
               <option value="">Ask the issuing team directly</option>
               {processes.map((p) => <option key={p.id} value={p.id}>Pattern: {p.title}</option>)}
             </select>
@@ -272,7 +272,7 @@ function PreviewIntro({ standard, on, open, onToggle, onChoose, intro }: {
         <ScrollText size={15} aria-hidden="true" />
         <b>Scope and exceptions</b>
         {parts.map((x) => (
-          <button key={x.text} className={`preview-before-part ${x.set ? "" : "none"}`} onClick={() => onChoose(x.section)} title={x.set ? `Change: ${x.text}` : `Add: ${x.text}`}>{x.text}</button>
+          <button key={x.text} className={`preview-before-part ${x.set ? "" : "none"}`} onClick={() => onChoose(x.section)} aria-label={x.set ? `Change: ${x.text}` : `Add: ${x.text}`}>{x.text}</button>
         ))}
         <button className="preview-before-show" aria-expanded={open} onClick={onToggle} title={open ? "Fold it away again" : "Show it as readers see it"}>
           {open ? "Hide" : "Show"}<ChevronDown size={14} aria-hidden="true" />

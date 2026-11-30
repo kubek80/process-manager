@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { announce } from "../lib/announce";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import type { AnyExtension } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
@@ -59,16 +60,28 @@ export function linkOf(typed: string): string | null {
   return null;
 }
 
+/** A list item without the Tab and Shift+Tab that would nest it: Tab moves the keyboard on, as everywhere. */
+const ListItemNoTab = ListItem.extend({
+  addKeyboardShortcuts() {
+    const own = { ...(this.parent?.() ?? {}) };
+    delete own.Tab; delete own["Shift-Tab"];
+    return own;
+  },
+});
+const LINK_HINT = "Write the whole address, starting with https:// (or mailto: for an email).";
+
 export default function RichEditor({ value, onChange, labelledBy, max, disabled }: {
   value: string; onChange: (html: string) => void; labelledBy: string; max: number;
   /** Why it cannot be changed now (viewing as somebody else): it shows, and nothing in it can be pressed or typed. */
   disabled?: string;
 }) {
   const sent = useRef(value); // what this editor last gave the page
+  const linkId = useId();
   const editor = useEditor({
     injectCSS: false,
     extensions: [
-      Document, Paragraph, Text, Bold, Italic, Heading.configure({ levels: [3, 4] }), BulletList, OrderedList, ListItem, ListKeymap,
+      // Tab always leaves the editor, in a list too: a list item is not nested by Tab (nothing swallows it)
+      Document, Paragraph, Text, Bold, Italic, Heading.configure({ levels: [3, 4] }), BulletList, OrderedList, ListItemNoTab, ListKeymap,
       Blockquote, Code, CodeBlock, HardBreak, Dropcursor, Gapcursor, UndoRedo,
       // an empty paragraph under one of the usual headings says quietly what goes there
       Placeholder.configure({
@@ -187,14 +200,15 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
       </div>
       {blocked && <p className="muted small rich-blocked">{blocked}</p>}
       {linking !== null && (
-        <form className="rich-link" onSubmit={(e) => { e.preventDefault(); applyLink(); }}>
-          <input autoFocus value={linking} placeholder="https://… or mailto:team@company.com" aria-label="Address of the link"
+        // the box closes when the keyboard leaves it (Tab onwards to the text, or back to the toolbar)
+        <form className="rich-link" onSubmit={(e) => { e.preventDefault(); if (typedLink && !fixedLink) { announce(LINK_HINT); return; } applyLink(); }}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setLinking(null); }}>
+          <input autoFocus value={linking} placeholder="https://… or mailto:team@company.com" aria-label="Address of the link" aria-describedby={`${linkId}-hint`}
             onChange={(e) => setLinking(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setLinking(null); editor.commands.focus(); } }} />
           {/* with no address typed: Remove the link only where there is one */}
-          <button type="submit" className="btn small" disabled={typedLink ? !fixedLink : !state.href}>{typedLink || !state.href ? "Apply" : "Remove the link"}</button>
+          <button type="submit" className="btn small" aria-disabled={(typedLink ? !fixedLink : !state.href) || undefined}>{typedLink || !state.href ? "Apply" : "Remove the link"}</button>
           <button type="button" className="btn small ghost" onClick={() => { setLinking(null); editor.commands.focus(); }}>Cancel</button>
-          {!!typedLink && !fixedLink && <span className="muted small">Write the whole address, starting with https:// (or mailto: for an email).</span>}
-          {!!typedLink && fixedLink && fixedLink !== typedLink && <span className="muted small">It will open {fixedLink}</span>}
+          <span className="muted small" id={`${linkId}-hint`}>{!!typedLink && !fixedLink ? LINK_HINT : !!typedLink && fixedLink && fixedLink !== typedLink ? `It will open ${fixedLink}` : ""}</span>
         </form>
       )}
       <EditorContent editor={editor} />

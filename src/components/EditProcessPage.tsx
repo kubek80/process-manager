@@ -279,7 +279,7 @@ function PreviewBefore({ process, all, standards, on, open, onToggle, onChoose }
         <b>Before you start</b>
         {parts.map((x, i) => (
           <button key={x.section} className={`preview-before-part ${count[i] ? "" : "none"}`} onClick={() => onChoose(x.section)}
-            title={count[i] ? `Change: ${x.text}` : `Add: ${x.none}`}>{count[i] ? x.text : x.none}</button>
+            aria-label={count[i] ? `Change: ${x.text}` : `Add: ${x.none}`}>{count[i] ? x.text : x.none}</button>
         ))}
         {(pre > 0 || links > 0 || helps > 0) && (
           <button className="preview-before-show" aria-expanded={open} onClick={onToggle} title={open ? "Fold it away again" : "Show it as readers see it"}>

@@ -102,11 +102,11 @@ test("a reader sees a platform's page: how to reach it, who is behind it, what b
   await expect(reach(page).locator('[data-contact="other"]')).toHaveCount(0);
 
   // who is behind it: by name, a line per role for a reader
-  await expect(owners(page).getByRole("heading", { level: 2 })).toHaveText("Owners 1");
+  await expect(owners(page).getByRole("heading", { level: 3 })).toHaveText("Owners 1");
   await expect(owners(page)).toContainText("Owners decide what is published here.");
   await expect(owners(page)).not.toContainText("An admin gives and takes this role.");
   await expect(owners(page).getByRole("link", { name: "Jordan Platform" })).toHaveAttribute("href", "mailto:jordan@example.com");
-  await expect(members(page).getByRole("heading", { level: 2 })).toHaveText("Members 1");
+  await expect(members(page).getByRole("heading", { level: 3 })).toHaveText("Members 1");
   await expect(members(page)).toContainText("Members write drafts for the owners.");
   await expect(members(page).getByRole("link", { name: "Morgan Member" })).toBeVisible();
   await expect(people(page).getByRole("textbox")).toHaveCount(0);

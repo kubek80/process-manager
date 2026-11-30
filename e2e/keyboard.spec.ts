@@ -1,0 +1,78 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ALEX, DANA, RILEY, SAM, open, signIn } from "./helpers";
+
+// Rule 1: whatever takes the keyboard is wholly visible, never under the top bar, the tabs, Admin's
+// save bar, the editing bar or any other bar stuck to the window (src/lib/focus.ts keeps the page's
+// scroll padding at the bars' real heights). Tab forwards and Shift+Tab backwards through the main
+// screens at 200 % (683 x 384), a laptop and a phone, and after every key the focused element is
+// what is drawn at several points of its box.
+
+/** Whether the focused element is covered at any of the points sampled inside its box (and the window). */
+async function covered(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body || el === document.documentElement) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    // a large region (a page's main, a scrolling box) is never wholly in view: its top is what counts
+    const tall = r.height > innerHeight * 0.6;
+    const xs = [r.left + Math.min(6, r.width / 3), r.left + r.width / 2, r.right - Math.min(6, r.width / 3)];
+    const ys = tall ? [Math.max(r.top + 4, 0)] : [r.top + Math.min(4, r.height / 3), r.top + r.height / 2, r.bottom - Math.min(4, r.height / 3)];
+    const name = `${el.tagName.toLowerCase()} “${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 40)}”`;
+    for (const x of xs) for (const y of ys) {
+      if (x < 0 || x >= innerWidth) continue;
+      if (y < 0 || y >= innerHeight) return `${name} is outside the window (${Math.round(y)})`;
+      const at = document.elementFromPoint(x, y);
+      if (!at) continue;
+      if (at === el || el.contains(at) || at.contains(el)) continue;
+      // a mark drawn over its own block's corner (the step's number), hidden from assistive technology
+      if (at.closest("[aria-hidden=true]") && !at.closest(".topbar, .edit-bar, .cat-toolbar, .tabs-row")) continue;
+      // a label drawn over its own control, a tooltip of its own
+      if (at.closest("label")?.contains(el)) continue;
+      return `${name} is under ${at.tagName.toLowerCase()}.${String(at.className).split(" ")[0]} at ${Math.round(x)},${Math.round(y)}`;
+    }
+    return null;
+  });
+}
+
+const SCREENS: { name: string; who: string; hash: string; then?: (page: Page) => Promise<void> }[] = [
+  { name: "a standard's page", who: SAM, hash: "/s/secure-logging/doc" },
+  { name: "the Standards list", who: SAM, hash: "/standards" },
+  { name: "a pattern's page", who: SAM, hash: "/p/onboard-api-to-apigee/flow" },
+  { name: "an architecture's page", who: ALEX, hash: "/architecture/api-first" },
+  { name: "Tools", who: SAM, hash: "/tools/patterns" },
+  { name: "Admin › Services with unsaved changes", who: ALEX, hash: "/admin/services/dns-record-change", then: async (page) => { await page.getByRole("textbox", { name: /^Summary/ }).fill("A changed summary."); } },
+  { name: "Admin › Skills", who: DANA, hash: "/admin/skills" },
+  { name: "Theming", who: DANA, hash: "/admin/theming" },
+  { name: "the editing screen", who: RILEY, hash: "/s/secure-logging/edit" },
+];
+
+for (const size of [{ width: 683, height: 384 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`at ${size.width} x ${size.height}, the keyboard is never under a bar, forwards or backwards`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize(size);
+    // no transition between keys: what is measured is where things end
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const problems: string[] = [];
+    for (const s of SCREENS) {
+      await signIn(page, s.who);
+      await open(page, s.hash);
+      await expect(page.locator("main, #main").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await s.then?.(page);
+      await page.locator("body").press("Home").catch(() => undefined);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      for (let i = 0; i < 28; i++) {
+        await page.keyboard.press("Tab");
+        const c = await covered(page);
+        if (c) problems.push(`${s.name}, Tab ${i + 1}: ${c}`);
+      }
+      for (let i = 0; i < 28; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const c = await covered(page);
+        if (c) problems.push(`${s.name}, Shift+Tab ${i + 1}: ${c}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+}

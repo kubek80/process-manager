@@ -18,6 +18,7 @@ import { LoadError, Loading, useScrollFade } from "./ui";
 import { formatDate, formatDateTime } from "../lib/dates";
 import { kindNoun } from "../lib/kinds";
 import { withdrawnCount, withdrawnWords } from "../lib/skillTips";
+import { announce } from "../lib/announce";
 
 export { ROLES } from "../lib/users";
 
@@ -55,6 +56,15 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
   useEffect(() => { if (!open && current) setOpen(current.id); }, [open, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const outside = !!current && !shown.includes(current);
   const docOf = (s: Skill) => (s.sourceKind === "process" ? processes : standards).find((d: Process | Standard) => d.id === s.sourceId);
+  // after a search or another kind: the count and, when it is so, that the one shown is not among them, said once a pause
+  const heard = skills ? `${shown.length} ${shown.length === 1 ? "skill" : "skills"} shown.${outside ? ` “${current!.title}”, the one shown, is not among them.` : ""}` : "";
+  const firstHeard = useRef(true);
+  useEffect(() => {
+    if (!heard) return;
+    if (firstHeard.current) { firstHeard.current = false; return; }
+    const t = setTimeout(() => announce(heard), 500);
+    return () => clearTimeout(t);
+  }, [heard]);
 
   return (
     <div className="admin-section">
@@ -80,7 +90,8 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
               const K = SKILL_KIND[s.kind];
               return (
                 <li key={s.id}>
-                  <button className={`cat-item ${current?.id === s.id ? "on" : ""} ${s.active ? "" : "withdrawn"}`} onClick={() => setOpen(s.id)}>
+                  <button className={`cat-item ${current?.id === s.id ? "on" : ""} ${s.active ? "" : "withdrawn"}`} onClick={() => setOpen(s.id)}
+                    aria-current={current?.id === s.id ? "true" : undefined} aria-label={`${s.title}${s.active ? "" : ", withdrawn"}, version ${s.version}`}>
                     <span className={`skill-icon small ${s.kind}`}><K.icon size={15} /></span>
                     <span className="cat-item-text"><strong>{s.title}</strong>{s.active ? <em>{`from the ${kindNoun(s.sourceKind)} · ${formatDate(s.updatedAt)}`}</em> : <em className="cat-withdrawn"><Archive size={12} aria-hidden="true" />withdrawn</em>}</span>
                     <span className="cat-uses" title="Version">v{s.version}</span>
@@ -278,7 +289,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
     <div className={`page admin ${current.id === "code" ? "cm-admin" : ""}`}>
       {/* the frame draws the faded edges of the strip (a phone): the strip itself is never masked */}
       <div className="fade-frame admin-nav-frame">
-      <aside ref={nav} className="admin-nav" aria-label="Admin">
+      <nav ref={nav} className="admin-nav" aria-label="Admin">
         <p className="admin-nav-title">Admin</p>
         {allowed.flatMap((s) => (s.id === "lists"
           ? (["teams", "tools", "services"] as const).map((p) => {
@@ -287,7 +298,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
             return <a key={p} className={on ? "on" : ""} aria-current={on ? "page" : undefined} href={href({ page: "admin", section: "lists", place: p })} title={PLACE_HEAD[p].lead}><Icon size={16} />{PLACE_HEAD[p].title}</a>;
           })
           : [<a key={s.id} className={current.id === s.id ? "on" : ""} aria-current={current.id === s.id ? "page" : undefined} href={href({ page: "admin", section: s.id })} title={s.hint}><s.icon size={16} />{s.label}</a>]))}
-      </aside>
+      </nav>
       </div>
       <div className="admin-main">
         {/* the code map has a heading of its own: the category or the file that is open */}

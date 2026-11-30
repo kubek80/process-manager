@@ -713,7 +713,8 @@ test("Delete step waits a moment after a step is selected, says so, then deletes
   const button = fields(page).getByRole("button", { name: "Delete step" });
   await expect(button).toHaveClass(/\bwaiting\b/);
   await expect(button).toHaveAttribute("aria-disabled", "true");
-  await expect(button).toHaveAttribute("title", "Delete step (available in a moment)");
+  // its reason is its description, never only a title
+  await expect(button).toHaveAccessibleDescription("Available in a moment.");
   await expect(button).not.toHaveClass(/\bwaiting\b/);
   await expect(button).not.toHaveAttribute("aria-disabled", "true");
   await expect(button).toHaveAttribute("title", "Delete step");

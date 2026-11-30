@@ -224,27 +224,28 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: 9px; border: 1px solid var(--action-other-line, var(--line-strong)); background: var(--surface); color: var(--action-other, inherit); font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); white-space: nowrap; box-shadow: var(--shadow-1); transition: background .12s, border-color .12s, transform .05s; }
-@media (hover: hover) { .btn:hover:not(:disabled) { background: var(--action-other-soft, var(--surface-2)); border-color: var(--action-other, var(--text-3)); } }
+@media (hover: hover) { .btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--action-other-soft, var(--surface-2)); border-color: var(--action-other, var(--text-3)); } }
 /* a link drawn as a button keeps the link colour unless the other buttons have one */
 a.btn { color: var(--action-other, var(--accent)); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 /* the one main button of a view: --action-fill (the brand colour unless one is chosen for main buttons) */
 .btn.primary { background: var(--action-fill); border-color: var(--action-fill); color: var(--action-ink); }
-@media (hover: hover) { .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--action-fill) 88%, #000); border-color: transparent; } }
+@media (hover: hover) { .btn.primary:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--action-fill) 88%, #000); border-color: transparent; } }
 /* a soft button (a mode to switch to, a vote given): in the colour of the other buttons when one is chosen */
 .btn.accent-soft { background: var(--action-other-soft, var(--accent-soft)); border-color: color-mix(in srgb, var(--action-other, var(--accent)) 30%, transparent); color: var(--action-other, var(--accent)); }
-@media (hover: hover) { .btn.accent-soft:hover:not(:disabled) { background: color-mix(in srgb, var(--action-other, var(--accent)) 18%, var(--surface)); border-color: var(--action-other, var(--accent)); } }
+@media (hover: hover) { .btn.accent-soft:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--action-other, var(--accent)) 18%, var(--surface)); border-color: var(--action-other, var(--accent)); } }
 .btn.ghost { border-color: transparent; background: transparent; box-shadow: none; color: var(--text-2); }
-@media (hover: hover) { .btn.ghost:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line); } }
+@media (hover: hover) { .btn.ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-2); border-color: var(--line); } }
 .btn.danger { color: var(--bad); }
 /* one disabled style for buttons with words: a muted fill with the muted text at full strength (4.5:1
    in every look), never the whole button faded, so the words stay legible; the main button too */
-.btn:disabled, .btn.primary:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--text-3); box-shadow: none; }
-.btn:disabled svg { color: var(--text-3); }
+.btn:is(:disabled, [aria-disabled="true"]), .btn.primary:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--text-3); box-shadow: none; }
+.btn:is(:disabled, [aria-disabled="true"]) svg { color: var(--text-3); }
+.unavailable-why { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-3); }
 .btn.small { height: 30px; padding: 0 10px; font-size: var(--fs-sm); line-height: var(--lh-sm); border-radius: 8px; }
 .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--text-2); flex: none; }
-@media (hover: hover) { .icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } }
-@media (hover: hover) { .icon-btn.danger:hover:not(:disabled) { color: var(--bad); background: var(--bad-bg); } }
+@media (hover: hover) { .icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-2); color: var(--text); } }
+@media (hover: hover) { .icon-btn.danger:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--bad); background: var(--bad-bg); } }
 .btn-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .btn-col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .btn-col .btn { justify-content: center; }
@@ -317,7 +318,8 @@ a.btn { color: var(--action-other, var(--accent)); }
 :is(.edit-fields, .cat-detail) .has-example { outline: 2px solid var(--warn); outline-offset: 1px; }
 :is(.edit-fields, .cat-detail) [data-problem] { flex-wrap: wrap; }
 :is(.edit-fields, .cat-detail) [data-problem]::after {
-  content: attr(data-problem); display: block; flex-basis: 100%; grid-column: 1 / -1; order: 99;
+  /* drawn for the eye only: a screen reader hears it once, as the field's description (useFieldMarks) */
+  content: attr(data-problem) / ""; display: block; flex-basis: 100%; grid-column: 1 / -1; order: 99;
   margin-top: 1px; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: var(--lh-sm); color: var(--bad); white-space: normal;
 }
 :is(.edit-fields, .cat-detail) [data-problem].problem-example::after { color: var(--warn); }
@@ -369,7 +371,7 @@ a.btn { color: var(--action-other, var(--accent)); }
 /* a link to another process (or standard) is in that kind's colour, as its tag, never in the brand colour */
 .prereq-link, .kind-link.process { color: var(--kind-process); }
 .kind-link.standard { color: var(--kind-standard); }
-.prereq-link:hover:not(:disabled) { text-decoration: underline; }
+.prereq-link:hover:not(:disabled):not([aria-disabled="true"]) { text-decoration: underline; }
 .tick { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--line-strong); color: transparent; background: var(--surface); transition: all .12s; }
 @media (hover: hover) { .tick:hover { border-color: var(--good); color: color-mix(in srgb, var(--good) 40%, transparent); } }
 .tick.on { background: var(--good-fill); border-color: var(--good-fill); color: var(--good-ink); }
@@ -636,7 +638,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 
 /* ---------- feedback ---------- */
 .report-btn { color: var(--bad); }
-@media (hover: hover) { .report-btn:hover:not(:disabled) { background: var(--bad-bg); border-color: var(--bad); } }
+@media (hover: hover) { .report-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--bad-bg); border-color: var(--bad); } }
 .report { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px; border-radius: 8px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); color: var(--text-3); opacity: 0; transition: opacity .12s; flex: none; }
 .step:hover .report, .report:focus-visible, .report.has { opacity: 1; }
 /* open feedback is the warning family everywhere (the list, the page head, the requirement, the outline):
@@ -703,6 +705,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .cat-section-name .cat-section-up { font-weight: var(--fw-medium); }
 .cat-section-sep { color: var(--text-3); font-weight: var(--fw-medium); }
 .cat-item { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border-radius: 10px; }
+.cat-item-pic { display: flex; flex: none; }
 @media (hover: hover) { .cat-item:hover { background: color-mix(in srgb, var(--line) 55%, transparent); } }
 .cat-item.on { background: var(--surface); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--ocean-75); }
 .cat-item .cat-avatar { width: 32px; height: 32px; border-radius: 9px; font-size: var(--fs-md); line-height: var(--lh-md); }
@@ -1001,7 +1004,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .lead.small { font-size: var(--fs-md); line-height: var(--lh-md); margin: 0; max-width: 80ch; }
 .skill-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .skill-head { display: flex; align-items: center; gap: 14px; }
-.skill-head h3 { font-size: var(--fs-h3); letter-spacing: -.01em; line-height: var(--lh-h3); }
+.skill-head :is(h2, h3) { font-size: var(--fs-h3); letter-spacing: -.01em; line-height: var(--lh-h3); }
 .skill-head .eyebrow { display: block; margin-bottom: 1px; }
 .skill-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--good-bg); color: var(--good); }
 .skill-icon.review-agent { background: var(--accent-soft); color: var(--accent); }
@@ -1026,8 +1029,8 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .markdown { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
 .markdown > * { margin: 0; }
 .markdown .md-h { color: var(--text); font-weight: var(--fw-strong); margin-top: 6px; }
-.markdown h4.md-h { font-size: var(--fs-h4); line-height: var(--lh-h4); }
-.markdown h5.md-h, .markdown h6.md-h { font-size: var(--fs-lg); line-height: var(--lh-lg); }
+.markdown .md-h.md-h1 { font-size: var(--fs-h4); line-height: var(--lh-h4); }
+.markdown .md-h:is(.md-h2, .md-h3, .md-h4, .md-h5, .md-h6) { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .markdown ul, .markdown ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 .markdown li > ul, .markdown li > ol { margin-top: 4px; }
 .markdown code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: var(--fs-sm); line-height: var(--lh-sm); padding: 1px 5px; border-radius: 5px; background: var(--surface-2); }
@@ -1065,16 +1068,16 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
    description set apart from its title line; running text at a reading length, code and tables wider */
 .skill-formatted .markdown { gap: 10px; }
 .skill-formatted .markdown > :not(pre, .md-table, .md-front) { max-width: 76ch; }
-.skill-formatted .markdown h4.md-h { font-size: var(--fs-h4); line-height: var(--lh-h4); margin-top: 4px; }
-.skill-formatted .markdown h5.md-h { font-size: var(--fs-lg); line-height: var(--lh-lg); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); max-width: none; }
-.skill-formatted .markdown h6.md-h { font-size: var(--fs-md); line-height: var(--lh-md); margin-top: 8px; }
+.skill-formatted .markdown .md-h.md-h1 { font-size: var(--fs-h4); line-height: var(--lh-h4); margin-top: 4px; }
+.skill-formatted .markdown .md-h.md-h2 { font-size: var(--fs-lg); line-height: var(--lh-lg); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); max-width: none; }
+.skill-formatted .markdown .md-h:is(.md-h3, .md-h4, .md-h5, .md-h6) { font-size: var(--fs-md); line-height: var(--lh-md); margin-top: 8px; }
 .skill-formatted .markdown > ol { gap: 12px; }
 .skill-formatted .markdown li > p { margin: 0; }
 .skill-formatted .markdown li > p + p { margin-top: 4px; color: var(--text-2); }
 .skill-formatted .markdown li > p + ul, .skill-formatted .markdown li > p + ol { margin-top: 6px; }
 .skill-extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
-.skill-extra h4 { display: flex; align-items: center; gap: 7px; font-size: var(--fs-md); line-height: var(--lh-md); flex-wrap: wrap; }
-.skill-extra h4 .muted { font-weight: var(--fw-regular); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.skill-extra > :is(h3, h4) { display: flex; align-items: center; gap: 7px; font-size: var(--fs-md); line-height: var(--lh-md); flex-wrap: wrap; }
+.skill-extra > :is(h3, h4) .muted { font-weight: var(--fw-regular); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .skill-extra textarea { width: 100%; }
 .skill-extra-text { white-space: normal; font-size: var(--fs-md); line-height: var(--lh-md); padding: 10px 12px; border-radius: 10px; background: var(--surface-2); width: 100%; }
 .skills-empty { display: flex; gap: 12px; align-items: flex-start; padding: 20px; border-radius: 14px; border: 1px dashed var(--line-strong); color: var(--text-2); max-width: 640px; }
@@ -1183,9 +1186,9 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 
 /* ---------- questions, notices, loading ---------- */
 .btn.primary.danger { background: var(--bad-fill); border-color: var(--bad-fill); color: var(--bad-ink); }
-@media (hover: hover) { .btn.primary.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad-fill) 88%, #000); border-color: transparent; } }
+@media (hover: hover) { .btn.primary.danger:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--bad-fill) 88%, #000); border-color: transparent; } }
 /* a button that deletes stays neutral when pointed at, also when the other buttons have a colour */
-@media (hover: hover) { .btn.danger:not(.primary):hover:not(:disabled) { background: var(--surface-2); border-color: var(--text-3); } }
+@media (hover: hover) { .btn.danger:not(.primary):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-2); border-color: var(--text-3); } }
 .confirm-body { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); max-width: 60ch; }
 .modal:focus, .drawer:focus, .quick-add:focus { outline: none; }
 .toasts { position: fixed; z-index: 60; right: 16px; bottom: calc(16px + var(--bottom-bar, 0px)); display: grid; gap: 8px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
@@ -1233,7 +1236,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
   .cat-toolbar.with-save .btn { flex: none; }
   .cat-toolbar.with-save .cat-blurb:empty { display: none; }
 }
-.icon-btn:disabled { opacity: .35; cursor: default; }
+.icon-btn:is(:disabled, [aria-disabled="true"]):not(.waiting) { opacity: .35; cursor: default; }
 .cat-save { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-left: auto; }
 .cat-save-text { margin-right: auto; font-size: var(--fs-md); line-height: var(--lh-md); }
 .change-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 4px; font-size: var(--fs-md); line-height: var(--lh-md); }
@@ -1340,6 +1343,9 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
 
 /* ---------- the frame: skip link, main region, strips that scroll sideways (G2) ---------- */
 /* the first stop of the keyboard on every signed-in page: hidden until it has the focus */
+/* focus is never under a stuck bar: the page keeps what takes the keyboard clear of what is stuck to the top
+   and the bottom of the window (--stuck-top / --stuck-bottom, measured by src/lib/focus.ts) */
+html { scroll-padding-top: calc(var(--stuck-top, 56px) + 8px); scroll-padding-bottom: calc(var(--stuck-bottom, 0px) + 8px); }
 .skip-link { position: fixed; z-index: 60; top: 8px; left: 8px; padding: 10px 16px; border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: var(--fw-strong); font-size: var(--fs-md); line-height: var(--lh-md); border: 1px solid var(--line-strong); opacity: 0; pointer-events: none; transform: translateY(calc(-100% - 16px)); }
 .skip-link:focus { opacity: 1; pointer-events: auto; transform: none; box-shadow: var(--shadow-3); outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .skip-link { transition: transform .12s ease-out; } }
@@ -1373,10 +1379,13 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
    and the details (with the bar of Save above them) stay where they are */
 @media (min-width: 861px) {
   .cat-split { align-items: stretch; }
-  .cat-list ul { max-height: max(360px, calc(100dvh - 210px)); }
-  /* and it stays in view, under the bar of Save, while a long entry is read or edited beside it
-     (the box clips its corners without becoming a scroller, so the list can stick) */
+  /* the box clips its corners without becoming a scroller, so the list can stick */
   .cat-split { overflow: clip; }
+}
+/* in a window tall enough (not at 200 %), it stays in view under the bar of Save while a long entry is
+   read or edited beside it; in a short one it flows with the page, so every entry can be reached */
+@media (min-width: 861px) and (min-height: 640px) {
+  .cat-list ul { max-height: max(360px, calc(100dvh - 210px)); }
   .cat-list { position: sticky; top: 112px; align-self: start; min-height: 520px; }
   .cat-list ul { max-height: max(360px, calc(100dvh - 260px)); }
 }

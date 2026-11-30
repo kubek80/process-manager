@@ -35,7 +35,7 @@ export function IconField({ icon, name, onChange }: { icon?: string; name: strin
   };
   return (
     <div className="field icon-field" role="group" aria-labelledby={labelId}>
-      <span className="field-label" id={labelId}>Icon<em>Optional. Shown next to the name.</em></span>
+      <span className="field-label" id={labelId}>Icon{" "}<em aria-hidden="true">Optional. Shown next to the name.</em></span>
       <div className="icon-field-row">
         <span className="icon-field-preview">
           <EntryIcon key={shown} icon={icon} size={56} fallback={<span className="icon-field-none">No icon</span>} />

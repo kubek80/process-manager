@@ -890,6 +890,12 @@ export function movedMessage(dir: "undo" | "redo", what: "Step" | "Requirement",
  * the checker's list: CSS selectors to try in order (inside the fields panel), then the label the
  * field has, to find it by. `kind`: a process or a standard.
  */
+/** The path of the field a problem is about: a required field that is missing belongs on that field, not on its item. */
+export const fieldPath = (i: Pick<Issue, "path" | "message">) => {
+  const m = /^is missing the required field "(\w+)"$/.exec(i.message);
+  return m ? `${i.path}.${m[1]}` : i.path;
+};
+
 export function issueField(path: string, kind?: TargetKind): { selectors: string[]; label: string } {
   const context = pathContext(path, kind);
   const parts = [...path.matchAll(/([A-Za-z$]+)(?:\[(\d+)\])?/g)].map((m) => ({ key: m[1], i: m[2] === undefined ? undefined : Number(m[2]) }));
@@ -916,6 +922,8 @@ export function issueField(path: string, kind?: TargetKind): { selectors: string
     case "actors": if (last.i !== undefined) { sel.push(`[aria-label="Name of participant ${last.i + 1}"]`); break; } // falls through
     default: if (last.key) sel.push(`[data-field="${last.key}"]`);
   }
+  // every field of the fields panel carries its key (data-field): the last resort for any problem
+  if (last.key && !sel.includes(`[data-field="${last.key}"]`)) sel.push(`[data-field="${last.key}"]`);
   return { selectors: sel, label };
 }
 

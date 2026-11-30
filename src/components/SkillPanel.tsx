@@ -1,3 +1,5 @@
+import { focusSoon } from "../lib/focus";
+import { announce } from "../lib/announce";
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "./Alert";
 import { Bot, Check, Download, FileText, Pencil, Sparkles } from "lucide-react";
@@ -73,6 +75,8 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
     try {
       const d = await putSkillExtra(id, extra);
       setDetail(d); setContent(d.content); setVersion(0); setEditing(false); onChanged?.();
+      announce(`Saved. The ${word} carries this guidance from now on.`);
+      focusSoon(() => document.querySelector<HTMLElement>(".skill-extra .btn.small"));
     } catch (e) { setSaveError((e as Error).message); /* what was typed stays in the field */ } finally { setSaving(false); }
   };
   const shownVersion = versions.find((v) => v.version === (version || skill.version));
@@ -84,7 +88,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
           <span className={`skill-icon ${skill.kind}`}><K.icon size={20} /></span>
           <div>
             <span className="eyebrow">{K.label}{!skill.active && " · withdrawn"}</span>
-            <h3>{skill.title}</h3>
+            <h2>{skill.title}</h2>
           </div>
         </header>
       )}
@@ -102,7 +106,9 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
           <Download size={16} />{!skill.active ? (version ? `Download version ${version} for reference` : "Download for reference") : version ? `Download version ${version}` : "Download"}</a>
       </div>
       {/* one toolbar: which file, which version, how it is shown, Copy */}
-      <SkillText text={content} label={`What the ${word} says`}
+      {/* the skill's own heading, one level under the page's: on the tab for screen readers (the tab names it) */}
+      {onTab && <h2 className="sr-only">{K.label}: {skill.title}</h2>}
+      <SkillText text={content} label={`What the ${word} says`} base={3}
         before={<>
           {picker}
           <label className="skill-version"><span className="skill-version-long" aria-hidden="true">{K.label} version</span><span className="skill-version-short" aria-hidden="true">Version</span>
@@ -114,12 +120,12 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
           {/* which version of the pattern or standard this text was made from */}
           {shownVersion && <span className="muted small skill-source">made from version {shownVersion.sourceVersion} of the {noun}</span>}
         </>}
-        tools={<><span className="spacer" /><CopyButton label="Copy" text={() => content} /></>} />
+        tools={<><span className="spacer" /><CopyButton label="Copy" name={`Copy the ${word}${version ? `, version ${version}` : ""}`} copied={`The ${word} is copied.`} text={() => content} /></>} />
 
       {/* a reader who cannot add any is not shown an empty section */}
       {(skill.extra || canEdit) && (
         <section className="skill-extra">
-          <h4><FileText size={15} />Extra guidance from the owners <span className="muted">kept in every new version of the {word}</span></h4>
+          <h3><FileText size={15} aria-hidden="true" />Extra guidance from the owners <span className="muted">kept in every new version of the {word}</span></h3>
           {editing ? (
             <>
               <textarea rows={5} value={extra} maxLength={8000} onChange={(e) => setExtra(e.target.value)} placeholder={extraPlaceholder(skill.kind, skill.sourceKind)} aria-label={`Extra guidance for the ${word}`} />
@@ -133,7 +139,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
             </>
           ) : (
             <>
-              {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={5} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
+              {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={4} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
               {canEdit && <button className="btn small" onClick={() => setEditing(true)}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
             </>
           )}

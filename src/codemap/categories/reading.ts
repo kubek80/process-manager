@@ -385,7 +385,7 @@ export const reading: CodeCategory = {
       path: "src/components/Markdown.tsx",
       role: "Markdown as formatted text (react-markdown with remark-gfm): the front matter as a quiet block \"What the assistant reads first\", then the text, headings below the page's own levels.",
       requirements: [
-        { text: "Markdown becomes React elements, never HTML: HTML written in it is shown as text (`htmlAsText`), a link opens only http(s) and mailto by the one link rule, in a new tab without a referrer, and anything else is its words; no picture is loaded.", at: "return to ? <a href={to} target=\"_blank\" rel=\"noopener noreferrer\">{children}</a> : <span className=\"md-link-words\">{children}</span>;" },
+        { text: "Markdown becomes React elements, never HTML: HTML written in it is shown as text (`htmlAsText`), a link opens only http(s) and mailto by the one link rule, in a new tab without a referrer, and anything else is its words; no picture is loaded.", at: "return to ? <a href={to} target=\"_blank\" rel=\"noopener noreferrer\">{children}<span className=\"sr-only\"> (opens in a new tab)</span></a> : <span className=\"md-link-words\">{children}</span>;" },
         { text: "An image is its words and its address: nothing is fetched from another host.", at: "img: ({ alt, src }) => <span className=\"md-image\">" },
       ],
       tests: ["src/lib/__tests__/markdown.test.ts", "e2e/skills.spec.ts"],
@@ -457,7 +457,7 @@ export const reading: CodeCategory = {
       path: "src/components/RichText.tsx",
       role: "The one component that shows rich text (a service's description): rebuilt as React elements from the allow-list (`parseRich`), never trusting what is stored.",
       requirements: [
-        { text: "No `dangerouslySetInnerHTML`: every element is made by React from the tree, so nothing outside the list reaches the page. A link opens in a new tab with `rel=\"noopener noreferrer\"`. Test: the hostile description in `e2e/services.spec.ts`.", at: "if (n.tag === \"a\") return <a key={i} href={n.href} target=\"_blank\" rel=\"noopener noreferrer\">{render(n.children)}</a>;" },
+        { text: "No `dangerouslySetInnerHTML`: every element is made by React from the tree, so nothing outside the list reaches the page. A link opens in a new tab with `rel=\"noopener noreferrer\"`. Test: the hostile description in `e2e/services.spec.ts`.", at: "if (n.tag === \"a\") return <a key={i} href={n.href} target=\"_blank\" rel=\"noopener noreferrer\">{render(n.children)}<span className=\"sr-only\"> (opens in a new tab)</span></a>;" },
       ],
       tests: ["e2e/services.spec.ts"],
     },

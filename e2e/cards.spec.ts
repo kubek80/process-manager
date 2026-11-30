@@ -170,13 +170,13 @@ test("bookmark and upvote on a card work without opening it, and the bookmarks a
   const before = Number((await upvote.getAttribute("aria-label"))!.match(/\((\d+)\)/)![1]);
   await upvote.click();
   await expect(page).toHaveURL(/#\/patterns$/); // the card did not open
-  const taken = gcp.getByRole("button", { name: `Take back your upvote of Request a GCP project (${before + 1})` });
+  const taken = gcp.getByRole("button", { name: `Upvote Request a GCP project (${before + 1})` });
   await expect(taken).toHaveAttribute("aria-pressed", "true");
   await expect(taken.locator(".engage-count")).toHaveText(String(before + 1));
 
   await gcp.getByRole("button", { name: "Bookmark Request a GCP project" }).click();
   await expect(page).toHaveURL(/#\/patterns$/);
-  await expect(gcp.getByRole("button", { name: "Remove bookmark from Request a GCP project" })).toHaveAttribute("aria-pressed", "true");
+  await expect(gcp.getByRole("button", { name: "Bookmark Request a GCP project" })).toHaveAttribute("aria-pressed", "true");
   await card(page, AKAMAI).getByRole("button", { name: "Bookmark Onboard a site to Akamai" }).click();
 
   const only = page.getByRole("checkbox", { name: "Only my bookmarks, 2 results" });
@@ -184,18 +184,18 @@ test("bookmark and upvote on a card work without opening it, and the bookmarks a
   await expect(page.locator("li.card")).toHaveCount(2);
   await expect(page.locator("p.list-count")).toHaveText("2 patterns");
   // un-bookmarking in the filtered list takes the card away
-  await card(page, AKAMAI).getByRole("button", { name: "Remove bookmark from Onboard a site to Akamai" }).click();
+  await card(page, AKAMAI).getByRole("button", { name: "Bookmark Onboard a site to Akamai" }).click();
   await expect(page.locator("li.card")).toHaveCount(1);
   await expect(page.locator("li.card")).toHaveAttribute("data-id", GCP);
 
   // the server keeps them: a reload shows the same
   await page.reload();
   await expect(page.locator("li.card")).toHaveCount(1);
-  await expect(card(page, GCP).getByRole("button", { name: `Take back your upvote of Request a GCP project (${before + 1})` })).toBeVisible();
+  await expect(card(page, GCP).getByRole("button", { name: `Upvote Request a GCP project (${before + 1})` })).toBeVisible();
 
   // the upvote is taken back
   await page.getByRole("checkbox", { name: /^Only my bookmarks/ }).uncheck();
-  await card(page, GCP).getByRole("button", { name: /^Take back your upvote/ }).click();
+  await card(page, GCP).getByRole("button", { name: /^Upvote/, pressed: true }).click();
   await expect(card(page, GCP).getByRole("button", { name: `Upvote Request a GCP project (${before})` })).toHaveAttribute("aria-pressed", "false");
 });
 
@@ -203,10 +203,10 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   await signIn(page, SAM);
   await open(page, "/standards");
   await card(page, "secure-logging").getByRole("button", { name: "Bookmark Secure logging" }).click();
-  await expect(card(page, "secure-logging").getByRole("button", { name: "Remove bookmark from Secure logging" })).toBeVisible();
+  await expect(card(page, "secure-logging").getByRole("button", { name: "Bookmark Secure logging" })).toBeVisible();
   await open(page, "/patterns");
   await card(page, GCP).getByRole("button", { name: "Bookmark Request a GCP project" }).click();
-  await expect(card(page, GCP).getByRole("button", { name: "Remove bookmark from Request a GCP project" })).toBeVisible();
+  await expect(card(page, GCP).getByRole("button", { name: "Bookmark Request a GCP project" })).toBeVisible();
 
   await open(page, "/");
   const marks = page.locator("section.home-bookmarks");
@@ -241,10 +241,10 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   // removing them on Home: the section goes with the last one
   await signIn(page, SAM);
   await open(page, "/");
-  await marks.getByRole("button", { name: "Remove bookmark from Request a GCP project" }).click();
+  await marks.getByRole("button", { name: "Bookmark Request a GCP project" }).click();
   await expect(marks.locator("li.card")).toHaveCount(1);
   await fills(1); // one bookmark: wide
-  await marks.getByRole("button", { name: "Remove bookmark from Secure logging" }).click();
+  await marks.getByRole("button", { name: "Bookmark Secure logging" }).click();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Find a standard, a service or a pattern" })).toBeVisible();

@@ -91,18 +91,18 @@ export function ProcessAbout({ process, saved, all, set, issues }: { process: Pr
   return (
     <>
       <EditSection title="Name and summary">
-        <Field label="Name" hint="Start with a verb: “Request a GCP project”"><input value={process.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
+        <Field label="Name" hint="Start with a verb: “Request a GCP project”"><input data-field="title" value={process.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
         <Field label="Summary" hint="What the reader has at the end, in a sentence or two. An AI assistant reads it first to decide when the skill fits the work."><textarea rows={3} maxLength={400} value={process.summary} data-field="summary" onChange={(e) => set({ summary: e.target.value })}
           onFocus={(e) => { if (process.summary === EXAMPLE.processSummary) e.target.select(); }} /></Field>
         <div className="grid2">
           <Field label="Owning team" hint="Reviews it and answers feedback">
-            <select value={process.owner ?? ""} onChange={(e) => set({ owner: e.target.value || undefined })}>
+            <select data-field="owner" value={process.owner ?? ""} onChange={(e) => set({ owner: e.target.value || undefined })}>
               <option value="">Not set</option>
               <TeamOptions />
               {process.owner && !catalog.teams.some((t) => t.id === process.owner) && <option value={process.owner}>{process.owner} (not in the list)</option>}
             </select>
           </Field>
-          <Field label="Typical lead time" hint="From the first step to the result"><input value={process.estimatedDuration ?? ""} maxLength={40} placeholder="e.g. 3-5 working days" onChange={(e) => set({ estimatedDuration: e.target.value })} /></Field>
+          <Field label="Typical lead time" hint="From the first step to the result"><input data-field="estimatedDuration" value={process.estimatedDuration ?? ""} maxLength={40} placeholder="e.g. 3-5 working days" onChange={(e) => set({ estimatedDuration: e.target.value })} /></Field>
         </div>
       </EditSection>
       <GovernedSections kind="process" doc={process} saved={saved} others={all} set={set} issues={issues} />

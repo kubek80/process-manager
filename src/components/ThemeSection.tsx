@@ -1,3 +1,4 @@
+import { focusSoon } from "../lib/focus";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Alert } from "./Alert";
 import { ConciergeBell, CircleAlert, CircleCheck, Eye, ImageUp, Info, LayoutGrid, Loader2, Moon, Redo2, RotateCcw, Save, Search, Sun, TriangleAlert, Trash2, Undo2 } from "lucide-react";
@@ -109,13 +110,16 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
       const yes = await confirmDialog({
         title: `Save with ${warningsText(warnings)}?`,
         body: `Some colours of this look will be mistaken for others, as the ${warnings === 1 ? "warning beside the colour says" : "warnings beside the colours say"}. Everyone sees the look once you save.`,
-        confirmLabel: "Save anyway", cancelLabel: "Look at them first",
+        confirmLabel: "Save anyway", cancelLabel: "Look at them first", startOnCancel: true,
       });
       if (!yes) { toFirstWarning(); return; }
       accepted.current = said;
     }
     await d.save();
+    toStatus();
   };
+  // after a save, the save bar is gone: the keyboard on the line that says what the look is now
+  const toStatus = () => focusSoon(() => { const p = document.querySelector<HTMLElement>(".theme-status p"); if (p) p.tabIndex = -1; return p; });
   const bar = useRef<HTMLDivElement>(null);
   useBottomBar(bar, d.dirty);
   const isDefault = Object.keys(tidyLook(saved.look)).length === 0;
@@ -127,7 +131,7 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
         + (d.dirty ? " Your unsaved changes here are dropped." : ""),
       confirmLabel: "Go back to the default look", cancelLabel: "Keep this look", danger: true,
     });
-    if (yes) await d.save("", () => ({}));
+    if (yes) { await d.save("", () => ({})); toStatus(); }
   };
 
   return (
@@ -151,13 +155,13 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
           </div>
 
           <section className="theme-group" aria-labelledby="theme-name">
-            <h3 id="theme-name">Name and logo</h3>
+            <h2 id="theme-name">Name and logo</h2>
             <NameField value={look.name ?? ""} onChange={(name) => set({ name: name || undefined })} />
             <LogoField look={look} onChange={(logo) => set({ logo })} />
           </section>
 
           <section className="theme-group" aria-labelledby="theme-palette">
-            <h3 id="theme-palette">The designer's palette</h3>
+            <h2 id="theme-palette">The designer's palette</h2>
             <p className="muted small">The default look. Every colour below starts from it; change any of them, or go back to it with “Back to the default”. Two colours are the portal's own: a teal for patterns, so that people who cannot tell red from green still tell them from standards in Berry, and a red for problems, which the palette does not have.</p>
             <ul className="designer-palette" aria-label="The designer's palette">
               {DESIGNER_JOBS.map(({ name, job }) => (
@@ -167,16 +171,16 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
           </section>
 
           <section className="theme-group" aria-labelledby="theme-ground">
-            <h3 id="theme-ground">Brand, second colour and ink</h3>
+            <h2 id="theme-ground">Brand, second colour and ink</h2>
             {(["brand", "secondary", "ink"] as const).map((part) => (
               <ColorField key={part} part={part} value={look[part]} use={derived.colors.find((c) => c.part === part)} onChange={(v) => set({ [part]: v })} />
             ))}
           </section>
 
           <section className="theme-group" aria-labelledby="theme-colours">
-            <h3 id="theme-colours">Kinds</h3>
+            <h2 id="theme-colours">Kinds</h2>
             <div className="palettes-head">
-              <span className="field-label">Ready-made colours<em>They set the brand and the two kinds; buttons and states keep what you chose for them</em></span>
+              <span className="field-label">Ready-made colours{" "}<em aria-hidden="true">They set the brand and the two kinds; buttons and states keep what you chose for them</em></span>
               <span className="palette-legend muted small" aria-hidden="true">
                 <span><i className="dot" />brand</span><span><i className="dot" />patterns</span><span><i className="square" />standards</span>
               </span>
@@ -213,14 +217,14 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
           </section>
 
           <section className="theme-group" aria-labelledby="theme-buttons">
-            <h3 id="theme-buttons">Buttons</h3>
+            <h2 id="theme-buttons">Buttons</h2>
             {(["mainButton", "otherButtons"] as const).map((part) => (
               <ColorField key={part} part={part} value={look[part]} fallback={part === "mainButton" ? look.brand : undefined} use={derived.colors.find((c) => c.part === part)} onChange={(v) => set({ [part]: v })} />
             ))}
           </section>
 
           <section className="theme-group" aria-labelledby="theme-states">
-            <h3 id="theme-states">States</h3>
+            <h2 id="theme-states">States</h2>
             <p className="muted small">The same colour always means the same: choose colours that stay far apart. Icons beside them say the same for people who see colours differently.</p>
             {STATE_PARTS.map((part) => (
               <ColorField key={part} part={part} value={look[part]} fallback={part === "info" ? look.secondary : undefined} use={derived.colors.find((c) => c.part === part)} onChange={(v) => set({ [part]: v })} />
@@ -228,14 +232,14 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
           </section>
 
           <section className="theme-group" aria-labelledby="theme-marks">
-            <h3 id="theme-marks">Highlight and quiet surface</h3>
+            <h2 id="theme-marks">Highlight and quiet surface</h2>
             {(["highlight", "quiet"] as const).map((part) => (
               <ColorField key={part} part={part} value={look[part]} use={derived.colors.find((c) => c.part === part)} onChange={(v) => set({ [part]: v })} />
             ))}
           </section>
 
           <section className="theme-group" aria-labelledby="theme-font">
-            <h3 id="theme-font">Font</h3>
+            <h2 id="theme-font">Font</h2>
             <p className="muted small">Text comes in three sizes and three weights, set by the portal; only the font can be chosen.</p>
             <div className="seg" role="radiogroup" aria-labelledby="theme-font">
               {FONT_CHOICES.map((f) => {
@@ -253,7 +257,7 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
           </section>
 
           <section className="theme-group" aria-labelledby="theme-appearance">
-            <h3 id="theme-appearance">Light or dark</h3>
+            <h2 id="theme-appearance">Light or dark</h2>
             <p className="muted small">For people who have not chosen light or dark with the switch in the top bar. Their own choice always wins.</p>
             <div className="seg" role="radiogroup" aria-labelledby="theme-appearance">
               {APPEARANCES.map((a) => {
@@ -312,7 +316,7 @@ function NameField({ value, onChange }: { value: string; onChange: (v: string) =
   const over = n - MAX_NAME;
   return (
     <div className="field">
-      <label className="field-label" htmlFor={id}>Name of the portal<em>In the top bar, the browser tab, the sign-in page and shared links</em></label>
+      <label className="field-label" htmlFor={id}>Name of the portal{" "}<em aria-hidden="true">In the top bar, the browser tab, the sign-in page and shared links</em></label>
       <div className="theme-name">
         <input id={id} value={value} placeholder={`${DEFAULT_NAME} (the default)`} onChange={(e) => onChange(e.target.value)}
           aria-invalid={over > 0 || undefined} aria-describedby={n > 0 ? `${id}-n${over > 0 ? ` ${id}-e` : ""}` : `${id}-d`} className={over > 0 ? "invalid" : ""} />
@@ -349,7 +353,7 @@ function LogoField({ look, onChange }: { look: Look; onChange: (logo: string | u
   };
   return (
     <div className="field" role="group" aria-labelledby={labelId}>
-      <span className="field-label" id={labelId}>Logo<em>In the top bar and on the sign-in page</em></span>
+      <span className="field-label" id={labelId}>Logo{" "}<em aria-hidden="true">In the top bar and on the sign-in page</em></span>
       <div className="theme-logo">
         <span className="theme-logo-tiles">
           {(["light", "dark"] as const).map((m) => (
@@ -393,7 +397,7 @@ function ColorField({ part, value, fallback, use, onChange }: { part: ColorPart;
   return (
     <div className="color-field" role="group" aria-labelledby={`${id}-l`}>
       <div className="color-head">
-        <span className="field-label" id={`${id}-l`}>{label}<em>{hint}</em></span>
+        <span className="field-label" id={`${id}-l`}>{label}{" "}<em aria-hidden="true">{hint}</em></span>
         {!value && <span className="color-default">{DEFAULT_TEXT[part] ?? `Default${paletteName(DEFAULT_COLOR[part]) ? `: ${paletteName(DEFAULT_COLOR[part])}` : ""}`}</span>}
       </div>
       <div className="color-inputs">
@@ -473,7 +477,7 @@ function LookPreview({ look, processes, standards }: { look: Look; processes: Pr
   return (
     <section className="theme-preview" aria-label="Preview">
       <div className="theme-preview-head">
-        <h3>Preview</h3>
+        <h2>Preview</h2>
         <span className="muted small">{same(look, {}) ? "The default look. " : ""}Nothing changes for anyone until you save.</span>
       </div>
       <div className="preview-panes">

@@ -417,9 +417,11 @@ export function FlowView({ process, selectedId, done, feedback, onSelect, onInse
                 <div key={actor.id} className={`lane-label ${lane.actorIndex === 0 ? "me" : ""} ${k % 2 ? "even" : ""} ${fits.small ? "small" : ""}`}
                   style={{ top: lane.y * zoom, height: lane.h * zoom, "--lane": color, "--lane-bg": tile, "--lines": fits.lines } as React.CSSProperties} title={`${actor.name}: ${count} ${count === 1 ? "step" : "steps"}`}>
                   <div className="lane-head">
-                    {fits.avatar && <span className="lane-avatar">{lane.actorIndex === 0 ? <User size={16} /> : (actor.name ?? "").trim().charAt(0).toUpperCase()}</span>}
-                    <div className="lane-text">
-                      <strong aria-label={actor.name}>{lines.map((l, i) => <Fragment key={i}>{i > 0 && " "}<span className="lane-line" aria-hidden="true">{l}</span></Fragment>)}</strong>
+                    {fits.avatar && <span className="lane-avatar" aria-hidden="true">{lane.actorIndex === 0 ? <User size={16} /> : (actor.name ?? "").trim().charAt(0).toUpperCase()}</span>}
+                    {/* the lane's name as real text for screen readers ("You, 6 steps"); the lines drawn are for the eye */}
+                    <span className="sr-only">{actor.name}, {count} {count === 1 ? "step" : "steps"}</span>
+                    <div className="lane-text" aria-hidden="true">
+                      <strong>{lines.map((l, i) => <Fragment key={i}>{i > 0 && " "}<span className="lane-line">{l}</span></Fragment>)}</strong>
                       {fits.count && <span>{count} {count === 1 ? "step" : "steps"}</span>}
                     </div>
                   </div>
@@ -511,7 +513,7 @@ export function FlowView({ process, selectedId, done, feedback, onSelect, onInse
                     </span>
                   </span>
                 </Main>
-                <span className="block-num">{done.has(s.id) ? <Check size={12} strokeWidth={3} /> : n.index + 1}</span>
+                <span className="block-num" aria-hidden="true">{done.has(s.id) ? <Check size={12} strokeWidth={3} /> : n.index + 1}</span>
                 {(flags > 0 || (!picture && onReport)) && (
                   <span className="block-corner">
                     {!picture && onReport && (

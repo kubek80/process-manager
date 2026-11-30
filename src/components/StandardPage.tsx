@@ -17,6 +17,7 @@ import type { AiSpec } from "./AiDialog";
 import { FeedbackForm, FeedbackItem, FeedbackTab, openCount, standardTarget } from "./Feedback";
 import { DocActions, DocEngagement } from "./Engage";
 import { DocHead, PrintFoot, ProfileFilter } from "./Governance";
+import { useTabs } from "./Tabs";
 import { ACTIONS_ON_TABS, useMedia, usePrinting } from "../lib/media";
 import { Fact, LevelBars, LevelMark } from "./marks";
 import { DraftLine, HistoryDialog, NotShown } from "./Editing";
@@ -107,6 +108,9 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
   const renderable = useMemo(() => isDrawableStandard(doc), [doc]);
   // printed, a standard is its requirements, whatever tab is open
   const view: StandardTab = tab === "json" || printing ? "doc" : tab;
+  // the page's tabs: one Tab stop, the arrows choose (in place: the address is replaced), a panel named by its tab
+  const tabs = useTabs<StandardTab>({ keys: ["doc", "feedback", "skills"], current: view, id: "standard-views",
+    onChoose: (id, byKey) => go({ page: "standard", id: standard.id, tab: id }, { replace: byKey }) });
   // the open requirement is part of the address, so a link can point at it and Back closes it
   const [selected, setSelected] = useSelectedItem(item,
     (id) => ({ page: "standard", id: standard.id, tab: "doc", ...(id ? { item: id } : {}) }),
@@ -169,19 +173,21 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
         publisher={drafts && !editor ? ownerOfWords([standard.platform && platformName(catalog, standard.platform), standard.practice && practiceName(catalog, standard.practice)].filter((x): x is string => !!x)) : undefined} />
 
       <div className="tabs-row">
-        <div className="tabs" role="tablist">
+        <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["doc", "Requirements", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={view === id} className={`tab ${view === id ? "on" : ""}`}
-              onClick={() => go({ page: "standard", id: standard.id, tab: id })}><Icon size={16} />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count">{openCount(feedback)}</span>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count"><span className="sr-only">, open: </span>{openCount(feedback)}</span>}</button>
           ))}
         </div>
         {actionsOnTabs && status !== "draft" && <DocActions kind="standard" id={standard.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
       </div>
 
+      <div {...tabs.panel} className="tab-panel">
       {view === "doc" && (
         <div className="standard-doc">
           <StandardIntro standard={doc} processes={processes} helpers={helpers} background />
 
+          {/* the requirements under a heading of their own, not under the intro's last one */}
+          <h2 className="sr-only">Requirements</h2>
           <div className="req-bar">
             <div className="seg level-seg" role="group" aria-label="Show requirements of level">
               <button className={`seg-item ${level === null ? "on" : ""}`} aria-pressed={level === null} onClick={() => setLevel(null)}>All<span className="seg-n">{doc.requirements.filter((r) => appliesTo(r, profile)).length}</span></button>
@@ -203,6 +209,7 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
       {printing && <PrintFoot doc={doc} meta={meta} />}
       {view === "feedback" && <FeedbackTab target={target} feedback={feedback} onSelect={select} focus={focusFeedback} onFocused={() => setFocusFeedback(false)} />}
       {view === "skills" && <SourceSkills kind="standard" id={standard.id} revision={standard} />}
+      </div>
 
       {current && view === "doc" && !printing && (
         <RequirementDrawer r={current} standard={doc} feedback={feedback} reporting={reporting} setReporting={setReporting}

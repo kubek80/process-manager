@@ -126,14 +126,14 @@ test("a click made while the numbers are still loading is kept", async ({ page, 
   const put = page.waitForResponse((r) => r.url().includes(`/api/bookmarks/process/${ID}`) && r.request().method() === "PUT");
   await bookmark.click();
   expect((await put).status()).toBe(204);
-  await expect(engage.getByRole("button", { name: `Remove bookmark from ${TITLE}` })).toHaveAttribute("aria-pressed", "true");
+  await expect(engage.getByRole("button", { name: `Bookmark ${TITLE}` })).toHaveAttribute("aria-pressed", "true");
   release();
   await expect(views(page)).toHaveText(/^\d+ views? by \d+ (person|people)$/);
   await page.waitForTimeout(300);
-  await expect(engage.getByRole("button", { name: `Remove bookmark from ${TITLE}` })).toHaveAttribute("aria-pressed", "true");
+  await expect(engage.getByRole("button", { name: `Bookmark ${TITLE}` })).toHaveAttribute("aria-pressed", "true");
   await page.unroute("**/api/engagement");
   await page.reload();
-  await expect(engage.getByRole("button", { name: `Remove bookmark from ${TITLE}` })).toHaveAttribute("aria-pressed", "true");
+  await expect(engage.getByRole("button", { name: `Bookmark ${TITLE}` })).toHaveAttribute("aria-pressed", "true");
   await as(request, SAM);
   expect((await request.delete(`/api/bookmarks/process/${ID}`, { headers: CSRF })).status()).toBe(204);
 });
@@ -208,7 +208,7 @@ test("an upvote is one per person and can be taken back", async ({ page }) => {
   await open(page, `/p/${ID}/flow`);
   const engage = page.locator(".engage-actions");
   await engage.getByRole("button", { name: `Upvote ${TITLE} (0)` }).click();
-  const mine = engage.getByRole("button", { name: `Take back your upvote of ${TITLE} (1)` });
+  const mine = engage.getByRole("button", { name: `Upvote ${TITLE} (1)` });
   await expect(mine).toHaveAttribute("aria-pressed", "true");
   await expect(mine).toHaveText(/^1\s*upvote$/);
   // a second upvote by the same person, straight to the server, adds nothing
@@ -221,13 +221,13 @@ test("an upvote is one per person and can be taken back", async ({ page }) => {
   await signIn(page, ALEX);
   await open(page, `/p/${ID}/flow`);
   await engage.getByRole("button", { name: `Upvote ${TITLE} (1)` }).click();
-  await expect(engage.getByRole("button", { name: `Take back your upvote of ${TITLE} (2)` })).toHaveText(/^2\s*upvotes$/);
-  await engage.getByRole("button", { name: `Take back your upvote of ${TITLE} (2)` }).click();
+  await expect(engage.getByRole("button", { name: `Upvote ${TITLE} (2)` })).toHaveText(/^2\s*upvotes$/);
+  await engage.getByRole("button", { name: `Upvote ${TITLE} (2)` }).click();
   await expect(engage.getByRole("button", { name: `Upvote ${TITLE} (1)` })).toHaveAttribute("aria-pressed", "false");
 
   await signIn(page, SAM);
   await open(page, `/p/${ID}/flow`);
-  await engage.getByRole("button", { name: `Take back your upvote of ${TITLE} (1)` }).click();
+  await engage.getByRole("button", { name: `Upvote ${TITLE} (1)` }).click();
   await expect(engage.getByRole("button", { name: `Upvote ${TITLE} (0)` })).toHaveText(/^0\s*upvotes$/);
   const off = await page.request.delete(`/api/upvotes/process/${ID}`, { headers: CSRF }); // twice is still none
   expect(await off.json()).toEqual({ upvotes: 0 });
@@ -245,12 +245,12 @@ test("a standard shows its numbers, upvote and bookmark too", async ({ page }) =
   const up = engage.getByRole("button", { name: /^Upvote Code review \(\d+\)$/ });
   const n = Number((await up.getAttribute("aria-label"))!.match(/\((\d+)\)/)![1]);
   await up.click();
-  await expect(engage.getByRole("button", { name: `Take back your upvote of Code review (${n + 1})` })).toBeVisible();
+  await expect(engage.getByRole("button", { name: `Upvote Code review (${n + 1})` })).toBeVisible();
   await engage.getByRole("button", { name: "Bookmark Code review" }).click();
-  await expect(engage.getByRole("button", { name: "Remove bookmark from Code review" })).toContainText("Bookmarked");
+  await expect(engage.getByRole("button", { name: "Bookmark Code review" })).toContainText("Bookmarked");
   await page.reload();
-  await engage.getByRole("button", { name: `Take back your upvote of Code review (${n + 1})` }).click();
-  await engage.getByRole("button", { name: "Remove bookmark from Code review" }).click();
+  await engage.getByRole("button", { name: `Upvote Code review (${n + 1})` }).click();
+  await engage.getByRole("button", { name: "Bookmark Code review" }).click();
   await expect(engage.getByRole("button", { name: "Bookmark Code review" })).toContainText("Bookmark");
   await expect(engage.getByRole("button", { name: `Upvote Code review (${n})` })).toBeVisible();
   await engage.getByRole("button", { name: "Give feedback" }).click();

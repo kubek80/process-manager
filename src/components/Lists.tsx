@@ -1,3 +1,4 @@
+import { focusSoon } from "../lib/focus";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Alert } from "./Alert";
 import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, Lightbulb, Rows3, Search, ShieldCheck, SlidersHorizontal, Workflow, X } from "lucide-react";
@@ -380,16 +381,30 @@ export interface Chosen { key: string; name: string; value: string; remove: () =
  * the page offers that already (`clearAll` false: nothing was found and the empty state holds the one
  * "Clear all filters").
  */
-export function ChosenFilters({ chosen, onClear, clearAll = true }: { chosen: Chosen[]; onClear: () => void; clearAll?: boolean }) {
+export function ChosenFilters({ chosen, onClear, clearAll = true, fallback }: {
+  chosen: Chosen[]; onClear: () => void; clearAll?: boolean;
+  /** Where the keyboard goes when the last chip is removed (else the list's count). */
+  fallback?: () => HTMLElement | null;
+}) {
+  const box = useRef<HTMLDivElement>(null);
   if (!chosen.length) return null;
+  // a removed chip hands the keyboard to the chip now in its place, else to the filter (or the list's count)
+  const after = (at: number) => focusSoon(() => {
+    const chips = [...(document.querySelectorAll<HTMLElement>(".filter-chosen .filter-chip"))];
+    const near = chips[at] ?? chips[at - 1];
+    if (near) return near;
+    const f = fallback?.() ?? document.querySelector<HTMLElement>(".list-count, .svc-count");
+    if (f && !f.matches("a, button, input, select, textarea") && !f.hasAttribute("tabindex")) f.setAttribute("tabindex", "-1");
+    return f;
+  });
   return (
-    <div className="filter-chosen" role="group" aria-label="Chosen filters">
-      {chosen.map((c) => (
-        <button key={c.key} type="button" className="filter-chip" aria-label={`Remove filter ${c.name}: ${c.value}`} onClick={c.remove}>
+    <div ref={box} className="filter-chosen" role="group" aria-label="Chosen filters">
+      {chosen.map((c, i) => (
+        <button key={c.key} type="button" className="filter-chip" aria-label={`Remove filter ${c.name}: ${c.value}`} onClick={() => { c.remove(); after(i); }}>
           <span className="filter-chip-key">{c.name}:</span>{c.value}<X size={13} aria-hidden="true" />
         </button>
       ))}
-      {clearAll && <button type="button" className="filter-clear" onClick={onClear}>Clear all filters</button>}
+      {clearAll && <button type="button" className="filter-clear" onClick={() => { onClear(); after(0); }}>Clear all filters</button>}
     </div>
   );
 }

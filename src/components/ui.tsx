@@ -1,9 +1,11 @@
-import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { cloneElement, Component, isValidElement, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Alert, AlertIcon } from "./Alert";
 import { ClipboardList, GitPullRequest, Stamp, Eye, Hourglass, Send, Users, Bot, FileText, ShieldCheck, Split, Workflow, ConciergeBell, SquareCheck, X, Check, Copy, CircleAlert, RotateCcw, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { Issue, StepType } from "../types";
 import { STEP_META } from "../lib/stepMeta";
 import { copyText, isLoadFailure } from "../lib/store";
+import { announce } from "../lib/announce";
+import { focusNear } from "../lib/focus";
 
 export const STEP_ICON: Record<StepType, LucideIcon> = {
   form: ClipboardList, code: GitPullRequest, approval: Stamp, review: Eye, wait: Hourglass,
@@ -138,7 +140,8 @@ export function useLayer(ref: RefObject<HTMLElement | null>, onClose: () => void
       const active = document.activeElement;
       if (active && active !== document.body && !(node && node.contains(active))) return;
       const back = opener.current?.isConnected ? opener.current : latest.current.returnFocus?.();
-      back?.focus({ preventScroll: true });
+      // what opened it is gone (a menu item): the place it was in ("More")
+      if (back) back.focus({ preventScroll: true }); else if (opener.current) focusNear(opener.current);
     };
   }, [ref, modal, focus]);
 
@@ -181,7 +184,11 @@ export function Modal({ title, subtitle, onClose, children, wide, footer, closab
 
 // ---------- questions and notices, instead of the browser's own pop-ups
 
-export interface ConfirmOptions { title: string; body?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean }
+export interface ConfirmOptions {
+  title: string; body?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean;
+  /** The keyboard starts on the cancel answer (as for `danger`), e.g. "Look at them first". */
+  startOnCancel?: boolean;
+}
 /** A question with a third answer: `preferred` is the main button, the confirm button the other way on. */
 export interface ChoiceOptions extends ConfirmOptions { preferredLabel: string }
 export type Choice = "preferred" | "confirm" | "cancel";
@@ -227,6 +234,8 @@ function push(n: Omit<Notice, "id">): number {
   // "done" never stands beside a newer one (errors and messages with a button stay)
   const kept = n.kind === "info" && !n.action ? ui.notices.filter((x) => x.kind !== "info" || !!x.action) : ui.notices;
   setUi({ notices: [...kept, { ...n, id }].slice(-MAX_NOTICES) });
+  // heard through the one lasting live region (the message itself is not a status born with its words)
+  announce(`${n.title}${n.detail ? `. ${n.detail}` : ""}${n.action ? `. ${n.action.label} is in the message.` : ""}`, n.kind === "error" ? "assertive" : "polite");
   // what went wrong stays until it is closed; the rest goes away by itself
   if (n.kind === "info") setTimeout(() => dismiss(id), n.action ? 8000 : 4500);
   return id;
@@ -249,8 +258,8 @@ function ConfirmDialog({ q }: { q: Question }) {
         <button className="btn primary" data-autofocus="" onClick={() => q.answer("preferred")}>{q.preferredLabel}</button>
       </> : <>
         <span className="spacer" />
-        <button className="btn" data-autofocus={q.danger ? "" : undefined} onClick={() => q.answer("cancel")}>{q.cancelLabel ?? "Cancel"}</button>
-        <button className={`btn primary ${q.danger ? "danger" : ""}`} data-autofocus={q.danger ? undefined : ""} onClick={() => q.answer("confirm")}>{q.confirmLabel ?? "OK"}</button>
+        <button className="btn" data-autofocus={q.danger || q.startOnCancel ? "" : undefined} onClick={() => q.answer("cancel")}>{q.cancelLabel ?? "Cancel"}</button>
+        <button className={`btn primary ${q.danger ? "danger" : ""}`} data-autofocus={q.danger || q.startOnCancel ? undefined : ""} onClick={() => q.answer("confirm")}>{q.confirmLabel ?? "OK"}</button>
       </>}>
       <div className="confirm-body">{q.body ?? "Are you sure?"}</div>
     </Modal>
@@ -282,7 +291,7 @@ export function Notices() {
       {state.question && <ConfirmDialog q={state.question} />}
       <div className="toasts" aria-label="Messages">
         {state.notices.map((n) => (
-          <div key={n.id} className={`toast ${n.kind}`} role={n.kind === "error" ? "alert" : "status"}>
+          <div key={n.id} className={`toast ${n.kind}`}>
             <span className={`alert-icon toast-icon alert-${n.kind === "error" ? "problem" : "success"}`} aria-hidden="true"><AlertIcon tone={n.kind === "error" ? "problem" : "success"} /></span>
             <p><strong>{n.title}</strong>{n.detail && <span>{n.detail}</span>}</p>
             {n.action && <button className="btn small" onClick={() => { n.action!.run(); dismiss(n.id); }}>{n.action.label}</button>}
@@ -343,12 +352,18 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: u
   }
 }
 
-export function CopyButton({ text, label, primary, icon }: { text: () => string; label: string; primary?: boolean; icon?: ReactNode }) {
+export function CopyButton({ text, label, primary, icon, name, copied }: {
+  text: () => string; label: string; primary?: boolean; icon?: ReactNode;
+  /** What it copies, for a screen reader ("Copy the skill"); the visible word stays `label`. */
+  name?: string;
+  /** What is said once it is copied ("The skill is copied."). */
+  copied?: string;
+}) {
   const [ok, setOk] = useState(false);
   return (
     <button
-      className={`btn ${primary ? "primary" : ""}`}
-      onClick={async () => { if (await copyText(text())) { setOk(true); setTimeout(() => setOk(false), 1600); } }}
+      className={`btn ${primary ? "primary" : ""}`} aria-label={name}
+      onClick={async () => { if (await copyText(text())) { setOk(true); announce(copied ?? "Copied."); setTimeout(() => setOk(false), 1600); } }}
     >
       {ok ? <Check size={16} /> : icon ?? <Copy size={16} />}
       {ok ? "Copied" : label}
@@ -356,11 +371,40 @@ export function CopyButton({ text, label, primary, icon }: { text: () => string;
   );
 }
 
+/**
+ * A control that cannot be used right now stays reachable with the keyboard: `aria-disabled`, its
+ * reason as its description (the element `UnavailableWhy` draws with the same id), and pressing it
+ * does nothing (`guard`). Never only a `title`, and never native `disabled`, which takes it out of
+ * the Tab order with its reason. The muted look is the disabled look (styles.css).
+ */
+export function unavailable(reason: string | false | null | undefined, id: string) {
+  const off = !!reason;
+  return {
+    props: off ? { "aria-disabled": true as const, "aria-describedby": id } : {},
+    guard: <A extends unknown[]>(run: (...a: A) => unknown) => (...a: A) => { if (!off) run(...a); },
+  };
+}
+/** The reason a control is unavailable, its description: visible where there is room (`shown`), else for screen readers only. */
+export function UnavailableWhy({ id, reason, shown }: { id: string; reason?: string | false | null; shown?: boolean }) {
+  if (!reason) return null;
+  return <span id={id} className={shown ? "unavailable-why" : "sr-only"}>{reason}</span>;
+}
+
+/**
+ * A labelled field: its name is the label alone; the hint is its description (each said once), with a
+ * space between them in the text. A problem found by a checker is added to the description by
+ * `useFieldMarks`. The control is the one element inside (an input, a select, a text area or a
+ * component that passes `aria-describedby` on).
+ */
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  const id = useId();
+  const child = hint && isValidElement<{ "aria-describedby"?: string }>(children)
+    ? cloneElement(children, { "aria-describedby": [children.props["aria-describedby"], id].filter(Boolean).join(" ") })
+    : children;
   return (
     <label className="field">
-      <span className="field-label">{label}{hint && <em>{hint}</em>}</span>
-      {children}
+      <span className="field-label">{label}{hint && <>{" "}<em id={id} aria-hidden="true">{hint}</em></>}</span>
+      {child}
     </label>
   );
 }

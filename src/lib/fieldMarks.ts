@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { Issue } from "../types";
+import { clearProblem, describeProblem } from "./fieldNames";
 
 /**
  * Marking the fields that have a problem, for every screen that shows a checker's problems on
@@ -44,7 +45,7 @@ export function useFieldMarks(issues: Issue[] | undefined, how: FieldMarking) {
       if (wanted.has(el)) continue;
       el.classList.remove("has-problem", "has-example");
       el.removeAttribute("aria-invalid");
-      el.removeAttribute("aria-description");
+      clearProblem(el);
     }
     const holders = new Set([...wanted.values()].map((w) => w.holder));
     for (const h of box.querySelectorAll<HTMLElement>("[data-problem]")) if (!holders.has(h)) h.removeAttribute("data-problem");
@@ -52,7 +53,7 @@ export function useFieldMarks(issues: Issue[] | undefined, how: FieldMarking) {
       el.classList.toggle("has-problem", !w.example);
       el.classList.toggle("has-example", w.example);
       el.setAttribute("aria-invalid", "true");
-      el.setAttribute("aria-description", w.text);
+      describeProblem(el, w.text);
       w.holder.setAttribute("data-problem", w.text);
       w.holder.classList.toggle("problem-example", w.example);
     }

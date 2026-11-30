@@ -19,7 +19,7 @@
 .theme-settings { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-1); min-width: 0; }
 .theme-group { display: grid; gap: 14px; padding: 18px 20px; min-width: 0; }
 .theme-group + .theme-group { border-top: 1px solid var(--line); }
-.theme-group > h3 { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
+.theme-group > :is(h2, h3) { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
 .theme-group > .muted.small { margin-top: -6px; }
 /* who changed the look last, and the way back to the default: first, where it is found */
 .theme-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 20px; background: var(--surface-2); border-bottom: 1px solid var(--line); border-radius: 16px 16px 0 0; }
@@ -113,7 +113,7 @@
 .theme-preview { position: sticky; top: 76px; display: grid; gap: 10px; min-width: 0; }
 @media (max-width: 1180px) { .theme-preview { position: static; } }
 .theme-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.theme-preview-head h3 { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
+.theme-preview-head :is(h2, h3) { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
 .preview-panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .preview-pane { position: relative; display: grid; align-content: start; overflow: hidden; min-width: 0; background: var(--bg); color: var(--text); font-family: var(--font-family); border: 1px solid var(--line-strong); border-radius: 14px; }
 /* each pane says it is a sample: a caption above it, and a dashed frame unlike anything that can be used */

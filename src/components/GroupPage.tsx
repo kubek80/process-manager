@@ -91,7 +91,56 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
           : <p className="muted group-lead">No description yet.</p>}
       </header>
 
+      {/* read and tabbed in the order it is seen: the wide left column first (what it looks after, or
+          its services when they lead), then the right one; on a narrow screen the same order */}
       <div className="group-body">
+        {servicesLead ? <>
+        {/* a team: the services it performs, only when there are any, each with the way to ask; the
+            section has the rank of "What this team looks after", and leads the page when the team
+            looks after nothing else */}
+        {services.length > 0 && (
+          <section className={`group-services ${servicesLead ? "leads" : ""}`.trim()} aria-labelledby="group-services">
+            <div>
+              <h2 id="group-services" className="group-h">Services this team performs</h2>
+              <p className="group-count">{services.length} {services.length === 1 ? "service" : "services"}</p>
+            </div>
+            {/* the services' own cards, as on Services; who performs them is this page */}
+            <ol className="cards svc-cards">
+              {services.map((s) => <ServiceCard key={s.id} service={s} heading="h3" />)}
+            </ol>
+            {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
+          </section>
+        )}
+
+        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
+          empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
+          tools={news.map((noun) => (
+            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
+          ))} />
+        <section className="group-reach" aria-labelledby="group-reach">
+          <h2 id="group-reach" className="group-h">How to reach them</h2>
+          <ContactList entry={entry} name={entry.name} empty={services.length
+            ? <>Through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.{mayDetails ? " Use Edit details to add other ways." : ""}</>
+            : mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
+          {/* with other ways known too, the services are named as a way as well */}
+          {services.length > 0 && !contactView(entry).none && <p className="contact-services">Or through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.</p>}
+        </section>
+
+        <section className="group-people" aria-labelledby="group-people">
+          <h2 id="group-people" className="sr-only">People</h2>
+          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h3" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
+          {hasMembers(kind) && (
+            <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h3"
+              members={members} membersError={membersError} onChanged={reloadMembers} />
+          )}
+        </section>
+
+        </> : <>
+        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
+          empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
+          tools={news.map((noun) => (
+            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
+          ))} />
         <section className="group-reach" aria-labelledby="group-reach">
           <h2 id="group-reach" className="group-h">How to reach them</h2>
           <ContactList entry={entry} name={entry.name} empty={services.length
@@ -118,19 +167,16 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
           </section>
         )}
 
-        <section className="group-people" aria-label="People">
-          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h2" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
+        <section className="group-people" aria-labelledby="group-people">
+          <h2 id="group-people" className="sr-only">People</h2>
+          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h3" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
           {hasMembers(kind) && (
-            <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h2"
+            <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h3"
               members={members} membersError={membersError} onChanged={reloadMembers} />
           )}
         </section>
 
-        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
-          empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
-          tools={news.map((noun) => (
-            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
-          ))} />
+        </>}
       </div>
 
       {editing && <DetailsDialog kind={kind} id={id} name={entry.name} saved={entry} onClose={() => setEditing(false)}

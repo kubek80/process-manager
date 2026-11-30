@@ -8,5 +8,12 @@ import "@fontsource-variable/inter";
 import "./styles.css";
 import App from "./App";
 import "./print.css";
+import { installFocusRules } from "./lib/focus";
+import { installFieldNames } from "./lib/fieldNames";
+
+// focus never under a stuck bar, never lost, and on a new page its heading (src/lib/focus.ts);
+// a field's name is its label, its hint and problem its description (src/lib/fieldNames.ts)
+installFocusRules();
+installFieldNames();
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

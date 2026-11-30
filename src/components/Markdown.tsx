@@ -17,7 +17,7 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
     h1: heading(1), h2: heading(2), h3: heading(3), h4: heading(4), h5: heading(5), h6: heading(6),
     a: ({ href, children }) => {
       const to = markdownHref(href);
-      return to ? <a href={to} target="_blank" rel="noopener noreferrer">{children}</a> : <span className="md-link-words">{children}</span>;
+      return to ? <a href={to} target="_blank" rel="noopener noreferrer">{children}<span className="sr-only"> (opens in a new tab)</span></a> : <span className="md-link-words">{children}</span>;
     },
     img: ({ alt, src }) => <span className="md-image">{alt ? `${alt} ` : ""}({typeof src === "string" ? src : ""})</span>,
     table: ({ children }) => <div className="md-table"><table>{children}</table></div>,
@@ -42,6 +42,17 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
  * faded edge shows on the side that has more. What it measures is set from the browser's own
  * size and scroll events, never in answer to its own drawing.
  */
+/**
+ * What a code block is, from the line or heading just before it ("Good:" gives "Good example, "):
+ * a block that scrolls takes the keyboard, and its name must tell it from the others. A group, not
+ * a landmark: a skill has many.
+ */
+function context(pre: HTMLElement | null): string {
+  const before = pre?.parentElement?.previousElementSibling?.textContent?.replace(/\s+/g, " ").trim().replace(/:$/, "") ?? "";
+  if (!before || before.length > 60) return "";
+  return /^(good|bad)$/i.test(before) ? `${before} example, ` : `${before}, `;
+}
+
 function CodeBlock({ children }: { children?: ReactNode }) {
   const ref = useRef<HTMLPreElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
@@ -64,7 +75,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   const fade = [more.left ? "start" : "", more.right ? "end" : ""].filter(Boolean).join(" ");
   return (
     <div className="fade-frame md-code-frame" data-fade={fade || undefined}>
-      <pre ref={ref} className="md-code" {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": "Code, scrolls sideways" } : {})}>{children}</pre>
+      <pre ref={ref} className="md-code" {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": `${context(ref.current)}code, scrolls sideways` } : {})}>{children}</pre>
     </div>
   );
 }

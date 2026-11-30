@@ -88,31 +88,31 @@ export function HomePage({ processes, standards, feedback, meta }: {
           </section>
 
           <div className="home-all">
-            <a className="home-entry standard" href={href({ page: "standards" })}>
+            <a className="home-entry standard" href={href({ page: "standards" })} aria-label={`Standards, ${nStandards}`} aria-describedby="home-standard-what">
               <span className="home-entry-icon standard"><ShieldCheck size={20} aria-hidden="true" /></span>
               <span className="home-entry-text">
                 <span className="home-entry-kind">Standards</span>
-                <b>All standards</b><span className="muted">The rules your work must meet</span>
+                <b>All standards</b><span className="muted" id="home-standard-what">The rules your work must meet</span>
               </span>
               <span className="home-entry-count">{nStandards}<span className="search-sr"> standards</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
             </a>
             {nServices > 0 && (
-              <a className="home-entry service" href={href({ page: "services" })}>
+              <a className="home-entry service" href={href({ page: "services" })} aria-label={`Services, ${nServices}`} aria-describedby="home-service-what">
                 <span className="home-entry-icon service"><ConciergeBell size={20} aria-hidden="true" /></span>
                 <span className="home-entry-text">
                   <span className="home-entry-kind">Services</span>
-                  <b>All services</b><span className="muted">What other teams do for you when you ask</span>
+                  <b>All services</b><span className="muted" id="home-service-what">What other teams do for you when you ask</span>
                 </span>
                 <span className="home-entry-count">{nServices}<span className="search-sr"> services</span></span>
                 <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
               </a>
             )}
-            <a className="home-entry process" href={href({ page: "library" })}>
+            <a className="home-entry process" href={href({ page: "library" })} aria-label={`Patterns, ${nProcesses}`} aria-describedby="home-process-what">
               <span className="home-entry-icon process"><Workflow size={20} aria-hidden="true" /></span>
               <span className="home-entry-text">
                 <span className="home-entry-kind">Patterns</span>
-                <b>All patterns</b><span className="muted">How to get something done, step by step</span>
+                <b>All patterns</b><span className="muted" id="home-process-what">How to get something done, step by step</span>
               </span>
               <span className="home-entry-count">{nProcesses}<span className="search-sr"> patterns</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />

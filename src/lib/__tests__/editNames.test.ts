@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareProcesses, compareStandards, describeChange, fieldName, itemWords } from "../diff";
-import { moveOf, noteMove, deletedSentence, goneDraftSentence, issueField, issueText, pathContext, publishList, publishLines, savedWhen, steppedMessage } from "../editing";
+import { moveOf, noteMove, deletedSentence, goneDraftSentence, fieldPath, issueField, issueText, pathContext, publishList, publishLines, savedWhen, steppedMessage } from "../editing";
 import { deleteStep, moveStepInFlow, restructureNotice, shortName } from "../edit";
 import { base, baseStandard } from "./fixtures";
 import type { Process } from "../../types";
@@ -107,7 +107,11 @@ describe("the checker's list leads to the field", () => {
   it("finds a field by where it is and by its own label", () => {
     expect(issueField("steps[2].instructions[1]").selectors[0]).toBe(".ins-rows > li:nth-child(2) textarea");
     expect(issueField("steps[2].next[1].to").selectors[0]).toBe(".path-rows > li:nth-child(2) select");
-    expect(issueField("steps[2].title")).toEqual({ selectors: ["input.step-title"], label: "what happens" });
+    // every field carries its key too (data-field), the last resort for any problem
+    expect(issueField("steps[2].title")).toEqual({ selectors: ["input.step-title", '[data-field="title"]'], label: "what happens" });
+    expect(issueField("requirements[0].statement").selectors).toEqual(['[data-field="statement"]']);
+    expect(fieldPath({ path: "requirements[0]", message: 'is missing the required field "statement"' })).toBe("requirements[0].statement");
+    expect(fieldPath({ path: "requirements[0].title", message: "is empty" })).toBe("requirements[0].title");
     expect(issueField("requirements[0].title").label).toBe("short name");
     expect(issueField("prerequisites[1].title").selectors[0]).toBe('[aria-label="Prerequisite 2"]');
     expect(issueField("actors[2]").selectors[0]).toBe('[aria-label="Name of participant 3"]');

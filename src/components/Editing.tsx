@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
 import { ArrowLeft, Check, CircleAlert, GitCompare, History, Redo2, RotateCcw, Save, TriangleAlert, Undo2, Wrench } from "lucide-react";
 import type { DocMeta, DocVersion, Status, TargetKind } from "../types";
@@ -6,13 +6,14 @@ import type { Draft } from "../lib/draft";
 import { compare, describeChange, summarize, type Change } from "../lib/diff";
 import { ApiError, loadHistory, loadVersion } from "../lib/store";
 import { useCatalog } from "../lib/catalog";
-import { author, deletedSentence, goneDraftSentence, newerChangesLine, savedByText, savedWhen, unpublishedLine, versionByText } from "../lib/editing";
+import { author, steppedMessage, deletedSentence, goneDraftSentence, newerChangesLine, savedByText, savedWhen, unpublishedLine, versionByText } from "../lib/editing";
 import { formatDateTime } from "../lib/dates";
 import { useMedia } from "../lib/media";
+import { announce } from "../lib/announce";
 import { cap } from "../lib/diff";
 import { useMe } from "../lib/session";
 import { draftAudience } from "../lib/rights";
-import { LoadError, Modal, notify, type NoticeAction } from "./ui";
+import { LoadError, Modal, notify, unavailable, UnavailableWhy, type NoticeAction } from "./ui";
 import { kindNoun, kindNouns } from "../lib/kinds";
 
 /** Shared by the pages that edit something: processes, standards and the lists. */
@@ -104,6 +105,9 @@ export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
   const [note, setNote] = useState("");
   const undoButton = useRef<HTMLButtonElement>(null);
   const phone = useMedia("(max-width: 760px)"); // the note's hint shortens with the bar
+  // unavailable, Save changes stays reachable and keeps the keyboard through a save (ui.tsx: unavailable)
+  const saveWhy = useId();
+  const saveOff = unavailable(blocked || (d.saving && "Saving…"), saveWhy);
   const save = async () => { if (await d.save(note)) { setNote(""); onSaved?.(); } };
   // somebody who only reads sees nothing here - unless they did change something
   if (!editor && !d.dirty && !d.canUndo && !d.canRedo) return null;
@@ -113,8 +117,8 @@ export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
   const off = (unavailable: boolean) => (unavailable ? { "aria-disabled": true, className: "icon-btn off" } : { className: "icon-btn" });
   return (
     <div className="save-bar">
-      <button ref={undoButton} {...off(!d.canUndo)} onClick={() => d.canUndo && d.undo()} aria-label="Undo" title="Undo the last change (Ctrl+Z)"><Undo2 size={17} /></button>
-      <button {...off(!d.canRedo)} onClick={() => d.canRedo && d.redo()} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={17} /></button>
+      <button ref={undoButton} {...off(!d.canUndo)} onClick={() => { if (d.canUndo) { d.undo(); announce(steppedMessage("undo")); } }} aria-label="Undo" title="Undo the last change (Ctrl+Z)"><Undo2 size={17} /></button>
+      <button {...off(!d.canRedo)} onClick={() => { if (d.canRedo) { d.redo(); announce(steppedMessage("redo")); } }} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={17} /></button>
       {d.dirty && <>
         <input className="save-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={phone ? "Note" : "What changed? (optional)"} aria-label="What changed? (optional)"
           title="Kept with this version, so others can see what was changed and why"
@@ -124,8 +128,9 @@ export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
         {toFix && toFix.count > 0 && <button type="button" className="btn save-to-fix" onClick={toFix.onShow}><CircleAlert size={16} aria-hidden="true" />{toFix.count} to fix</button>}
       </>}
       {d.dirty
-        ? <button key="state" className={`btn primary ${toFix && toFix.count > 0 ? "save-held" : ""}`.trim()} disabled={!!blocked || d.saving} onClick={save} title={blocked ?? ""}><Save size={16} />{d.saving ? "Saving…" : <>Save<span className="save-word"> changes</span></>}</button>
-        : <button key="state" className="saved" aria-disabled="true" tabIndex={-1}><Check size={14} />Saved</button>}
+        ? <button key="state" className={`btn primary ${toFix && toFix.count > 0 ? "save-held" : ""}`.trim()} {...saveOff.props} onClick={saveOff.guard(save)}><Save size={16} />{d.saving ? "Saving…" : <>Save<span className="save-word"> changes</span></>}</button>
+        : <button key="state" className="saved" aria-disabled="true"><Check size={14} />Saved</button>}
+      <UnavailableWhy id={saveWhy} reason={d.dirty && (blocked || (d.saving && "Saving…"))} />
     </div>
   );
 }
@@ -380,13 +385,13 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
             <div className="history-row">
               <span className="history-n">{v.version}</span>
               <span className="history-text">
-                <strong>{v.deleted ? "Deleted" : `Version ${v.version}`}{i === 0 && !v.deleted && <span className="history-current">current</span>}</strong>
+                <strong>{v.deleted ? "Deleted" : `Version ${v.version}`}{i === 0 && !v.deleted && <>{" "}<span className="history-current">current</span></>}</strong>
                 {v.note && <span className="history-note">{v.note}</span>}
                 <em>{versionByText(v)} · stored {when(v.savedAt)}</em>
               </span>
               {/* the first version has nothing before it to compare with */}
-              {!v.deleted && !!previousOf(v) && <button className="btn small ghost" aria-expanded={open === v.version} onClick={() => show(v)}><GitCompare size={14} />What changed</button>}
-              {!v.deleted && i > 0 && onRestore && <button className="btn small" onClick={() => restore(v.version)}><RotateCcw size={14} />Restore</button>}
+              {!v.deleted && !!previousOf(v) && <button className="btn small ghost" aria-expanded={open === v.version} aria-label={`What changed in version ${v.version}`} onClick={() => show(v)}><GitCompare size={14} aria-hidden="true" />What changed</button>}
+              {!v.deleted && i > 0 && onRestore && <button className="btn small" aria-label={`Restore version ${v.version}`} onClick={() => restore(v.version)}><RotateCcw size={14} aria-hidden="true" />Restore</button>}
             </div>
             {open === v.version && <div className="history-detail">{detail(v)}</div>}
           </li>

@@ -74,13 +74,14 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
           </button>
         )}
         {r.review && (
-          <button className="req-toggle" onClick={(e) => { e.stopPropagation(); setOpen(!open); }} aria-expanded={open}>
-            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}What reviewers look for
+          <button className="req-toggle" onClick={(e) => { e.stopPropagation(); setOpen(!open); }} aria-expanded={open} aria-controls={`look-for-${r.id}`}
+            aria-label={`What reviewers look for: ${r.id}`}>
+            {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}What reviewers look for
           </button>
         )}
       </footer>
       {open && r.review && (
-        <div className="req-review">
+        <div className="req-review" id={`look-for-${r.id}`}>
           <ul>{r.review.lookFor.map((l, i) => <li key={i}>{l}</li>)}</ul>
           <p className="muted small">Reported as <b>{r.review.severity ?? defaultSeverity(r.level)}</b>{r.review.paths?.length ? <> in <code>{r.review.paths.join("  ")}</code></> : " in any changed file"}. The review agent generated from “{standard.title}” checks exactly this.</p>
         </div>
@@ -112,7 +113,7 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
   };
   return (
     <div className="field">
-      <span className="field-label">{label}{hint && <em>{hint}</em>}</span>
+      <span className="field-label">{label}{hint && <>{" "}<em aria-hidden="true">{hint}</em></>}</span>
       <div className="rows">
         {items.map((v, i) => (
           <div className="row" key={i}>
@@ -154,8 +155,8 @@ function IdField({ id, taken, onRename }: { id: string; taken: string[]; onRenam
   };
   return (
     <label className="field">
-      <span className="field-label">Id<em>cited by people and tools</em></span>
-      <input value={value} maxLength={30} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
+      <span className="field-label">Id{" "}<em aria-hidden="true">cited by people and tools</em></span>
+      <input data-field="id" value={value} maxLength={30} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
         onChange={(e) => { setValue(e.target.value.toUpperCase()); setError(""); }} onBlur={() => commit(true)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(false); } }} />
       {error && <span className="field-error" role="alert" id={errorId}>{error}</span>}
@@ -207,20 +208,20 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
       <ItemFeedback feedback={feedback.filter((f) => f.itemId === r.id && !f.resolved)} target={standardTarget(standard)} noun="requirement" />
       <div className="step-core form">
         <div className="field">
-          <span className="field-label">Level<em>{LEVEL[r.level].hint}</em></span>
+          <span className="field-label">Level{" "}<em aria-hidden="true">{LEVEL[r.level].hint}</em></span>
           <div className="seg level-chips" role="group" aria-label="Level">
             {(Object.keys(LEVEL) as Level[]).map((l) => <button key={l} className={`seg-item lvl-${l} ${r.level === l ? "on" : ""}`} aria-pressed={r.level === l} title={LEVEL[l].hint} onClick={() => onChange({ level: l })}><LevelBars level={l} />{LEVEL[l].label}</button>)}
           </div>
         </div>
-        <Field label="Short name" hint="A few words that name the rule"><input value={r.title} maxLength={80} onChange={(e) => onChange({ title: e.target.value })} onFocus={selectExample(EXAMPLE.newRequirement, EXAMPLE.firstRequirement)} /></Field>
-        <Field label="The rule" hint="One or two sentences that can be checked"><textarea rows={3} maxLength={600} value={r.statement} onChange={(e) => onChange({ statement: e.target.value })} onFocus={selectExample(EXAMPLE.statement)} /></Field>
-        <Field label="Why" hint="The risk it removes"><textarea rows={2} maxLength={600} value={r.rationale ?? ""} onChange={(e) => onChange({ rationale: e.target.value })} onFocus={selectExample(EXAMPLE.rationale)} /></Field>
+        <Field label="Short name" hint="A few words that name the rule"><input data-field="title" value={r.title} maxLength={80} onChange={(e) => onChange({ title: e.target.value })} onFocus={selectExample(EXAMPLE.newRequirement, EXAMPLE.firstRequirement)} /></Field>
+        <Field label="The rule" hint="One or two sentences that can be checked"><textarea data-field="statement" rows={3} maxLength={600} value={r.statement} onChange={(e) => onChange({ statement: e.target.value })} onFocus={selectExample(EXAMPLE.statement)} /></Field>
+        <Field label="Why" hint="The risk it removes"><textarea data-field="rationale" rows={2} maxLength={600} value={r.rationale ?? ""} onChange={(e) => onChange({ rationale: e.target.value })} onFocus={selectExample(EXAMPLE.rationale)} /></Field>
         <IdField id={r.id} taken={standard.requirements.filter((x) => x !== r).map((x) => x.id)} onRename={onRename} />
       </div>
       <EditSection title="How to comply">
         <Rows label="Steps to comply" field="guidance" adds="Add a step to comply" hint="One action per item" items={r.guidance ?? []} onChange={(guidance) => onChange({ guidance })} placeholder="e.g. Use the logging library's redaction list." />
         <Field label="Pattern that helps to comply">
-          <select value={r.processId ?? ""} onChange={(e) => onChange({ processId: e.target.value || undefined })}>
+          <select data-field="processId" value={r.processId ?? ""} onChange={(e) => onChange({ processId: e.target.value || undefined })}>
             <option value="">None</option>
             {processes.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
@@ -241,7 +242,7 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
             ))}
           </div>
         </div>
-        <Field label="By what"><input value={r.verification.description ?? ""} maxLength={300} placeholder="e.g. Secret scanner in the build pipeline" onChange={(e) => onChange({ verification: { ...r.verification, description: e.target.value } })} /></Field>
+        <Field label="By what"><input data-field="description" value={r.verification.description ?? ""} maxLength={300} placeholder="e.g. Secret scanner in the build pipeline" onChange={(e) => onChange({ verification: { ...r.verification, description: e.target.value } })} /></Field>
       </EditSection>
       <EditSection title="For reviewers" hint="Feeds the review agent that checks pull requests against this standard." folded={!has("review")}
         summary={review.lookFor.length

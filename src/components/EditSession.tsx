@@ -1,3 +1,4 @@
+import { focusSoon } from "../lib/focus";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
 import { ArrowLeft, Archive, Braces, EyeOff, History, RotateCcw, Sparkles, Trash2, Undo2 } from "lucide-react";
@@ -484,13 +485,15 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
     await opts.current.onRefresh().catch(() => {});
     opts.current.onDraftMeta(null);
     notify.info(newVersion ? `Published. Readers now see version ${newVersion}.` : "Published.");
+    // the screen starts afresh on the published version: the keyboard on a control that lasts
+    focusSoon(() => document.querySelector<HTMLElement>(".edit-bar .eb-back"), { tries: 80 });
   };
 
   const publish = async (note: string, over?: number): Promise<boolean> => {
     if (unpublished) {
       // a draft that was never published: an ordinary save, with the status "active"
       const ok = await d.save(note, (doc) => ({ ...doc, status: "active" }));
-      if (ok) notify.info(`Published. Everybody can now find this ${noun}.`);
+      if (ok) { notify.info(`Published. Everybody can now find this ${noun}.`); focusSoon(() => document.querySelector<HTMLElement>(".edit-bar .eb-back"), { tries: 80 }); }
       return ok;
     }
     // what is on screen goes into the working draft first; when that is refused, the conflict
@@ -713,7 +716,7 @@ function RetireDialog({ noun, title, others, onRetire, onClose }: {
       <div className="form">
         <p>Readers still find and open it, marked as retired{by ? " and sent to its replacement" : ""}. You can bring it back into use later.</p>
         <label className="field">
-          <span className="field-label">Use instead<em>What readers should follow now. Optional.</em></span>
+          <span className="field-label">Use instead{" "}<em aria-hidden="true">What readers should follow now. Optional.</em></span>
           <select value={by} onChange={(e) => setBy(e.target.value)} data-autofocus="">
             <option value="">Nothing replaces it</option>
             {others.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}

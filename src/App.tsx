@@ -28,6 +28,7 @@ import { BrandLogo } from "./components/Brand";
 import { ViewAsBand, ViewingWatch } from "./components/ViewAsBand";
 import { chooseDark, refreshLook, startLook, useLook } from "./lib/theme";
 import { useBarFolds } from "./lib/media";
+import { focusNewPage } from "./lib/focus";
 import "./theme.css";
 import { kindNoun, sortedPlaces } from "./lib/kinds";
 
@@ -364,6 +365,12 @@ function SignedOutDialog({ me, onBack, onOther }: { me: Me; onBack: () => void; 
 function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   // while viewing the portal as somebody else, the editing screen is never the page (rights.ts)
   const route = pageWhileViewing(useRoute(mayLeave), me);
+  // a new page (not the same page changed in place: a tab, a filter, the entry shown) puts the
+  // keyboard on its heading, or coming back on what had it (src/lib/focus.ts)
+  const pageKey = route.page === "admin" ? `admin:${route.section}:${placeOfView(route)}` : route.page === "catalog" ? `catalog:${placeOfView(route)}`
+    : `${route.page}:${"kind" in route ? route.kind : ""}:${"id" in route ? route.id : ""}`;
+  const firstPage = useRef(true);
+  useEffect(() => { if (firstPage.current) { firstPage.current = false; return; } focusNewPage(location.hash); }, [pageKey]);
   const perms = usePerms();
   const { look, name, dark } = useLook();
   const [processes, setProcesses] = useState<Process[] | null>(null);

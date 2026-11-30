@@ -5,17 +5,19 @@ import {
   PanelLeftClose, PanelLeftOpen, PanelRight, Plus, Redo2, Send, ShieldCheck, Sparkles, Trash2, TriangleAlert, Undo2, Users, Workflow, X, type LucideIcon,
 } from "lucide-react";
 import type { Feedback, Issue } from "../types";
-import { type PublishLine, checkerSummary, DELETE_PAUSE, deleteReady, dropBefore, issueField, isExampleIssue, issueText, outlineCollapsed, publishDialogWords, outlineKey, type EditState, type IssueCount, type OutlineEntry } from "../lib/editing";
+import { type PublishLine, checkerSummary, DELETE_PAUSE, deleteReady, dropBefore, fieldPath, issueField, isExampleIssue, issueText, outlineCollapsed, publishDialogWords, outlineKey, type EditState, type IssueCount, type OutlineEntry } from "../lib/editing";
 import { useMe } from "../lib/session";
 import { draftAudience } from "../lib/rights";
 import { useMedia } from "../lib/media";
 import { TOUCH } from "../lib/zoom";
 import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
 import { factsOf, fieldKey, focusSameField, STEP_KEYS, stepKey } from "../lib/stepping";
+import { announce } from "../lib/announce";
+import { focusSoon } from "../lib/focus";
 import { LANE_COLORS, STEP_META } from "../lib/stepMeta";
 import type { Notice } from "./EditSession";
 import { FeedbackItem, type FeedbackTarget } from "./Feedback";
-import { Modal, notify, TypeIcon, useLayer } from "./ui";
+import { Modal, notify, TypeIcon, unavailable, UnavailableWhy, useLayer } from "./ui";
 import "../edit.css";
 import { kindNoun } from "../lib/kinds";
 
@@ -70,10 +72,14 @@ export function DeleteButton({ label, disabled, onDelete }: { label: string; dis
   const [ready, setReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setReady(true), DELETE_PAUSE); return () => clearTimeout(t); }, []);
   const waiting = !ready && !disabled;
+  const why = useId();
   return (
-    <button className={`icon-btn danger ${waiting ? "waiting" : ""}`} title={waiting ? `${label} (available in a moment)` : label} aria-label={label} disabled={disabled}
-      aria-disabled={waiting || undefined}
-      onClick={() => { if (deleteReady(shown.current, performance.now())) onDelete(); }}><Trash2 size={16} /></button>
+    <>
+      <button className={`icon-btn danger ${waiting ? "waiting" : ""}`} title={label} aria-label={label}
+        {...unavailable(disabled ? "It is the only one: there must be at least one." : waiting && "Available in a moment.", why).props}
+        onClick={() => { if (!disabled && deleteReady(shown.current, performance.now())) onDelete(); }}><Trash2 size={16} /></button>
+      <UnavailableWhy id={why} reason={disabled ? "It is the only one: there must be at least one." : waiting && "Available in a moment."} />
+    </>
   );
 }
 
@@ -153,7 +159,7 @@ const KindOf = createContext<"process" | "standard" | undefined>(undefined);
  * the mark can go once the problem is fixed.
  */
 function focusIssueField(issue: Issue, kind: "process" | "standard", mark: (el: HTMLElement | null) => void) {
-  const { selectors, label } = issueField(issue.path, kind);
+  const { selectors, label } = issueField(fieldPath(issue), kind);
   const find = (): HTMLElement | null => {
     const box = document.querySelector<HTMLElement>(".edit-fields");
     if (!box) return null;
@@ -204,8 +210,9 @@ export function showVisited(el: HTMLElement) {
  */
 function editingField(kind: "process" | "standard") {
   return (issue: Issue, box: HTMLElement): HTMLElement | null => {
-    const { selectors, label } = issueField(issue.path, kind);
-    let el: HTMLElement | null = selectors[0] ? box.querySelector<HTMLElement>(selectors[0]) : null;
+    const { selectors, label } = issueField(fieldPath(issue), kind);
+    let el: HTMLElement | null = null;
+    for (const sel of selectors) { el = box.querySelector<HTMLElement>(sel); if (el) break; }
     if (!el && label) {
       const want = label.toLowerCase();
       for (const f of box.querySelectorAll<HTMLElement>(".field")) {
@@ -223,8 +230,9 @@ function editingField(kind: "process" | "standard") {
  * Waits for the fields to be shown (a panel that slides in on a small screen).
  */
 export function focusFirstField() {
-  const order = [".edit-fields-body input.step-title", ".edit-fields-body .req-fields :is(input, textarea, select):not([disabled])",
-    ".edit-fields-body :is(input, textarea, select):not([disabled])", ".edit-fields-body .empty-hint button, .edit-fields-body button:not([disabled])"];
+  // never a control of the head (Move this requirement): its arrow keys would move the item
+  const order = [".edit-fields-body input.step-title", ".edit-fields-body .req-fields .step-core :is(input, textarea):not([disabled])",
+    ".edit-fields-body :is(input, textarea, select):not([disabled]):not(.move-select)", ".edit-fields-body .empty-hint button, .edit-fields-body button:not([disabled])"];
   let tries = 30;
   const attempt = () => {
     for (const sel of order) {
@@ -421,7 +429,7 @@ export function Outline({ entries, selected, onSelect, issues, feedback, onAdd, 
                 tabIndex={on || (!entries.some((x) => x.key === selected) && k === 0) ? 0 : -1}
                 onKeyDown={(ev) => { if (e.item) keyMove(ev, e.item); if (!ev.defaultPrevented) roam(ev, e); }}
                 title={e.who ? `${e.number}. ${e.label} - ${e.who}${e.type ? `, ${STEP_META[e.type].label}` : ""}` : e.depth === 1 ? `${e.number ? `${e.number} ` : ""}${e.label}` : e.label}
-                aria-label={`${e.number && e.depth === 1 ? `${e.number} ` : ""}${e.label}${e.who ? `, by ${e.who}` : ""}${mark ? `, ${mark}` : ""}${flags ? `, ${flags} open feedback` : ""}`}>
+                aria-label={`${e.number && e.depth === 1 ? `${e.number} ` : ""}${e.label}${e.type ? `, ${STEP_META[e.type].label}` : ""}${e.who ? `, by ${e.who}` : ""}${mark ? `, ${mark}` : ""}${flags ? `, ${flags} open feedback` : ""}`}>
                 {e.depth === 0 && SECTION_ICON[e.section] && <SectionIcon icon={SECTION_ICON[e.section]} />}
                 {e.depth === 1 && (e.type ? <span className="outline-kind" aria-hidden="true"><TypeIcon type={e.type} size={20} /></span> : <span className="outline-n">{e.number}</span>)}
                 {/* on the rail: the step number, or the position of the requirement */}
@@ -565,8 +573,9 @@ function Checker({ issues, place, onPick, reason, onReason, kind, fixBefore }: {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="checker" ref={box}>
-      <button className={`eb-status ${sum.level}`} aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? "edit-checker" : undefined} disabled={!issues.length && !reason} onClick={() => (open ? close() : setOpen(true))}
-        title={issues.length ? "Show what is to fix" : "Nothing to fix"}>
+      <button className={`eb-status ${sum.level}`} aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? "edit-checker" : undefined}
+        aria-disabled={!issues.length && !reason ? true : undefined} onClick={() => { if (!issues.length && !reason) return; if (open) close(); else setOpen(true); }}
+        title={issues.length ? "Show what is to fix" : undefined}>
         {sum.level === "bad" ? <CircleAlert size={15} /> : sum.level === "warn" ? <TriangleAlert size={15} /> : sum.level === "hint" ? <Lightbulb size={15} /> : <CircleCheck size={15} />}{sum.text}
       </button>
       {open && <CheckerPop issues={issues} place={place} reason={reason} kind={kind} fixBefore={fixBefore} onClose={close} onPick={(i) => { close(); onPick(i); }} />}
@@ -677,6 +686,14 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
 }) {
   const off = (unavailable: boolean) => (unavailable ? { "aria-disabled": true, className: "eb-icon off" } : { className: "eb-icon" });
   const noun = kindNoun(kind);
+  const saveWhy = useId(), publishWhy = useId(), discardWhy = useId();
+  const saveOff = unavailable(save.blocked || (save.busy && "Saving…"), saveWhy);
+  const publishOff = unavailable(publish.blocked || (publish.busy && "Publishing…"), publishWhy);
+  const discardOff = unavailable(discard?.blocked || (discard?.busy && "Busy…"), discardWhy);
+  // the bar's state is said when its words change, never again for the same words (src/lib/announce.ts)
+  const stateWords = `${state.pill}. ${state.sentence}.`;
+  const saidState = useRef(stateWords);
+  useEffect(() => { if (saidState.current !== stateWords) { saidState.current = stateWords; announce(stateWords); } }, [stateWords]);
   // on a phone the bar has two rows: Undo, Redo and Discard move into More
   const phone = useNarrow();
   // the outline as a narrow rail, to give the map the width: only when the person chose it (remembered per person)
@@ -721,6 +738,8 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
     if (inFields) a?.blur();
     // at once (not a frame later): a second press right after goes on from the item now selected
     way.go();
+    // said, since the keyboard stays in a field of the same name: "Requirement: SEC-LOG-03 Log security events"
+    announce(way.label.replace(/^(Next|Previous) (\w)/, (_, __, c: string) => c.toUpperCase()));
   };
   // the shortcut works wherever the keyboard is on the screen, also while it is between two items
   const latestStep = useRef(step);
@@ -777,7 +796,10 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
   const [visiting, setVisiting] = useState<string | null>(null);
   // a tip goes to its field as the checker's list does: the item is chosen and the field takes the
   // keyboard; it is not marked as a problem
+  const tipFrom = useRef<HTMLElement | null>(null);
   const goTo = (path: string) => {
+    // the tip that was pressed takes the keyboard back after "Back to the skill"
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest(".workbench")) tipFrom.current = document.activeElement;
     setVisiting(path);
     onPickIssue({ level: "warning", path, message: "" });
     if (phone) setPanel("fields");
@@ -788,9 +810,9 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
   // on a phone the words are shorter, so that the switch fits beside the name
   const viewSwitch = workbench && !json ? (
     <div className="seg middle-view" role="group" aria-label="Show beside the fields">
-      <button type="button" className={`seg-item ${!showSkill ? "on" : ""}`} aria-pressed={!showSkill} aria-label="What readers will see" onClick={() => setView("readers")}>
+      <button type="button" data-focus-key="view-readers" className={`seg-item ${!showSkill ? "on" : ""}`} aria-pressed={!showSkill} aria-label="What readers will see" onClick={() => setView("readers")}>
         <span className="mv-long">What readers will see</span><span className="mv-short" aria-hidden="true">Readers</span></button>
-      <button type="button" className={`seg-item ${showSkill ? "on" : ""}`} aria-pressed={showSkill} aria-label={workbench.label} onClick={() => setView("skill")}>
+      <button type="button" data-focus-key="view-skill" className={`seg-item ${showSkill ? "on" : ""}`} aria-pressed={showSkill} aria-label={workbench.label} onClick={() => setView("skill")}>
         <span className="mv-long">{workbench.label}</span><span className="mv-short" aria-hidden="true">{workbench.label.replace(/^The skill/, "Skill")}</span></button>
     </div>
   ) : null;
@@ -810,7 +832,8 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
           <span className="eb-kicker">Editing {noun}</span>
           <h1 title={title}>{title || "(no name yet)"}</h1>
         </div>
-        <div className="eb-state" role="status" aria-label={`${state.pill}. ${state.sentence}.${saveLine ? ` ${saveLine}.` : ""}`}>
+        {/* the state as one named group (read when it is reached); a change is said by the announcer */}
+        <div className="eb-state" role="group" aria-label={`${state.pill}. ${state.sentence}.${saveLine ? ` ${saveLine}.` : ""}`}>
           <span className="eb-state-top">
             <span className={`state-pill ${state.key}`}>{state.pill}</span>
             {saveLine && <span className={`eb-saved ${unsaved ? "unsaved" : ""}`}>{saveLine}</span>}
@@ -827,12 +850,16 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
         </div>
         <div className="eb-actions">
           <MoreMenu items={items} />
-          {discard && !phone && <button className="eb-btn eb-discard" disabled={!!discard.blocked || discard.busy} onClick={discard.run} title={discard.blocked}>{discard.label}</button>}
-          <button className="eb-btn eb-save" disabled={!!save.blocked || save.busy} onClick={save.run} title={save.blocked ?? "Save the changes as a draft (Ctrl+S)"}>
+          {/* unavailable, they stay reachable with the keyboard, their reason their description (ui.tsx: unavailable) */}
+          {discard && !phone && <button className="eb-btn eb-discard" {...discardOff.props} onClick={discardOff.guard(discard.run)}>{discard.label}</button>}
+          <button className="eb-btn eb-save" {...saveOff.props} onClick={saveOff.guard(save.run)} title={save.blocked ? undefined : "Save the changes as a draft (Ctrl+S)"}>
             {unsaved && !save.busy && <span className="eb-dot" aria-hidden="true" />}{save.busy ? "Saving…" : save.label}
           </button>
-          <button className={`eb-btn eb-publish ${publish.unavailable ? "unavailable" : ""}`} disabled={!!publish.blocked || publish.busy} onClick={publish.run}
-            title={publish.blocked ?? publish.unavailable}><Send size={15} />{publish.label}</button>
+          <button className={`eb-btn eb-publish ${publish.unavailable ? "unavailable" : ""}`} {...publishOff.props} onClick={publishOff.guard(publish.run)}
+            aria-description={!publish.blocked && publish.unavailable ? publish.unavailable : undefined}><Send size={15} />{publish.label}</button>
+          <UnavailableWhy id={discardWhy} reason={discard?.blocked || (discard?.busy && "Busy…")} />
+          <UnavailableWhy id={saveWhy} reason={save.blocked || (save.busy && "Saving…")} />
+          <UnavailableWhy id={publishWhy} reason={publish.blocked || (publish.busy && "Publishing…")} />
         </div>
       </header>
       {banners && <div className="edit-banners">{banners}</div>}
@@ -862,7 +889,7 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
           if (phone) setPanel("outline");
           requestAnimationFrame(() => item.focus());
         }}>
-          <div className="panel-close"><button className="btn small ghost" onClick={() => setPanel(null)}><ArrowLeft size={16} />{showSkill ? "Back to the skill" : kind === "process" ? "Back to the map" : "Back to the requirements"}</button></div>
+          <div className="panel-close"><button className="btn small ghost" onClick={() => { setPanel(null); if (showSkill) focusSoon(() => tipFrom.current?.isConnected ? tipFrom.current : document.querySelector<HTMLElement>(".workbench .workbench-tip")); }}><ArrowLeft size={16} />{showSkill ? "Back to the skill" : kind === "process" ? "Back to the map" : "Back to the requirements"}</button></div>
           <KindOf.Provider value={kind}><Stepping.Provider value={{ stepper, step }}><Visiting.Provider value={visiting}>{fields}</Visiting.Provider></Stepping.Provider></KindOf.Provider>
         </aside>
         {/* after the fields: what they change, as readers will see it ("Skip to the page" leads here) */}
@@ -983,7 +1010,7 @@ export function PublishDialog({ noun, first, changes, version, blocked, onPublis
                 : <p className="muted">Nothing that readers see is different.</p>}
             </>}
         <label className="field">
-          <span className="field-label">Note for the list of versions<em>Optional. Tells others what changed and why.</em></span>
+          <span className="field-label">Note for the list of versions{" "}<em aria-hidden="true">Optional. Tells others what changed and why.</em></span>
           <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={first ? "e.g. First version" : "e.g. Added the security review"} data-autofocus=""
             onKeyDown={(e) => { if (e.key === "Enter") go(); }} />
         </label>

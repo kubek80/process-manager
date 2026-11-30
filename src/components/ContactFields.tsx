@@ -54,7 +54,7 @@ export function ContactFields({ kind, value, onChange, showAll = false, idPrefix
         const problem = shown(r.key);
         return (
           <div key={r.key} className="field" data-contact-field={r.key}>
-            <label className="field-label" htmlFor={id(r.key)}>{CONTACT_LABEL[r.key]}{r.hint && <em>{r.hint}</em>}</label>
+            <label className="field-label" htmlFor={id(r.key)}>{CONTACT_LABEL[r.key]}{r.hint && <>{" "}<em aria-hidden="true">{r.hint}</em></>}</label>
             <input id={id(r.key)} type={r.type === "email" ? "email" : "text"} inputMode={r.type === "url" ? "url" : undefined} autoComplete="off" spellCheck={false}
               value={c[r.key] ?? ""} maxLength={CONTACT_MAX[r.key] + 20} placeholder={r.placeholder}
               aria-invalid={problem ? true : undefined} aria-describedby={problem ? id(`${r.key}-problem`) : undefined}
@@ -68,7 +68,7 @@ export function ContactFields({ kind, value, onChange, showAll = false, idPrefix
         );
       })}
       <div className="field">
-        <label className="field-label" htmlFor={id("contact")}>{OTHER_LABEL}<em>Anything else, e.g. a queue or office hours</em></label>
+        <label className="field-label" htmlFor={id("contact")}>{OTHER_LABEL}{" "}<em aria-hidden="true">Anything else, e.g. a queue or office hours</em></label>
         <input id={id("contact")} value={value.contact ?? ""} maxLength={OTHER_MAX} placeholder="e.g. ServiceNow queue “Cloud Platform”"
           onChange={(e) => onChange({ ...value, contact: e.target.value })} />
       </div>

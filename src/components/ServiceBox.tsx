@@ -17,7 +17,7 @@ export function ServiceBox({ id }: { id: string }) {
   if (!s) return <div className="svc-box missing"><ConciergeBell size={16} aria-hidden="true" /><p className="muted small">This step requests a service that is not listed any more (“{id}”).</p></div>;
   const team = catalog.teams.find((t) => t.id === s.team)?.name ?? s.team;
   return (
-    <div className="svc-box">
+    <div className="svc-box" role="group" aria-label={`Service request: ${s.name}`}>
       <div className="svc-box-head">
         <ConciergeBell size={16} aria-hidden="true" />
         <div>
@@ -40,8 +40,9 @@ export function ServiceCard({ service, team, heading = "h2" }: { service: Servic
   const H = heading;
   return (
     <li className="card svc-card" data-id={service.id}>
-      {/* the service's mark, as a pattern's or a standard's card carries its kind; who performs it beside it */}
-      <div className="card-top"><span className="card-eyebrow"><span className="kind-tag service"><ConciergeBell size={13} aria-hidden="true" />Service</span>{team !== undefined && <span className="card-cat">Performed by {team}</span>}</span></div>
+      {/* the service's mark, as a pattern's or a standard's card carries its kind; who performs it beside it. On
+          Services (where everything is a service: `team` given) the tag is for the eye only; on a team's page it is said */}
+      <div className="card-top"><span className="card-eyebrow"><span className="kind-tag service" aria-hidden={team !== undefined || undefined}><ConciergeBell size={13} aria-hidden="true" />Service</span>{team !== undefined && <span className="card-cat">Performed by {team}</span>}</span></div>
       <H className="card-title"><a className="card-link" href={href({ page: "service", id: service.id })}>{service.name}</a></H>
       {service.summary && <p className="card-summary">{service.summary}</p>}
       <div className="svc-card-foot"><RequestButton service={service} size="small" /></div>

@@ -26,7 +26,7 @@ p.muted.group-lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 
 /* ---------- the body: what belongs to it on the left; how to reach them and the people on the right ---------- */
 .group-body { display: grid; gap: 28px; margin-top: 28px; }
-.group-h, .group-people .cat-members h2 { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
+.group-h, .group-people .cat-members :is(h2, h3) { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
 @media (min-width: 1000px) {
   .group-body { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: auto 1fr; grid-template-areas: "docs reach" "docs people"; gap: 24px 40px; align-items: start; }
   .group-docs { grid-area: docs; }
@@ -37,8 +37,8 @@ p.muted.group-lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .group-people { gap: 0; }
 .group-people > .cat-members:first-child { padding-top: 0; border-top: 0; }
 .group-people > .cat-members + .cat-members { margin-top: 18px; }
-.group-people .cat-members h2 { display: flex; align-items: baseline; gap: 8px; }
-.group-people .cat-members h2 span { font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+.group-people .cat-members :is(h2, h3) { display: flex; align-items: baseline; gap: 8px; }
+.group-people .cat-members :is(h2, h3) span { font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
 
 /* ---------- how to reach them ---------- */
 .contact-view { display: grid; gap: 14px; }

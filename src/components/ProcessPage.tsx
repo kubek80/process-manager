@@ -1,3 +1,4 @@
+import { useTabs } from "./Tabs";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "./Alert";
 import { ArrowUpRight, MousePointerClick, CalendarCheck, Check, ChevronDown, ChevronRight, Flag, Clock3, ListChecks, Pencil, UserCheck, Users, Workflow, Bot, ShieldCheck } from "lucide-react";
@@ -72,6 +73,9 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
   // A process that was stored broken cannot be drawn; it is repaired on the editing screen.
   const renderable = useMemo(() => isDrawableProcess(doc), [doc]);
   const view: Tab = tab === "json" ? "flow" : tab;
+  // the page's tabs: one Tab stop, the arrows choose (in place: the address is replaced), a panel named by its tab
+  const tabs = useTabs<Tab>({ keys: ["flow", "list", "feedback", "skills"], current: view, id: "process-views",
+    onChoose: (id, byKey) => go({ page: "process", id: process.id, tab: id, ...(selected && (id === "flow" || id === "list") ? { item: selected } : {}) }, { replace: byKey }) });
   // the open step is part of the address, so a link can point at it and Back closes it
   const stepsTab: Tab = view === "list" ? "list" : "flow"; // where a step is shown
   const [selected, setSelected] = useSelectedItem(item,
@@ -142,10 +146,9 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         publisher={drafts && !editor ? ownerOfWords([process.platform && platformName(catalog, process.platform), process.practice && practiceName(catalog, process.practice)].filter((x): x is string => !!x)) : undefined} />
 
       <div className="tabs-row">
-        <div className="tabs" role="tablist">
+        <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["flow", "Map", Workflow], ["list", "Checklist", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={view === id} className={`tab ${view === id ? "on" : ""}`}
-              onClick={() => go({ page: "process", id: process.id, tab: id, ...(selected && (id === "flow" || id === "list") ? { item: selected } : {}) })}><Icon size={16} />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count">{openCount(feedback)}</span>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count"><span className="sr-only">, open: </span>{openCount(feedback)}</span>}</button>
           ))}
         </div>
         {view === "flow" && hint.show && !step && (
@@ -154,6 +157,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         {actionsOnTabs && status !== "draft" && <DocActions kind="process" id={process.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
       </div>
 
+      <div {...tabs.panel} className="tab-panel">
       {(printing || view === "flow" || view === "list") && hasExtras && (
         <BeforeYouStart process={doc} all={all} standards={standards} open={extras || printing} full={printing} hasPre={hasPre} tickPre={tickPre} readyCount={readyCount}
           onToggle={() => { const next = !extras; setExtras(next); try { localStorage.setItem(BEFORE_KEY, next ? "open" : "closed"); } catch { /* ignore */ } }} />
@@ -166,6 +170,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         feedback={feedback} onReport={(id) => { setSelected(id); setReporting(true); }} />}
       {!printing && view === "feedback" && <FeedbackTab target={processTarget(doc)} feedback={feedback} onSelect={select} focus={focusFeedback} onFocused={() => setFocusFeedback(false)} />}
       {!printing && view === "skills" && <SourceSkills kind="process" id={process.id} revision={process} />}
+      </div>
       {printing && <PrintFoot doc={doc} meta={meta} />}
 
       {step && !printing && (view === "flow" || view === "list") && (

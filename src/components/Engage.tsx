@@ -11,14 +11,14 @@ import { kindNoun } from "../lib/kinds";
 // inside (or on top of) a link: a click must not open the card.
 const stop = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
 
-/** The name a screen reader announces and a test can find, e.g. "Bookmark Request a GCP project". */
-export const bookmarkLabel = (title: string, on: boolean | undefined) => (on ? `Remove bookmark from ${title}` : `Bookmark ${title}`);
 /**
- * e.g. "Upvote Request a GCP project (12)" or "Take back your upvote of Request a GCP project (12)";
- * without the number while it is not known.
+ * The name a screen reader announces and a test can find, e.g. "Bookmark Request a GCP project": one
+ * name whether it is on or not; whether it is, `aria-pressed` says ("Bookmark …, pressed").
  */
-export const upvoteLabel = (title: string, on: boolean | undefined, count?: number) =>
-  `${on ? "Take back your upvote of" : "Upvote"} ${title || "this"}${count === undefined ? "" : ` (${count})`}`;
+export const bookmarkLabel = (title: string, _on?: boolean) => `Bookmark ${title}`;
+/** e.g. "Upvote Request a GCP project (12)", pressed or not; without the number while it is not known. */
+export const upvoteLabel = (title: string, _on: boolean | undefined, count?: number) =>
+  `Upvote ${title || "this"}${count === undefined ? "" : ` (${count})`}`;
 
 interface Props {
   kind: TargetKind;

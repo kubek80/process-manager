@@ -1,3 +1,5 @@
+import { announce } from "../lib/announce";
+import { focusSoon } from "../lib/focus";
 import { useEffect, useId, useRef, useState } from "react";
 import { Bot, Check, ChevronRight, FileText, Lightbulb, Pencil } from "lucide-react";
 import type { SkillPreview, SkillPreviewFile, TargetKind } from "../types";
@@ -117,9 +119,10 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
             {problem.retry && <> <button type="button" className="btn small" onClick={() => setRefresh((n) => n + 1)}>Try again</button></>}</p>
         )}
         {preview && files.length === 0 && <p className="workbench-none">{preview.reason}</p>}
-        {file && <SkillText key={file.id} text={file.content} label={`The ${word(file)} as it would be made now`}
+        {/* not drawn again for the other file: the switch keeps the keyboard */}
+        {file && <SkillText text={file.content} label={`The ${word(file)} as it would be made now`} base={3}
           before={files.length > 1 ? <SkillPicker files={files} current={file.id} onPick={setOpen} /> : undefined}
-          tools={<CopyButton label="Copy" text={() => file.content} />} />}
+          tools={<CopyButton label="Copy" name={`Copy the ${word(file)}`} copied={`The ${word(file)} is copied.`} text={() => file.content} />} />}
       </section>
 
       {files.length > 0 && (
@@ -185,7 +188,12 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
   const name = `Extra guidance for the ${word}`;
   const save = async () => {
     setSaving(true); setError("");
-    try { await putSkillExtra(fileId, value); setEditing(false); onSaved(); } catch (e) { setError(`${(e as Error).message} What you typed is still here.`); } finally { setSaving(false); }
+    try {
+      await putSkillExtra(fileId, value); setEditing(false); onSaved();
+      // said, and the keyboard on the button that now shows it ("Change the guidance for the skill")
+      announce(`Saved. The ${word} carries this guidance from now on.`);
+      focusSoon(() => box.current?.querySelector<HTMLElement>(".btn.small"));
+    } catch (e) { setError(`${(e as Error).message} What you typed is still here.`); } finally { setSaving(false); }
   };
   return (
     <div ref={box} className="workbench-extra-file" role="group" aria-label={name}>
@@ -202,7 +210,7 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
         </>
       ) : (
         <>
-          {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={5} /></div> : published && canEdit && <p className="muted">None yet.</p>}
+          {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={4} /></div> : published && canEdit && <p className="muted">None yet.</p>}
           {published && !retired && canEdit && <button type="button" className="btn small" onClick={() => { setValue(extra); setEditing(true); }}><Pencil size={14} />{extra ? `Change the guidance for the ${word}` : `Add guidance for the ${word}`}</button>}
           {published && !canEdit && !extra && <p className="muted small">None. Editors and the owners of its platform or practice write it.</p>}
         </>

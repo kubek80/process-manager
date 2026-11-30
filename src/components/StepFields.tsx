@@ -90,7 +90,7 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
 
       <div className="step-core form">
         <Field label="What happens" hint={step.type === "decision" ? "Ask the question the step decides, e.g. “Is it a standard model?”" : "Start with a verb, as the reader would say it"}>
-          <input className="step-title" value={step.title} maxLength={70} onChange={(e) => onChange({ title: e.target.value })} onBlur={onTitleBlur}
+          <input className="step-title" data-field="title" value={step.title} maxLength={70} onChange={(e) => onChange({ title: e.target.value })} onBlur={onTitleBlur}
             placeholder={step.type === "decision" ? "e.g. Is it a standard model?" : "e.g. Fill in the ServiceNow request"}
             data-autofocus={step.title === EXAMPLE.newStep ? "" : undefined} onFocus={selectExample(EXAMPLE.newStep, EXAMPLE.firstStep)} />
         </Field>
@@ -108,7 +108,7 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
 
       <EditSection title="What to do">
         <div className="field">
-          <span className="field-label" id={`ins-${step.id}`}>Exactly what to do<em>One action per line. Readers tick them off. Enter starts the next one.</em></span>
+          <span className="field-label" id={`ins-${step.id}`}>Exactly what to do{" "}<em aria-hidden="true">One action per line. Readers tick them off. Enter starts the next one.</em></span>
           <ol className="rows ins-rows" aria-labelledby={`ins-${step.id}`}>
             {instructions.map((ins, i) => (
               <li className="row" key={i}>
@@ -241,7 +241,7 @@ function KindField({ type, onPick }: { type: StepType; onPick: (t: StepType) => 
   const label = useId();
   return (
     <div className="field kind-field">
-      <span className="field-label" id={label}>Kind of step<em>{kindHint(type)}</em></span>
+      <span className="field-label" id={label}>Kind of step{" "}<em aria-hidden="true">{kindHint(type)}</em></span>
       <button className="kind-pick" aria-expanded={open} aria-haspopup="true" aria-describedby={label} onClick={() => setOpen(!open)}
         style={{ "--c": STEP_META[type].color, "--c-bg": STEP_META[type].tile } as React.CSSProperties}>
         <TypeIcon type={type} size={26} /><span>{STEP_META[type].label}</span><ChevronDown size={15} aria-hidden="true" />
@@ -375,25 +375,25 @@ function DetailField({ d, process, all, step, onChange, autoFocus }: {
   switch (d) {
     case "description": return (
       <Field label="Context" hint="Why it is done, and what goes on meanwhile">
-        <textarea rows={3} value={step.description ?? ""} maxLength={600} autoFocus={autoFocus} onChange={(e) => onChange({ description: e.target.value })} />
+        <textarea data-field="description" rows={3} value={step.description ?? ""} maxLength={600} autoFocus={autoFocus} onChange={(e) => onChange({ description: e.target.value })} />
       </Field>
     );
     case "tool": return <ToolField step={step} onChange={onChange} autoFocus={autoFocus} />;
     case "duration": return (
-      <Field label="Typical time"><input value={step.duration ?? ""} maxLength={40} placeholder="e.g. 10 min" autoFocus={autoFocus} onChange={(e) => onChange({ duration: e.target.value })} /></Field>
+      <Field label="Typical time"><input data-field="duration" value={step.duration ?? ""} maxLength={40} placeholder="e.g. 10 min" autoFocus={autoFocus} onChange={(e) => onChange({ duration: e.target.value })} /></Field>
     );
     case "outcome": return (
       <Field label="Result of this step" hint="What the reader has in hand afterwards"><input data-field="outcome" value={step.outcome ?? ""} maxLength={200} placeholder="e.g. Request number" autoFocus={autoFocus} onChange={(e) => onChange({ outcome: e.target.value })} /></Field>
     );
     case "url": return (
       <div className="grid2">
-        <Field label="Link"><input value={step.url ?? ""} placeholder="https://…" autoFocus={autoFocus} onChange={(e) => onChange({ url: e.target.value })} /></Field>
-        <Field label="Link text"><input value={step.urlLabel ?? ""} maxLength={60} placeholder="e.g. Open the form" onChange={(e) => onChange({ urlLabel: e.target.value })} /></Field>
+        <Field label="Link"><input data-field="url" value={step.url ?? ""} placeholder="https://…" autoFocus={autoFocus} onChange={(e) => onChange({ url: e.target.value })} /></Field>
+        <Field label="Link text"><input data-field="urlLabel" value={step.urlLabel ?? ""} maxLength={60} placeholder="e.g. Open the form" onChange={(e) => onChange({ urlLabel: e.target.value })} /></Field>
       </div>
     );
     case "resources": return (
       <div className="field">
-        <span className="field-label">Skills and links for this step<em>For example a skill that does it for you</em></span>
+        <span className="field-label">Skills and links for this step{" "}<em aria-hidden="true">For example a skill that does it for you</em></span>
         <ResourceEditor list={step.resources?.length ? step.resources : autoFocus ? [{ title: "", url: "", kind: "other" }] : []} onChange={(resources) => onChange({ resources })} />
       </div>
     );
@@ -450,7 +450,7 @@ function ToolField({ step, onChange, autoFocus }: { step: Step; onChange: (p: Pa
       </Field>
       {newTool !== null && (
         <div className="field">
-          <span className="field-label">Name of the new tool<em>it is added to the list of tools for everyone</em></span>
+          <span className="field-label">Name of the new tool{" "}<em aria-hidden="true">it is added to the list of tools for everyone</em></span>
           <div className="new-tool">
             <input autoFocus value={newTool} maxLength={40} placeholder="e.g. ServiceNow" aria-label="Name of the new tool" onChange={(e) => setNewTool(e.target.value)}
               onKeyDown={(e) => {

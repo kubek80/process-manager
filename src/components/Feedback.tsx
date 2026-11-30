@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, CircleCheck, Flag, History, RotateCcw, ThumbsUp, Trash2 } from "lucide-react";
 import type { Feedback, FeedbackKind, Process, Standard, TargetKind } from "../types";
 import { useChangeBlocked, useFeedbackActions } from "../lib/session";
-import { confirmDialog } from "./ui";
+import { confirmDialog, unavailable, UnavailableWhy } from "./ui";
+import { announce } from "../lib/announce";
+import { focusSoon } from "../lib/focus";
 import { formatDate } from "../lib/dates";
 
 export const FEEDBACK_KINDS: Record<FeedbackKind, { label: string; hint: string }> = {
@@ -49,14 +51,24 @@ export function FeedbackForm({ target, itemId, pickItem, onDone, autoFocus }: {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const sendWhy = useId();
+  const sendOff = unavailable(blocked || (busy ? "Sending…" : text.trim().length < 3 && "Write at least three characters first."), sendWhy);
   const send = async () => {
     if (text.trim().length < 3 || busy) return;
     setBusy(true);
     const ok = await actions.add({ targetKind: target.kind, targetId: target.id, itemId: (pickItem ? picked : itemId) || undefined, kind, text: text.trim() });
     setBusy(false);
     if (!ok) return;
+    const words = text.trim();
     setText(""); setSent(true); setTimeout(() => setSent(false), 2500);
+    announce("Thanks - the owner has been told.");
     onDone?.();
+    // the keyboard on the new entry where it is listed, else back in the field
+    focusSoon(() => {
+      const li = [...document.querySelectorAll<HTMLElement>(".fb-list > li")].find((x) => x.textContent?.includes(words.slice(0, 40)));
+      if (li) { li.tabIndex = -1; return li; }
+      return field.current;
+    });
   };
 
   return (
@@ -76,8 +88,9 @@ export function FeedbackForm({ target, itemId, pickItem, onDone, autoFocus }: {
         placeholder={target.kind === "process" ? "What happened? e.g. “The catalogue item is now called ‘Cloud project (GCP)’.”" : "What is wrong or unclear? e.g. “Does this also apply to one-off migration scripts?”"}
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }} />
       <div className="fb-send">
-        <button className="btn primary" disabled={text.trim().length < 3 || busy || !!blocked} title={blocked || undefined} onClick={send}><Flag size={15} />Send feedback</button>
-        {sent && <p className="fb-thanks" role="status"><CircleCheck size={15} />Thanks - the owner has been told.</p>}
+        <button className="btn primary" {...sendOff.props} onClick={sendOff.guard(send)}><Flag size={15} aria-hidden="true" />Send feedback</button>
+        <UnavailableWhy id={sendWhy} reason={blocked || (busy ? "Sending…" : text.trim().length < 3 && "Write at least three characters first.")} />
+        {sent && <p className="fb-thanks"><CircleCheck size={15} aria-hidden="true" />Thanks - the owner has been told.</p>}
       </div>
     </div>
   );
@@ -124,7 +137,7 @@ export function FeedbackItem({ item, target, onSelect, hideItem }: {
             {item.resolved ? <RotateCcw size={14} /> : <Check size={14} />}{item.resolved ? "Reopen" : "Mark as fixed"}
           </button>
         )}
-        {(item.canManage || item.mine) && <button className="icon-btn danger" disabled={!!blocked} title={blocked || undefined} onClick={remove} aria-label="Delete feedback"><Trash2 size={15} /></button>}
+        {(item.canManage || item.mine) && <button className="icon-btn danger" disabled={!!blocked} title={blocked || undefined} onClick={remove} aria-label={`Delete feedback: “${item.text.slice(0, 60)}${item.text.length > 60 ? "…" : ""}”`}><Trash2 size={15} /></button>}
       </div>
     </li>
   );

@@ -73,7 +73,7 @@ export function ServicesPage({ q, team }: ServicesView) {
               </label>
             )}
           </div>
-          {chosenTeam && <ChosenFilters chosen={[{ key: "team", name: "Performed by", value: chosenTeam.name, remove: () => set({ q: text, team: undefined }) }]} onClear={() => set({ q: text })} clearAll={false} />}
+          {chosenTeam && <ChosenFilters chosen={[{ key: "team", name: "Performed by", value: chosenTeam.name, remove: () => set({ q: text, team: undefined }) }]} onClear={() => set({ q: text })} clearAll={false} fallback={() => document.querySelector<HTMLElement>(".svc-team-filter select")} />}
           <p className="svc-count muted" role="status">{shown.length === all.length ? `${all.length} service${all.length === 1 ? "" : "s"}` : `${shown.length} of ${all.length} services`}</p>
           {shown.length === 0
             ? (

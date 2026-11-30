@@ -48,7 +48,7 @@ export function DimsEditor({ value, onChange, narrow }: { value: Dims; onChange:
         const all = catalog[d.list] as { id: string; name: string; description?: string }[];
         return (
           <div className="field" key={d.key}>
-            <span className="field-label">{d.label}<em>{picked.length ? d.some : narrow ? "same as the standard" : d.none}</em></span>
+            <span className="field-label">{d.label}{" "}<em aria-hidden="true">{picked.length ? d.some : narrow ? "same as the standard" : d.none}</em></span>
             <div className="chips" role="group" aria-label={d.label}>
               <button className={`chip ${picked.length === 0 ? "on" : ""}`} aria-pressed={picked.length === 0} onClick={() => onChange({ [d.key]: undefined })}>{narrow ? "As the standard" : d.all}</button>
               {all.map((x) => (
@@ -75,7 +75,7 @@ export function PathsEditor({ value, onChange }: { value: string[] | undefined; 
   for (const id of picked) if (!all.some((x) => x.id === id)) all.push({ id, name: `${id} (not in the list)` });
   return (
     <div className="field">
-      <span className="field-label">Paths<em>{picked.length ? "only for the selected paths" : "whatever the path"}</em></span>
+      <span className="field-label">Paths{" "}<em aria-hidden="true">{picked.length ? "only for the selected paths" : "whatever the path"}</em></span>
       <div className="chips" role="group" aria-label="Paths">
         <button className={`chip ${picked.length === 0 ? "on" : ""}`} aria-pressed={picked.length === 0} onClick={() => onChange(undefined)}>Any path</button>
         {all.map((x) => (
@@ -113,7 +113,7 @@ export function PatternsEditor({ value, onChange }: { value: string[] | undefine
   }
   return (
     <div className="field">
-      <span className="field-label">Architectures<em>{picked.length ? "tagged with the selected architectures" : "not tagged"}</em></span>
+      <span className="field-label">Architectures{" "}<em aria-hidden="true">{picked.length ? "tagged with the selected architectures" : "not tagged"}</em></span>
       <div className="chips" role="group" aria-label="Architectures">
         {all.map((x) => (
           <button key={x.id} className={`chip ${picked.includes(x.id) ? "on" : ""}`} aria-pressed={picked.includes(x.id)} title={x.description ? `${patternTitle(x)}: ${x.description}` : patternTitle(x)}
@@ -391,7 +391,7 @@ export function BelongsEditor({ kind, doc, saved, onChange }: {
       {lose && <Alert tone="warning" role="alert">{lose}</Alert>}
       {kind === "process" && (
         <div className="field">
-          <span className="field-label">Rigour<em>how binding it is: {doc.rigour ? RIGOUR[doc.rigour]?.hint : "readers are not told whether they must use it."}</em></span>
+          <span className="field-label">Rigour{" "}<em aria-hidden="true">how binding it is: {doc.rigour ? RIGOUR[doc.rigour]?.hint : "readers are not told whether they must use it."}</em></span>
           <div className="chips" role="group" aria-label="Rigour">
             <button className={`chip ${!doc.rigour ? "on" : ""}`} aria-pressed={!doc.rigour} title="Readers are not told whether they must use it." onClick={() => onChange({ rigour: undefined })}>Not stated</button>
             {(Object.keys(RIGOUR) as Rigour[]).map((r) => (

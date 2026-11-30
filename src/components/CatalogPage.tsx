@@ -1,5 +1,5 @@
 import { KIND_ORDER } from "../lib/kinds";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Boxes, CircleAlert, Code2, Compass, ConciergeBell, Server, ExternalLink, Layers, Network, Plus, Search, Shapes, Signpost, Tag, Trash2, Users, UsersRound, Wrench, Columns3 } from "lucide-react";
 import type { Catalog, Contacts, Issue, Membership, PathSymbol, Process, Standard } from "../types";
 import { PATH_SYMBOLS, PathMark, PathSymbolIcon } from "./marks";
@@ -22,7 +22,9 @@ import { hasErrors, validateCatalog } from "../lib/validate";
 import { checkerSummary, issueText, listIssueField, listIssuePlace, refusalText } from "../lib/editing";
 import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
 import { addressedList, searchStays, tabAfterKey } from "../lib/listTabs";
-import { Field, IssueList, notify, useScrollFade } from "./ui";
+import { Field, IssueList, notify, unavailable, useScrollFade } from "./ui";
+import { focusSoon } from "../lib/focus";
+import { announce } from "../lib/announce";
 import { plainOfHtml, RICH_MAX } from "../lib/richText";
 import { USUAL_HEADINGS } from "../lib/services";
 // the editor of a service's description is loaded only where it is used: Admin › Services
@@ -217,6 +219,8 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   // a save the server refused reads like a problem the page found itself: by name, never by place
   // "… removed" says what the save will do: a refused save takes it back, so it never stands beside the refusal
   const removedNotes = useRef<number[]>([]);
+  const removeWhy = useId();
+  const rowId = useId();
   useEffect(() => {
     if (!d.error) return;
     removedNotes.current.forEach((n) => notify.dismiss(n)); removedNotes.current = [];
@@ -330,6 +334,9 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     if (!slugify(newName)) return;
     setRows([...rows, { id: newId, name: newName.trim() }]);
     setSelected(newId); setAdding(false); setNewName(""); setQ("");
+    // the new entry's Name takes the keyboard (the box it was typed in is gone)
+    focusSoon(() => document.querySelector<HTMLElement>('.cat-detail [data-field="name"]'));
+    announce(`${newName.trim()} added. Fill in its details below.`);
   };
   const switchTo = (k: Key) => { setKey(k); setSelected(null); setAdding(false); setQ(""); };
   // Removing an entry says so, with Undo (it puts the entry back where it was, whatever was changed
@@ -342,6 +349,8 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     const next = rows.filter((_, i) => i !== at);
     setRows(next);
     setSelected(next[Math.min(at, next.length - 1)]?.id ?? null);
+    // the keyboard goes to the entry now shown in the list, never onto the next entry's Remove
+    focusSoon(() => listBox.current?.querySelector<HTMLElement>(".cat-item.on") ?? listBox.current?.querySelector<HTMLElement>(".cat-list-bar input"));
     removedNotes.current.push(notify.info(`${entry.name || `The ${KINDS[list].noun}`} removed`, {
       label: "Undo",
       run: () => {
@@ -396,19 +405,26 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     return (
       // a second entry with the same id (lists imported with a mistake) is still its own row
       <li key={shown.findIndex((x) => x.id === r.id) === at ? r.id : `${r.id}/${at}`}>
-        <button className={`cat-item ${current === r ? "on" : ""}`} onClick={() => { setSelected(r.id); setAdding(false); }}>
-          <EntryIcon icon={WITH_ICON.includes(key) ? r.icon : undefined} size={32}
+        {/* its name is the entry's name (a new one says so apart); what it is and how much uses it are its
+            description, the number in words; the entry shown is the current one */}
+        <button className={`cat-item ${current === r ? "on" : ""}`} aria-current={current === r ? "true" : undefined}
+          aria-label={`${r.name || "Unnamed"}${isNew(r.id) ? ", new" : ""}`} aria-describedby={`${rowId}-${at}-what ${rowId}-${at}-n`}
+          onClick={() => { setSelected(r.id); setAdding(false); }}>
+          <span aria-hidden="true" className="cat-item-pic"><EntryIcon icon={WITH_ICON.includes(key) ? r.icon : undefined} size={32}
             fallback={key === "paths" ? <span className="cat-avatar path-avatar" data-symbol={r.symbol ?? "none"}><PathSymbolIcon symbol={r.symbol} size={18} /></span>
               : key === "services" ? <span className="cat-avatar service"><ConciergeBell size={16} aria-hidden="true" /></span>
-              : <span className="cat-avatar">{ORDERED.includes(key) ? rank + (key === "tiers" ? 0 : 1) : r.name.slice(0, 1).toUpperCase()}</span>} />
+              : <span className="cat-avatar">{ORDERED.includes(key) ? rank + (key === "tiers" ? 0 : 1) : r.name.slice(0, 1).toUpperCase()}</span>} /></span>
           <span className="cat-item-text">
             <span className="cat-item-line">
               <strong>{r.name || "Unnamed"}{isNew(r.id) && <i>new</i>}</strong>
               {group && !isNew(r.id) && <RankMark rank={groupRank(perms, group, r.id)} />}
             </span>
-            <em>{key === "services" ? r.summary || "No summary yet" : summaryLine(r)}</em>
+            <em id={`${rowId}-${at}-what`}>{key === "services" ? r.summary || "No summary yet" : summaryLine(r)}</em>
           </span>
-          <span className={`cat-uses ${n ? "" : "none"}`} title={inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`) : n ? `Used ${n === 1 ? "once" : `${n} times`}, drafts included` : "Not used by any pattern or standard"}>{n}</span>
+          <span className={`cat-uses ${n ? "" : "none"}`} aria-hidden="true">{n}</span>
+          <span className="sr-only" id={`${rowId}-${at}-n`}>{inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`)
+            : key === "services" ? (n ? `Requested by ${n === 1 ? "1 pattern" : `${n} patterns`}, drafts included` : "Not requested by any pattern")
+            : n ? `Used ${n === 1 ? "once" : `${n} times`}, drafts included` : "Not used"}</span>
         </button>
       </li>
     );
@@ -454,7 +470,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               {keys.map((k) => {
                 const K = KINDS[k];
                 return (
-                  <button key={k} ref={(el) => { tabRefs.current[k] = el; }} role="tab" aria-selected={key === k} tabIndex={key === k ? 0 : -1} className={`tab ${key === k ? "on" : ""}`} title={K.blurb} onClick={() => switchTo(k)}>
+                  <button key={k} ref={(el) => { tabRefs.current[k] = el; }} role="tab" id={`cat-tab-${k}`} aria-controls="cat-panel" aria-selected={key === k} tabIndex={key === k ? 0 : -1} className={`tab ${key === k ? "on" : ""}`} title={K.blurb} onClick={() => switchTo(k)}>
                     {K.title}<span className="tab-count">{(draft[k] ?? []).length}</span>
                     {!editor && yoursIn(k) > 0 && <span className="tab-yours">{yoursIn(k)} yours</span>}
                   </button>
@@ -486,7 +502,8 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
         </section>
       )}
 
-      <div className="cat-split">
+      {/* the panel of the chosen list's tab (a place of one list has no tabs) */}
+      <div className="cat-split" id="cat-panel" {...(GROUPS[place].flatMap((g) => g.keys).length > 1 ? { role: "tabpanel", "aria-labelledby": `cat-tab-${key}` } : {})}>
         <section className="cat-list" ref={listBox}>
           <div className="cat-list-bar">
             <div className="search"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${kind.title.toLowerCase()}`} aria-label={`Search ${kind.title.toLowerCase()}`} /></div>
@@ -720,10 +737,13 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
 
               {editor && (
                 <div className="cat-danger">
-                  <button className="btn danger" disabled={!!viewOnly || (!twin && (uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0))} title={viewOnly || undefined} onClick={() => remove(current)}>
+                  {/* named by what it removes; unavailable it stays reachable, its reason the line beside it */}
+                  <button className="btn danger" {...unavailable(viewOnly || (!twin && (uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0)) && "x", removeWhy).props}
+                    aria-label={`Remove ${current.name || `this ${kind.noun}`}`}
+                    onClick={() => { if (!viewOnly && (twin || !(uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0))) remove(current); }}>
                     <Trash2 size={15} />Remove this {kind.noun}
                   </button>
-                  <span className="muted small">{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
+                  <span className="muted small" id={removeWhy}>{viewOnly ? `${viewOnly} ` : ""}{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
                     : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length) : removeHint(usedWords, stillMembers, kind.noun, onlyHidden ? drafted!.hidden : 0)}</span>
                 </div>
               )}
@@ -759,6 +779,20 @@ function ListTabs({ id, name, chosen, children }: { id: string; name: string; ch
       <div className="fade-frame"><div ref={box} className="tabs cat-kinds" role="tablist" aria-labelledby={`cat-kinds-${id}`} tabIndex={-1}>{children}</div></div>
     </div>
   );
+}
+
+/** After "Start with the usual headings" (the button is gone): the keyboard in the first empty paragraph, ready to type. */
+function typeUnderFirstHeading() {
+  focusSoon(() => {
+    const area = document.querySelector<HTMLElement>(".rich-edit-area");
+    const p = area?.querySelector<HTMLElement>("p.is-empty, p:empty") ?? area?.querySelector<HTMLElement>("p");
+    if (!area || !p) return null;
+    area.focus();
+    const range = document.createRange();
+    range.setStart(p, 0); range.collapse(true);
+    const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(range);
+    return area;
+  });
 }
 
 /**
@@ -798,7 +832,7 @@ function SymbolField({ value, onChange }: { value?: PathSymbol; onChange: (symbo
   );
   return (
     <div className="field" data-field="symbol">
-      <span className="field-label">Picture<em>{label}</em></span>
+      <span className="field-label">Picture{" "}<em aria-hidden="true">{label}</em></span>
       <div className="symbol-picker" role="group" aria-label="Picture">
         {PATH_SYMBOLS.map((x) => choice(x.symbol, x.label))}
         {choice(undefined, NONE)}
@@ -846,14 +880,14 @@ function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams:
         <input data-field="formLabel" maxLength={60} value={value.formLabel ?? ""} placeholder="Request this service" onChange={(e) => onChange({ formLabel: e.target.value || undefined })} />
       </Field>
       <div className="field">
-        <span className="field-label" id={`desc-${value.id}`}>Description<em>What people get, what to prepare, how long it takes. Pictures cannot be added.</em></span>
+        <span className="field-label" id={`desc-${value.id}`}>Description{" "}<em aria-hidden="true">What people get, what to prepare, how long it takes. Pictures cannot be added.</em></span>
         <Suspense fallback={<p className="muted small">Loading the editor…</p>}>
           <RichEditor value={value.description ?? ""} labelledBy={`desc-${value.id}`} max={RICH_MAX} disabled={blocked} onChange={(html) => onChange({ description: html || undefined })} />
         </Suspense>
         {/* offered, not filled in: the headings every sample service uses */}
         {!plainOfHtml(value.description).trim() && (
           <p className="field-suggestion">Suggested: describe {named}: what people get, what to prepare, how long it takes.{" "}
-            <button type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onChange({ description: USUAL_HEADINGS })}>Start with the usual headings</button></p>
+            <button type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => { onChange({ description: USUAL_HEADINGS }); typeUnderFirstHeading(); }}>Start with the usual headings</button></p>
         )}
       </div>
     </>

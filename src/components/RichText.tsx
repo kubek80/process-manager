@@ -17,7 +17,7 @@ function render(nodes: RichNode[]): ReactNode[] {
   return nodes.map((n, i) => {
     if (typeof n === "string") return n;
     if (n.tag === "br") return <br key={i} />;
-    if (n.tag === "a") return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">{render(n.children)}</a>;
+    if (n.tag === "a") return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">{render(n.children)}<span className="sr-only"> (opens in a new tab)</span></a>;
     return createElement(n.tag, { key: i }, ...render(n.children));
   });
 }

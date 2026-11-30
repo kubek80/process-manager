@@ -34,14 +34,15 @@ export function SkillText({ text, label, base = 4, tools, before }: { text: stri
         {before}
         <div className="seg skill-view" role="group" aria-label="Show the skill">
           {(["formatted", "source"] as const).map((v) => (
-            <button key={v} type="button" className={`seg-item ${view === v ? "on" : ""}`} aria-pressed={view === v} onClick={() => choose(v)}>{v === "formatted" ? "Formatted" : "Source"}</button>
+            <button key={v} type="button" data-focus-key={`skill-view-${v}`} className={`seg-item ${view === v ? "on" : ""}`} aria-pressed={view === v} onClick={() => choose(v)}>{v === "formatted" ? "Formatted" : "Source"}</button>
           ))}
         </div>
         {tools}
       </div>
       {view === "source" && !printing
         ? <pre className="skill-content" tabIndex={0} aria-label={label}>{text}</pre>
-        : <div className="skill-content skill-formatted" tabIndex={0} role="region" aria-label={label}><MarkdownText text={text} base={base} frontMatter /></div>}
+        // formatted, it flows with the page: no Tab stop of its own (its code blocks take one when they scroll)
+        : <div className="skill-content skill-formatted" role="group" aria-label={label}><MarkdownText text={text} base={base} frontMatter /></div>}
     </div>
   );
 }
@@ -60,7 +61,7 @@ export function SkillPicker({ files, current, onPick }: { files: { id: string; k
       {files.map((f) => {
         const K = SKILL_KIND[f.kind];
         return (
-          <button key={f.id} type="button" className={`seg-item ${current === f.id ? "on" : ""}`} aria-pressed={current === f.id} onClick={() => onPick(f.id)}>
+          <button key={f.id} type="button" data-focus-key={`skill-file-${f.kind}`} className={`seg-item ${current === f.id ? "on" : ""}`} aria-pressed={current === f.id} onClick={() => onPick(f.id)}>
             <K.icon size={15} aria-hidden="true" />{K.label}{f.version !== undefined && <span className="seg-n">v{f.version}</span>}
           </button>
         );
