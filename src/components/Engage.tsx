@@ -99,7 +99,8 @@ export function DocEngagement({ kind, id, title, summary, open, resolvedHere, on
   open: number;
   /** Feedback marked as fixed, from the feedback the page shows. */
   resolvedHere: number;
-  onFeedback: () => void;
+  /** Left out where the feedback form is already on the screen (the Feedback tab): no second "Give feedback". */
+  onFeedback?: () => void;
   /** false: the buttons are shown elsewhere (on the tab row, `DocActions`), only the numbers here. */
   actions?: boolean;
 }) {
@@ -128,13 +129,15 @@ export function DocEngagement({ kind, id, title, summary, open, resolvedHere, on
 
 /** What a reader can do with a process or standard: give feedback, upvote, bookmark, share. */
 export function DocActions({ kind, id, title, summary, onFeedback }: {
-  kind: TargetKind; id: string; title: string; summary?: string; onFeedback: () => void;
+  kind: TargetKind; id: string; title: string; summary?: string;
+  /** Left out on the Feedback tab, whose form is the way to give it. */
+  onFeedback?: () => void;
 }) {
   const [sharing, setSharing] = useState(false);
   const blocked = useChangeBlocked();
   return (
     <div className="engage-actions" role="group" aria-label={`What you can do with this ${kindNoun(kind)}`}>
-      <button type="button" className="btn small give-feedback" disabled={!!blocked} title={blocked || undefined} onClick={onFeedback}><MessageSquarePlus size={15} />Give feedback</button>
+      {onFeedback && <button type="button" className="btn small give-feedback" disabled={!!blocked} title={blocked || undefined} onClick={onFeedback}><MessageSquarePlus size={15} />Give feedback</button>}
       <UpvoteButton kind={kind} id={id} title={title} size="page" />
       <BookmarkButton kind={kind} id={id} title={title} size="page" />
       <button type="button" className="btn small share-btn" onClick={() => setSharing(true)} aria-haspopup="dialog"><Share2 size={15} /><span className="engage-label">Share</span></button>

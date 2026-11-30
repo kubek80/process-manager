@@ -25,13 +25,15 @@ test("Home searches patterns and standards and offers ways in", async ({ page })
   const errors = watchErrors(page);
   await open(page, "/");
   const home = page.locator(".home-page");
-  await expect(home.getByRole("heading", { level: 1 })).toHaveText("Find a pattern or a standard");
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText("Find a standard, a service or a pattern");
   await expect(home.locator(".search-box.big").getByRole("searchbox", { name: "Search patterns and standards" })).toBeVisible();
   await expect(page.locator(".nav").getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
-  // all processes, all standards, with how many there are
+  // all standards, services and patterns, in the order of the top bar, with how many there are
   const all = home.locator(".home-entry");
-  await expect(all).toHaveCount(2);
+  await expect(all.locator(".home-entry-kind")).toHaveText(["Standards", "Services", "Patterns"]);
+  await expect(all.filter({ hasText: "All services" }).locator(".home-entry-count")).toHaveText("6 services");
+  await expect(all.filter({ hasText: "All services" })).toHaveAttribute("href", "#/services");
   await expect(all.filter({ hasText: "All patterns" }).locator(".home-entry-count")).toHaveText("7 patterns");
   await expect(all.filter({ hasText: "All standards" }).locator(".home-entry-count")).toHaveText("3 standards");
   // by platform, practice, team and category: each way in says how much it leads to, and leads there
@@ -58,7 +60,7 @@ test("Home searches patterns and standards and offers ways in", async ({ page })
   await expect(count(page)).toHaveText("3 results for “gcp”");
   await expect(page.getByRole("searchbox", { name: "Search patterns and standards" })).toHaveValue("gcp");
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a standard, a service or a pattern" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -329,4 +331,22 @@ test("search works with the keyboard alone", async ({ page }) => {
   expect(at("Only my bookmarks")).toBeLessThan(at("Category:"));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Onboard a site to Akamai" })).toBeVisible();
+});
+
+test("services are no results, but a search names those its words find, linked, with what a service is", async ({ page }) => {
+  await signIn(page, SAM);
+  await open(page, "/search?q=firewall");
+  const aside = page.locator(".search-services");
+  await expect(aside).toHaveText("2 services match “firewall”: CDN configuration change and Firewall rule change. A service is work another team does for you when you ask.");
+  await expect(aside.getByRole("link", { name: "Firewall rule change" })).toHaveAttribute("href", "#/service/firewall-rule-change");
+  // not a result: nothing found among patterns and standards
+  await expect(page.getByRole("heading", { name: "Nothing found" })).toBeVisible();
+  // with results too
+  await open(page, "/search?q=dns");
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(aside).toContainText("1 service matches “dns”: DNS record change.");
+  // a search that finds no service says nothing about services
+  await open(page, "/search?q=logging");
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(aside).toHaveCount(0);
 });

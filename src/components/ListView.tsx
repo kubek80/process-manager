@@ -11,11 +11,13 @@ import { ServiceBox } from "./ServiceBox";
 import { useCatalog } from "../lib/catalog";
 import { serviceOf } from "../lib/services";
 
-export function StepBody({ step, process, all, onSelect, compact }: {
+export function StepBody({ step, process, all, onSelect, compact, service = true }: {
   step: Step; process: Process; all: Process[]; onSelect?: (id: string) => void; compact?: boolean;
+  /** The box of the service the step requests; left out where the same box is already on the screen. */
+  service?: boolean;
 }) {
   const sub = step.subProcessId ? all.find((p) => p.id === step.subProcessId) : undefined;
-  // the service's front-door form is offered first; the step's own link only when it leads elsewhere
+  // the service's request form is offered first; the step's own link only when it leads elsewhere
   const { catalog } = useCatalog();
   const serviceForm = serviceOf(catalog, step.service)?.form;
   const [open, setOpen] = useState(false);
@@ -29,7 +31,7 @@ export function StepBody({ step, process, all, onSelect, compact }: {
           {step.instructions.map((ins, i) => <li key={i}><span>{String.fromCharCode(97 + i)}</span>{ins}</li>)}
         </ol>
       )}
-      {step.service && <ServiceBox id={step.service} />}
+      {step.service && service && <ServiceBox id={step.service} />}
       {step.url && step.url !== serviceForm && (
         <a className="btn link-btn" href={step.url} target="_blank" rel="noopener noreferrer">
           <ExternalLink size={15} />{step.urlLabel ?? "Open link"}

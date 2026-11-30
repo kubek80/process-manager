@@ -503,7 +503,7 @@ func TestGetProcess(t *testing.T) {
 	if p.Actors[2].Team == nil || p.Actors[2].Team.Contacts == nil {
 		t.Fatalf("%+v", p.Actors)
 	}
-	// a step that requests a service: its name, the team that performs it and its front-door form
+	// a step that requests a service: its name, the team that performs it and its request form
 	if raise.Service != nil {
 		t.Fatalf("%+v", raise.Service)
 	}
@@ -639,7 +639,7 @@ func TestGetCatalog(t *testing.T) {
 	if len(c.Teams) != 10 || len(c.Tools) != 9 || c.Tools[2].URL != "https://portal.azure.com" || c.Teams[0].Contact == "" || len(c.Tiers) != 4 || !strings.HasPrefix(text, "10 teams, 3 practices") {
 		t.Fatalf("%s %+v", text, c)
 	}
-	// the services, each with its team, front-door form and description as plain text
+	// the services, each with its team, request form and description as plain text
 	if len(c.Services) != 6 || !strings.HasSuffix(text, ", 6 services.") {
 		t.Fatalf("%s %+v", text, c.Services)
 	}

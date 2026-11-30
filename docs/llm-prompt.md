@@ -54,14 +54,14 @@ D. STEPS
 - "verify" (Check the result): Someone tests or confirms that the result works (log in, smoke test).
 - "decision" (Decision): The flow splits depending on an answer. Needs two or more labelled `next` entries.
 - "subprocess" (Sub-pattern): The step is a whole other pattern described elsewhere. Needs `subProcessId`.
-- "service" (Service): The step requests a service another team performs (a DNS record change, a firewall rule) through its front-door form. Needs `service`: the id of a service from the SERVICES list.
+- "service" (Service request): The step requests a service another team performs (a DNS record change, a firewall rule) through its request form. Needs `service`: the id of a service from the SERVICES list.
 - "task" (Task): Any other manual work that fits none of the above.
 - "instructions": for steps done by "me", list the exact actions, one per item, with concrete field names, values and commands from the text. This is what the reader will follow, so be specific.
 - "description": only for context that is not an action (why, what happens).
 - "tool": the id of the system used, ONLY from the TOOLS list below. If the tool in the text is not on the list, leave "tool" out and name the tool in "description".
 - "outcome": what exists after the step (ticket number, pull request, access).
 - "subProcessId": when a step is fully explained by one of the EXISTING PATTERNS, use type "subprocess" and set "subProcessId" to its id instead of repeating its steps.
-- "service": when a step asks another team for one of the SERVICES listed below (for example a DNS record change), use type "service" for a step of "me", set "service" to its id and do not repeat its front-door form in "url". Only a "service" step has "service".
+- "service": when a step asks another team for one of the SERVICES listed below (for example a DNS record change), use type "service" for a step of "me", set "service" to its id and do not repeat its request form in "url". Only a "service" step has "service".
 
 E. FLOW ("next")
 - "next" lists the steps that follow. The first step in "steps" is the start. A step with "next": [] ends the pattern. At least one step must end the pattern.

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { CASEY, CSRF, DANA, JORDAN, SAM, clearFeedback, navigate, open, report, signIn } from "./helpers";
+import { CASEY, CSRF, DANA, JORDAN, RILEY, SAM, clearFeedback, navigate, open, report, signIn } from "./helpers";
 
 // The frame of the portal and Admin after the fourth round: the Guide's contents on a phone, a
 // long portal name, the Menu's count, the roles in the account menu, the Statistics table, the
@@ -310,3 +310,25 @@ test("Admin › Tools: removing an entry says so with Undo, which puts it back w
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(entry).toHaveCount(0);
 });
+
+// The portal's name is never cut for the places: when they and the whole name do not fit, the
+// places go behind Menu (riley has "My responsibilities", one place more than most).
+for (const width of [1366, 1280]) {
+  test(`at ${width} px the portal's name is whole for somebody with My responsibilities`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await signIn(page, RILEY);
+    await open(page, "/");
+    const name = page.locator(".topbar .brand-name");
+    await expect(name).toBeVisible();
+    expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "the name is not cut").toBe(true);
+    // the places are either all in the bar, inside the screen, or behind Menu
+    const places = page.locator("nav.nav");
+    if (await places.isVisible()) {
+      const last = (await places.getByRole("link").last().boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(width);
+    } else await expect(page.locator("button.menu-btn")).toBeVisible();
+    // whichever: every place can be reached
+    await navigate(page, "My responsibilities");
+    await expect(page).toHaveURL(/#\/mine$/);
+  });
+}

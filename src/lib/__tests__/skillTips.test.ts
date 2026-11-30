@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import type { Process, Standard } from "../../types";
-import { patternTips, standardTips, workbenchLabel } from "../skillTips";
+import { groupTips, patternTips, standardTips, TIP_GROUPS_SHOWN, workbenchLabel } from "../skillTips";
 
 // The tips of the skill workbench stand each on a line the generator writes only when the field
 // is there (server/internal/skills/generate.go); they are worked out from the document alone.
@@ -20,7 +20,7 @@ describe("the tips for a pattern", () => {
       "prerequisites[0].processId", "prerequisites[1].processId", "prerequisites[2].processId",
       "steps[5].url", "steps[5].outcome", "steps[9].outcome",
     ]);
-    expect(tips[0]).toMatchObject({ where: "Prerequisite 1 “Application registered in the CMDB”" });
+    expect(tips[0]).toMatchObject({ where: "Prerequisite 1 “Application registered in the CMDB”", group: "pre" });
     expect(tips[3].where).toBe(`Step 6 “${gcp.steps[5].title}”`);
   });
   it("say when a pattern is short of words, of a lead time or of exact actions", () => {
@@ -62,6 +62,36 @@ describe("the tips for a standard", () => {
   });
 });
 
+describe("the tips shown", () => {
+  it("are grouped by what is missing: the sentence once, the places it applies to under it, in the order that helps most", () => {
+    const groups = groupTips(patternTips(gcp));
+    // the result of a step tells the assistant more than a link or what to do about a prerequisite
+    expect(groups.map((g) => g.group)).toEqual(["out", "url", "pre"]);
+    expect(groups[0].tips.map((t) => t.where)).toEqual([`Step 6 “${gcp.steps[5].title}”`, `Step 10 “${gcp.steps[9].title}”`]);
+    expect(groups[2].tips).toHaveLength(3);
+    // the sentence is said once, so no place repeats it
+    for (const g of groups) expect(new Set(g.tips.map((t) => t.text))).toEqual(new Set([g.text]));
+  });
+  it("put the review agent's last, for a heading of their own; the files tip is worded as optional", () => {
+    const groups = groupTips(standardTips(logging));
+    expect(groups.map((g) => [g.group, g.agent])).toEqual([["why", false], ["ex", false], ["look", true], ["files", true]]);
+    const files = groups.find((g) => g.group === "files")!;
+    // as the field's hint ("Leave empty for all files"): empty suits most rules
+    expect(files.text).toMatch(/^If one of these is about some files only/);
+    expect(files.text).toContain("which suits most rules");
+    expect(files.tips.map((t) => t.key)).toEqual(["files:SEC-LOG-01", "files:SEC-LOG-02", "files:SEC-LOG-03"]);
+  });
+  it("ask for files only of a requirement with signs of a violation", () => {
+    for (const t of standardTips(logging).filter((t) => t.group === "files")) {
+      const r = logging.requirements.find((r) => t.key === `files:${r.id}`)!;
+      expect(r.review?.lookFor?.length).toBeGreaterThan(0);
+    }
+  });
+  it("open about three groups, so that the skill starts on the first screen", () => {
+    expect(TIP_GROUPS_SHOWN).toBe(3);
+  });
+});
+
 describe("the tips", () => {
   it("each stand on a line the generator writes only when the field is there", () => {
     for (const line of ["- Typical lead time:", "If missing: follow the pattern", "fmt.Fprintf(&b, \" <%s>\", q.URL)", "- Result:", "\"in \"+docs.Name(c.Lists.Tools",
@@ -73,5 +103,20 @@ describe("the tips", () => {
   });
   it("are never worded as problems", () => {
     for (const t of [...patternTips(gcp), ...standardTips(logging)]) expect(t.text).not.toMatch(/\b(error|must be fixed|to fix|invalid)\b/i);
+  });
+});
+
+describe("a withdrawn skill", () => {
+  it("says the actual cause and what it means for engineers", async () => {
+    const { withdrawnWords, withdrawnCount } = await import("../skillTips");
+    expect(withdrawnWords("process", { title: "Request an Azure landing zone", status: "draft" }))
+      .toBe("“Request an Azure landing zone” was unpublished and is a draft again. Engineers can no longer find or download this skill; it comes back when the pattern is published.");
+    expect(withdrawnWords("standard", { title: "Dependency updates", status: "deprecated" }))
+      .toBe("“Dependency updates” was retired. Engineers can no longer find or download this skill; it comes back if the standard is brought back.");
+    expect(withdrawnWords("process", undefined)).toBe("The pattern it was made from was deleted. Engineers can no longer find or download this skill. The last version is kept for reference.");
+    expect([withdrawnCount(1), withdrawnCount(3)]).toEqual([
+      "1 of these is withdrawn: engineers can no longer find or download it.",
+      "3 of these are withdrawn: engineers can no longer find or download them.",
+    ]);
   });
 });

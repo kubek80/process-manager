@@ -721,7 +721,7 @@ type Named struct {
 	Tribe  string `json:"tribe,omitempty"`
 	Domain string `json:"domain,omitempty"`
 	// A service: Summary, one or two plain sentences; Team, the team that performs it; Form, the
-	// front-door form people request it through, with FormLabel the words of its button. Its
+	// request form people request it through, with FormLabel the words of its button. Its
 	// Description is rich text (package richtext), not plain words as in the other lists.
 	Summary   string `json:"summary,omitempty"`
 	Team      string `json:"team,omitempty"`

@@ -348,7 +348,7 @@ export function teamSections(c: Pick<Catalog, "pillars" | "tribes" | "domains">,
  * in a pillar". With no pillars in the lists, one group without a name.
  */
 export function teamChoices(c: Pick<Catalog, "teams" | "pillars" | "tribes" | "domains">): { label?: string; teams: Team[] }[] {
-  if (!(c.pillars ?? []).length) return [{ teams: c.teams }];
+  if (!(c.pillars ?? []).length) return [{ teams: [...c.teams].sort(byName) }];
   return teamSections(c, [...c.teams].sort(byName)).flatMap((s) => s.groups.map((g) => ({
     label: g.pillar ? (g.tribe ? `${g.pillar.name} (${g.tribe.name})` : g.pillar.name) : NO_PILLAR,
     teams: g.teams,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Blend, CircleHelp, SearchX, Sparkles, Type } from "lucide-react";
+import { Blend, CircleHelp, ConciergeBell, SearchX, Sparkles, Type } from "lucide-react";
 import type { FeedbackByTarget, Process, Standard } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { useEngagement } from "../lib/engagement";
@@ -15,6 +15,7 @@ import { openCount } from "./Feedback";
 import { DocCard, Marked } from "./DocCard";
 import { needsReview } from "../lib/lifecycle";
 import { AskForIt, bookmarksUnknown, ChosenFilters, engagementKnown, FilterPanel, OrderControls, Pager, profileChosen, ResultsBar, ResultsFoot, SearchBox, toResults, TypeTabs, useLinkFilters, type Chosen, type FlagControl } from "./Lists";
+import { findServices } from "../lib/services";
 import "../search.css";
 
 export { Marked };
@@ -314,6 +315,8 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
               )}
             </div>
           )}
+          {/* services are not results (they are not documents), but the ones the words find are named */}
+          {shownQ.trim() && <MatchingServices q={shownQ} />}
           {n === 0 && (closestOutcome === "waiting" || closestOutcome === "found") ? (
             <div className="search-closest" role="status" aria-live="polite">
               {closest === null ? (
@@ -383,7 +386,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
                     </p>
                   )}
                   <p className="muted small search-empty-browse">
-                    Or browse <a href={href({ page: "library" })}>all patterns</a> and <a href={href({ page: "standards" })}>all standards</a>.
+                    Or browse <a href={href({ page: "standards" })}>all standards</a>, <a href={href({ page: "services" })}>all services</a> and <a href={href({ page: "library" })}>all patterns</a>.
                   </p>
                   <AskForIt />
                 </>
@@ -406,5 +409,31 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
         </section>
       </div>
     </div>
+  );
+}
+
+/** How many services the search names before "and N more". */
+const SERVICES_NAMED = 3;
+
+/**
+ * The services the words of a search find, linked, with what a service is: a service is not a
+ * result of the search (it is not a document), but whoever searches for "firewall" should learn
+ * that the Network team changes firewall rules on request. Nothing when none matches.
+ */
+export function MatchingServices({ q }: { q: string }) {
+  const { catalog } = useCatalog();
+  const found = findServices(catalog, q);
+  if (!found.length) return null;
+  const words = q.trim();
+  const named = found.slice(0, SERVICES_NAMED), more = found.length - named.length;
+  return (
+    <p className="search-services">
+      <ConciergeBell size={15} aria-hidden="true" />
+      <span>
+        {found.length === 1 ? "1 service matches" : `${found.length} services match`} “{words}”:{" "}
+        {named.map((sv, i) => <span key={sv.id}>{i > 0 ? (i === named.length - 1 && !more ? " and " : ", ") : ""}<a href={href({ page: "service", id: sv.id })}>{sv.name}</a></span>)}
+        {more > 0 && <> and <a href={href({ page: "services", q: words })}>{more} more</a></>}. A service is work another team does for you when you ask.
+      </span>
+    </p>
   );
 }

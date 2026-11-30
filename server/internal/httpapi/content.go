@@ -468,6 +468,15 @@ func (a *api) syncIndex(ctx context.Context, kind, id string) {
 type draftUse struct {
 	By     []string `json:"by"`
 	Hidden int      `json:"hidden"`
+	// Open: the same working drafts as By, each with what it takes to open it on the editing screen
+	Open []draftRef `json:"open"`
+}
+
+// draftRef is a document whose working draft the caller may see and open.
+type draftRef struct {
+	Kind  string `json:"kind"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
 }
 
 // draftUses says, by "<list>/<id>", which entries of the lists drafts use beyond what the caller
@@ -478,7 +487,7 @@ func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, e
 	out := map[string]*draftUse{}
 	add := func(entry string) *draftUse {
 		if out[entry] == nil {
-			out[entry] = &draftUse{By: []string{}}
+			out[entry] = &draftUse{By: []string{}, Open: []draftRef{}}
 		}
 		return out[entry]
 	}
@@ -526,6 +535,7 @@ func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, e
 					// already said by the document itself (or counted with it)
 				case mine:
 					add(entry).By = append(add(entry).By, "the unpublished changes to “"+title+"”")
+					add(entry).Open = append(add(entry).Open, draftRef{Kind: kind, ID: d.ID, Title: title})
 				default:
 					add(entry).Hidden++
 				}
@@ -534,6 +544,7 @@ func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, e
 	}
 	for _, u := range out {
 		sort.Strings(u.By)
+		sort.Slice(u.Open, func(i, j int) bool { return u.Open[i].Title < u.Open[j].Title })
 	}
 	return out, nil
 }
@@ -644,10 +655,14 @@ func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 		}
 	}
 	var problems []string
-	anyUse, anyPeople := false, false
+	anyUse, anyPeople, anySeen, hiddenDrafts := false, false, false, 0
 	for _, entry := range removed {
 		// the documents first, by title; then what in the lists names it (a team's service)
 		users := usedBy[entry]
+		if len(users)+len(inLists[entry]) > 0 {
+			anySeen = true
+		}
+		hiddenDrafts += hidden[entry]
 		sort.Strings(users)
 		users = append(users, inLists[entry]...)
 		if len(users) > 3 {
@@ -701,6 +716,13 @@ func (a *api) stillUsed(ctx context.Context, s session, body []byte) error {
 	}
 	end := "Change those first."
 	switch {
+	case anyUse && !anySeen && !anyPeople:
+		// only drafts the caller cannot see: nothing they can change themselves
+		if hiddenDrafts == 1 {
+			end = "Whoever works on that draft has to take it out first; an editor of patterns and standards can tell you who."
+		} else {
+			end = "Whoever works on those drafts has to take it out first; an editor of patterns and standards can tell you who."
+		}
 	case anyUse && anyPeople:
 		end = "Change those first and take their roles, then it can be removed."
 	case anyPeople:

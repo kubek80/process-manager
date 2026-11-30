@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { Alert } from "./Alert";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronUp, Lightbulb, ChevronRight, CircleAlert, CircleCheck, Crosshair, Flag, GripVertical, Info, Link2, ListChecks, ListTree, MoreHorizontal,
-  PanelLeftClose, PanelLeftOpen, PanelRight, Plus, Redo2, Send, ShieldCheck, Trash2, TriangleAlert, Undo2, Users, Workflow, X, type LucideIcon,
+  PanelLeftClose, PanelLeftOpen, PanelRight, Plus, Redo2, Send, ShieldCheck, Sparkles, Trash2, TriangleAlert, Undo2, Users, Workflow, X, type LucideIcon,
 } from "lucide-react";
 import type { Feedback, Issue } from "../types";
 import { type PublishLine, checkerSummary, DELETE_PAUSE, deleteReady, dropBefore, issueField, isExampleIssue, issueText, outlineCollapsed, publishDialogWords, outlineKey, type EditState, type IssueCount, type OutlineEntry } from "../lib/editing";
@@ -171,6 +171,25 @@ function focusIssueField(issue: Issue, kind: "process" | "standard", mark: (el: 
   };
   // after the list has closed and given the keyboard back to its button
   focusWhenShown(find, mark);
+}
+
+/** How long a field a tip went to is shown (`.visited-field` in edit.css lasts as long). */
+export const VISITED_SHOWN = 2400;
+
+/**
+ * Shows the field a tip went to: its field (label and all) in a soft tone for a moment, and the
+ * element with the keyboard ringed as long as it has it, also after a click, when the browser
+ * would show no ring.
+ */
+export function showVisited(el: HTMLElement) {
+  const field = el.closest<HTMLElement>(".field, .req-rows, .rows-block, fieldset") ?? el;
+  field.classList.remove("visited-field");
+  void field.offsetWidth; // start the animation again when the same field is visited twice
+  field.classList.add("visited-field");
+  el.classList.add("visited-focus");
+  const done = () => { el.classList.remove("visited-focus"); el.removeEventListener("blur", done); };
+  el.addEventListener("blur", done);
+  setTimeout(() => field.classList.remove("visited-field"), VISITED_SHOWN);
 }
 
 /**
@@ -756,7 +775,9 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
     setVisiting(path);
     onPickIssue({ level: "warning", path, message: "" });
     if (phone) setPanel("fields");
-    focusIssueField({ level: "warning", path, message: "" }, kind, () => undefined);
+    // the field is shown for a moment in the brand's soft tone (neither a problem nor a warning),
+    // with the focus ring also after a click: the keyboard is there, and the eye finds it
+    focusIssueField({ level: "warning", path, message: "" }, kind, (el) => { if (el) showVisited(el); });
   };
   // on a phone the words are shorter, so that the switch fits beside the name
   const viewSwitch = workbench && !json ? (
@@ -913,7 +934,7 @@ function useNarrow() {
  * "Publish…": what changed since the published version, a note for the list of versions, and
  * what publishing means for readers. Blocked, with the reason, while the checker has errors.
  */
-export function PublishDialog({ noun, first, changes, version, blocked, onPublish, onClose, since, lastSavedBy, lastSavedAt }: {
+export function PublishDialog({ noun, first, changes, version, blocked, onPublish, onClose, since, lastSavedBy, lastSavedAt, skill }: {
   noun: string;
   /** Somebody else saved what is published last: their name (and when). */
   lastSavedBy?: string; lastSavedAt?: string;
@@ -921,6 +942,8 @@ export function PublishDialog({ noun, first, changes, version, blocked, onPublis
   first: boolean;
   /** What readers will see differently, a line each (see publishList); some marked as undoing a newer change. */
   changes: PublishLine[]; version?: number; blocked?: string;
+  /** What publishing does to the skill (`publishSkillLine`); left out, nothing is said about it. */
+  skill?: string;
   /** Who published since these changes were started (for the marked lines). */
   since?: string;
   onPublish: (note: string) => Promise<boolean>; onClose: () => void;
@@ -960,7 +983,10 @@ export function PublishDialog({ noun, first, changes, version, blocked, onPublis
         </label>
         {blocked
           ? <Alert tone="problem" role="alert">{blocked}</Alert>
-          : <p className="publish-sentence"><Send size={14} />Readers see it as soon as you publish.</p>}
+          : <>
+              <p className="publish-sentence"><Send size={14} />Readers see it as soon as you publish.</p>
+              {skill && !first && <p className="publish-sentence publish-skill"><Sparkles size={14} />{skill}</p>}
+            </>}
       </div>
     </Modal>
   );

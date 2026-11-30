@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Markdown from "../../components/Markdown";
@@ -83,5 +84,29 @@ describe("hostile Markdown", () => {
   });
   it("keeps HTML in code as text too", () => {
     expect(html("`<b>x</b>`")).toContain("<code>&lt;b&gt;x&lt;/b&gt;</code>");
+  });
+});
+
+// The generator's own text (server/internal/skills/testdata, written and checked by its Go tests)
+// rendered by the app: with twelve steps, each step's description and actions stay inside its item,
+// from step 10 on as well; twelve requirements are twelve headings with their lists under them.
+describe("a long skill as the app shows it", () => {
+  const golden = (name: string) => readFileSync(new URL(`../../../server/internal/skills/testdata/${name}`, import.meta.url), "utf8");
+  it("keeps the lines of steps 10 to 12 inside their step", () => {
+    const out = html(golden("twelve-steps.md"));
+    expect(out.match(/<ol/g)).toHaveLength(1); // one list of steps, never restarted at 10
+    for (let n = 1; n <= 12; n++) {
+      const start = out.indexOf(`Step ${n} (action)`);
+      const end = n < 12 ? out.indexOf(`Step ${n + 1} (action)`) : out.length;
+      const item = out.slice(start, end);
+      expect(item).toContain(`<p>What step ${n} is about.</p>`);
+      expect(item).toContain(`<li>Do ${n}.</li>`);
+      if (n < 12) expect(item).not.toContain("</ol>"); // the list goes on after the step
+    }
+  });
+  it("shows twelve requirements as twelve headings with their lists", () => {
+    const out = html(golden("twelve-requirements.md"));
+    for (let n = 1; n <= 12; n++) expect(out).toMatch(new RegExp(`<h\\d[^>]*>T-${String(n).padStart(2, "0")} · Rule ${n} · MUST</h\\d>\\s*<p>Rule ${n} holds.</p>`));
+    expect(out).toContain("<li>Comply with 10.</li>");
   });
 });

@@ -92,7 +92,7 @@ export function ProcessAbout({ process, saved, all, set, issues }: { process: Pr
     <>
       <EditSection title="Name and summary">
         <Field label="Name" hint="Start with a verb: “Request a GCP project”"><input value={process.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
-        <Field label="Summary" hint="What the reader has at the end, in a sentence or two"><textarea rows={3} maxLength={400} value={process.summary} data-field="summary" onChange={(e) => set({ summary: e.target.value })}
+        <Field label="Summary" hint="What the reader has at the end, in a sentence or two. An AI assistant reads it first to decide when the skill fits the work."><textarea rows={3} maxLength={400} value={process.summary} data-field="summary" onChange={(e) => set({ summary: e.target.value })}
           onFocus={(e) => { if (process.summary === EXAMPLE.processSummary) e.target.select(); }} /></Field>
         <div className="grid2">
           <Field label="Owning team" hint="Reviews it and answers feedback">

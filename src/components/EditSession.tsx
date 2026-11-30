@@ -3,7 +3,7 @@ import { Alert } from "./Alert";
 import { ArrowLeft, Archive, Braces, EyeOff, History, RotateCcw, Sparkles, Trash2, Undo2 } from "lucide-react";
 import type { DocMeta, Issue, Membership, Process, Standard, TargetKind } from "../types";
 import { conflictOf, useDraft, type Conflict, type Draft } from "../lib/draft";
-import { author, baseBehindSentence, clock, draftKindOf, draftMovedOn, draftRevisionToSend, draftSaveBase, saveCallOf, statusChangedSentence, editState, exampleIssues, isExampleIssue, issueText, statusChangeBlocked, steppedMessage, movedItem, movedMessage, moveOf, publishList, savedByText, partsText, whoPublishesParts, whoPublishesShort, lastSavedByOther, type DraftKind } from "../lib/editing";
+import { author, baseBehindSentence, clock, draftKindOf, draftMovedOn, draftRevisionToSend, draftSaveBase, saveCallOf, statusChangedSentence, editState, exampleIssues, isExampleIssue, issueText, statusChangeBlocked, steppedMessage, movedItem, movedMessage, moveOf, publishList, publishSkillLine, savedByText, partsText, whoPublishesParts, whoPublishesShort, lastSavedByOther, type DraftKind } from "../lib/editing";
 import { compare, describeChange, type Change } from "../lib/diff";
 import { belongsRefused, canPublish, draftAudience, publishPlaces } from "../lib/rights";
 import { membersOf } from "../lib/members";
@@ -619,7 +619,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       {dialog === "publish" && (
         <PublishDialog noun={noun} first={unpublished} version={version} blocked={publishBlocked}
           lastSavedBy={lastSavedByOther(lastSaver, me, d.dirty)} lastSavedAt={lastSaver?.updatedAt}
-          changes={unpublished ? [] : publishList(kind, stored, d.clean, catalog, since?.base)} since={since?.who}
+          changes={unpublished ? [] : publishList(kind, stored, d.clean, catalog, since?.base)} since={since?.who} skill={publishSkillLine(kind, d.clean)}
           onPublish={(note) => publish(note)} onClose={() => setDialog(null)} />
       )}
       {dialog === "versions" && <HistoryDialog<T> kind={kind} id={id} title={stored.title} onClose={() => setDialog(null)} draftKept={!unpublished}

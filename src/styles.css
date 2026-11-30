@@ -168,15 +168,17 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 .nav { display: flex; flex: none; gap: 2px; margin-left: 8px; }
 .nav-link { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 32px; padding: 0 11px; border-radius: 8px; font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); white-space: nowrap; }
 .nav-link:hover, .nav-link.on { background: var(--surface-2); color: var(--text); }
-/* Narrower screens, in this order: the name of the person goes, the portal's name gives way first (cut with "…",
-   the full name in the link's tooltip) and goes below 1200, then the spacing. Below 1120 the places no longer fit
-   with their names: they move into the menu (a labelled button and a sheet), and the portal's name comes back while
-   there is room. The logo always stays. The widths fit the longest top bar: an admin who also answers for something,
-   with nine links. */
+/* Narrower screens, in this order: the name of the person goes, then the spacing. When the places and the portal's
+   whole name no longer fit (measured: useBarFolds in src/lib/media.ts, `.nav-folded`), and always below 1120, the
+   places move into the menu (a labelled button and a sheet): the portal's name is never cut to make them fit. The
+   logo always stays. */
 @media (max-width: 1440px) { .user-name { display: none; } .user-btn { padding: 0 3px; } }
-@media (max-width: 1199px) { .brand-name { display: none; } }
 @media (max-width: 1320px) { .topbar { gap: 10px; } .nav-link { padding: 0 8px; } }
 .menu-box { display: none; }
+/* folded by measure: the places stay laid out, unseen and out of reach, so that the bar knows when they fit again */
+.topbar.nav-folded > .nav { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+.topbar.nav-folded > .menu-box { display: block; flex: 0 1 auto; min-width: 0; }
+.topbar.nav-folded .brand { flex: none; }
 @media (max-width: 1119px) {
   .topbar > .nav { display: none; }
   .menu-box { display: block; flex: 0 1 auto; min-width: 0; }
@@ -385,6 +387,9 @@ a.btn { color: var(--action-other, var(--accent)); }
 .block-meta > span { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the duration is short and says the most: the tool's name gives way first */
 .block-meta > .meta-time { flex-shrink: 0; max-width: 70%; }
+/* the team a service step asks comes first and is never cut: the tool and the time give way to it */
+.block-meta > .meta-service { flex-shrink: 0; max-width: 100%; }
+.block-meta > .meta-service ~ .meta-time { flex-shrink: 1; }
 .block-meta > span > :is(svg, img, .entry-icon) { display: inline-block; vertical-align: -2px; margin-right: 4px; }
 .block-num { position: absolute; top: -9px; left: 12px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; background: var(--text); color: var(--surface); }
 .block.done .block-num { background: var(--good-fill); color: var(--good-ink); }
@@ -649,6 +654,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .cat-toolbar.with-save .cat-blurb { margin: 0; flex: 1 1 280px; min-width: 0; }
 .cat-toolbar.with-save.dirty { padding: 8px 10px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-2); }
 .cat-id { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-3); }
+.cat-readers { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-weight: var(--fw-medium); }
 .cat-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; font-weight: var(--fw-strong); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .cat-split { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-1); overflow: hidden; min-height: 520px; }
 @media (max-width: 860px) { .cat-split { grid-template-columns: minmax(0, 1fr); } .cat-list { border-right: 0 !important; border-bottom: 1px solid var(--line); max-height: 320px; } .cat-detail { padding: 18px 16px 20px; } }
@@ -704,6 +710,9 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .cat-usage li + li { border-top: 1px solid var(--line); }
 .cat-usage :is(button, a) { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; color: var(--text); }
 .cat-usage :is(button, a):hover { background: var(--surface-2); }
+.cat-usage .cat-usage-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; color: var(--text-2); }
+/* a draft among the uses: never published, or unpublished changes */
+.cat-not-published { flex: none; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-2); }
 .cat-inner > p { margin-top: 8px; }
 .cat-inner li svg { margin-left: auto; }
 .cat-part-of { color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
@@ -764,6 +773,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .guide-cards > .kind-process > svg { color: var(--kind-process); }
 .guide-cards > .kind-standard > svg { color: var(--kind-standard); }
 .guide-cards > .kind-skill > svg { color: var(--good); }
+.guide-cards > .kind-service > svg { color: var(--text-2); }
 .guide-cards h3 { font-size: var(--fs-lg); line-height: var(--lh-lg); display: flex; align-items: center; gap: 8px; }
 .guide-cards p { color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 .mode-card ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; font-size: var(--fs-md); line-height: var(--lh-md); }
@@ -962,17 +972,15 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .skill-head h3 { font-size: var(--fs-h3); letter-spacing: -.01em; line-height: var(--lh-h3); }
 .skill-head .eyebrow { display: block; margin-bottom: 1px; }
 .skill-purpose { margin-top: 2px; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); max-width: 80ch; }
-.skill-where { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
-.skill-where summary { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; font-weight: var(--fw-medium); color: var(--accent); }
-.skill-where summary::-webkit-details-marker { display: none; }
-.skill-where summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .12s; }
-.skill-where[open] summary::before { transform: rotate(45deg); }
-.skill-where p { margin: 4px 0 0; max-width: 80ch; }
-@media (pointer: coarse) { .skill-where summary { min-height: 44px; } }
 .skill-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--good-bg); color: var(--good); }
 .skill-icon.review-agent { background: var(--accent-soft); color: var(--accent); }
 .skill-icon.small { width: 32px; height: 32px; border-radius: 9px; }
 .skill-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Download with where to save it, side by side: the one thing an engineer needs */
+.skill-get { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.skill-get > p { margin: 0; flex: 1 1 320px; min-width: 0; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); overflow-wrap: anywhere; }
+.skill-get code { color: var(--text); }
+.skill-withdrawn-count, .skill-not-listed { margin: 0; padding: 8px 12px; }
 .skill-version { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
 .skill-version select { width: auto; height: 34px; }
 .skill-content { margin: 0; padding: 16px 18px; max-height: 520px; overflow: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font: var(--fs-sm)/var(--lh-sm) ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -1002,6 +1010,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .markdown th { font-weight: var(--fw-strong); background: var(--surface-2); }
 .md-front { padding: 10px 12px; border-radius: 10px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .md-front-title { margin: 0 0 4px; font-weight: var(--fw-strong); color: var(--text-2); }
+.md-front-why { font-weight: var(--fw-regular); }
 .md-front dl { margin: 0; display: grid; gap: 2px; }
 .md-front dl > div { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 10px; }
 .md-front dt { font-weight: var(--fw-medium); }
@@ -1131,6 +1140,8 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .crash-detail summary { cursor: pointer; width: max-content; min-height: 32px; display: flex; align-items: center; }
 .crash-detail p { margin-top: 4px; overflow-wrap: anywhere; }
 .field-error { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); color: var(--bad); }
+/* a quiet suggestion under a field (Admin › Services): never a problem or a warning, it stops nothing */
+.field-suggestion { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-2); }
 .new-tool { display: flex; gap: 6px; align-items: center; }
 .new-tool input { flex: 1; }
 

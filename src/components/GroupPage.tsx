@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
-import { ArrowLeft, ArrowRight, Boxes, Compass, PencilLine, Plus, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, Compass, ExternalLink, PencilLine, Plus, Users } from "lucide-react";
 import type { DocMeta, FeedbackByTarget, Membership, Process, Standard, TargetKind, Team } from "../types";
 import { docCount, useCatalog } from "../lib/catalog";
 import { kindNoun } from "../lib/kinds";
-import { belongsHeading, contactsOk, groupEntry, groupFilter, KIND_WORD, LIST_OF, partOf, tidyContacts } from "../lib/groups";
+import { belongsHeading, contactsOk, contactView, groupEntry, groupFilter, KIND_WORD, LIST_OF, partOf, tidyContacts } from "../lib/groups";
 import { GROUP, hasMembers, type GroupKind } from "../lib/members";
 import { canChangeDetails, canCreate, canManageMembers, editsAll, groupRank, newDocPlaces, ownsServiceButCannotChange } from "../lib/rights";
 import { canDraft, canManage, useChangeBlocked, useMe, usePerms } from "../lib/session";
@@ -21,7 +21,7 @@ import { ContactFields, type DetailsValue } from "./ContactFields";
 import { ContactList, PartOf, RankMark } from "./GroupParts";
 import { GroupMembers } from "./TeamMembers";
 import { confirmDialog, Modal, notify } from "./ui";
-import { servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
+import { formName, formWords, servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
 import "../group.css";
 import "../services.css";
 
@@ -62,6 +62,12 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
     : editsAll(perms, noun) || newDocPlaces(perms, noun).some((x) => x.kind === kind && x.id === id);
   const place = kind === "team" ? { owner: id } : kind === "platform" ? { platform: id } : { practice: id };
   const news = onNew ? (["process", "standard"] as TargetKind[]).filter(mayNew) : [];
+  // a team that performs services and looks after nothing leads with its services, each with the way to ask
+  const services = kind === "team" ? servicesOfTeam(catalog, id) : [];
+  const owns = useMemo(() => search({ processes, standards, catalog, filters: groupFilter(kind, id), drafts: true }).results.length > 0, [processes, standards, catalog, kind, id]);
+  const servicesLead = services.length > 0 && !owns;
+  const serviceLinks = services.map((s, i) => <span key={s.id}>{i > 0 ? (i === services.length - 1 ? " and " : ", ") : ""}<a href={href({ page: "service", id: s.id })}>{s.name}</a></span>);
+  const reachable = !contactView(entry).none || services.length > 0;
 
   return (
     <div className="page group-page" data-group={kind}>
@@ -87,16 +93,22 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
       <div className="group-body">
         <section className="group-reach" aria-labelledby="group-reach">
           <h2 id="group-reach" className="group-h">How to reach them</h2>
-          <ContactList entry={entry} name={entry.name} empty={mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
+          <ContactList entry={entry} name={entry.name} empty={services.length
+            ? <>Through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.{mayDetails ? " Use Edit details to add other ways." : ""}</>
+            : mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
         </section>
 
-        {/* a team: the services it performs, a quiet section only when there are any */}
-        {kind === "team" && servicesOfTeam(catalog, id).length > 0 && (
-          <section className="group-services" aria-labelledby="group-services">
+        {/* a team: the services it performs, only when there are any; leading the page, with the way to
+            ask each, when the team looks after nothing else, else a quiet section beside */}
+        {services.length > 0 && (
+          <section className={`group-services ${servicesLead ? "leads" : ""}`.trim()} aria-labelledby="group-services">
             <h2 id="group-services" className="group-h">Services this team performs</h2>
             <ul className="group-service-list">
-              {servicesOfTeam(catalog, id).map((s) => (
-                <li key={s.id}><a href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>{s.summary && <span className="muted small">{s.summary}</span>}</li>
+              {services.map((s) => (
+                <li key={s.id}>
+                  <a href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>{s.summary && <span className="muted small">{s.summary}</span>}
+                  {servicesLead && <a className="btn small svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={14} aria-hidden="true" /></a>}
+                </li>
               ))}
             </ul>
             {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
@@ -104,7 +116,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
         )}
 
         <section className="group-people" aria-label="People">
-          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h2" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove />
+          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h2" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
           {hasMembers(kind) && (
             <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h2"
               members={members} membersError={membersError} onChanged={reloadMembers} />
@@ -131,8 +143,10 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
  * platform or practice and by the page of a pillar, tribe or domain (what its teams own); `filters` null:
  * nothing can belong to it (a pillar, tribe or domain without teams).
  */
-export function GroupDocs({ filters, heading, empty, tools, processes, standards, feedback, meta }: {
+export function GroupDocs({ filters, heading, empty, tools, processes, standards, feedback, meta, searchWords = "Open in the search" }: {
   filters: Filters | null; heading: string; empty: string; tools?: ReactNode[];
+  /** The words of the button to the search with the same filters. */
+  searchWords?: string;
   processes: Process[]; standards: Standard[]; feedback?: FeedbackByTarget; meta?: MetaByKind;
 }) {
   const { catalog } = useCatalog();
@@ -160,7 +174,7 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
         {(sorted.length > 0 || extra.length > 0) && (
           <div className="group-docs-tools">
             {sorted.length > 0 && <ViewSwitch view={view} onView={setView} />}
-            {sorted.length > 0 && filters && <a className="btn small" href={href({ page: "search", ...filters })}>Open in the search<ArrowRight size={14} aria-hidden="true" /></a>}
+            {sorted.length > 0 && filters && <a className="btn small" href={href({ page: "search", ...filters })}>{searchWords}<ArrowRight size={14} aria-hidden="true" /></a>}
             {extra}
           </div>
         )}

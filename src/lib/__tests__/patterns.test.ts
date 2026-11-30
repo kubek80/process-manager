@@ -110,7 +110,7 @@ describe("the checker", () => {
 describe("a change of patterns in words", () => {
   it("is said with the names, on the Publish list and in the versions", () => {
     const a = proc("p-demo", "Demo pattern"), b = proc("p-demo", "Demo pattern", ["event-driven", "microservices"]);
-    expect(publishLines("process", a, b, catalog)).toContain("Architectures: nothing → “Event-driven, Microservices”");
+    expect(publishLines("process", a, b, catalog)).toContain("Architectures set to “Event-driven, Microservices”");
     const c = proc("p-demo", "Demo pattern", ["event-driven"]);
     expect(publishLines("process", b, c, catalog)).toContain("Architectures: “Event-driven, Microservices” → “Event-driven”");
     expect(compare("standard", std("s", "S", ["api-first"]), std("s", "S"), catalog).map(describeChange)).toEqual(["Architectures changed"]);

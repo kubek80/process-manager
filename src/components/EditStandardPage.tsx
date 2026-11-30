@@ -154,7 +154,7 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
         <>
           <EditSection title="Name and summary">
             <Field label="Name" hint="What it is about, in a few words"><input value={draft.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
-            <Field label="Summary" hint="What it protects or achieves"><textarea rows={3} maxLength={400} value={draft.summary} data-field="summary" onChange={(e) => set({ summary: e.target.value })}
+            <Field label="Summary" hint="What it protects or achieves. An AI assistant reads it first to decide when the standard applies."><textarea rows={3} maxLength={400} value={draft.summary} data-field="summary" onChange={(e) => set({ summary: e.target.value })}
               onFocus={(e) => { if (draft.summary === EXAMPLE.standardSummary) e.target.select(); }} /></Field>
             <Field label="Issued by" hint="The team that reviews it, answers feedback and grants exceptions">
               <select value={draft.owner} onChange={(e) => set({ owner: e.target.value })}>
@@ -245,7 +245,7 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
             if (dir === 1 && i >= 0 && i < ids.length - 1) put(ids[i + 2] ?? null);
           }} /> : null}
         workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `standard/${standard.id}`,
-          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} /> } : undefined}
+          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} published={standard} catalog={catalog} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

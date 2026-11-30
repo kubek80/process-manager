@@ -90,7 +90,7 @@ func TestASkillPreviewHoldsTheExtraGuidance(t *testing.T) {
 	status, out = a.do("POST", previewPath(docs.Process, gcp), e.body(docs.Process, gcp, "Request a GCP project", "Request a Google Cloud project"))
 	wantStatus(t, status, 200, out)
 	f := previewFiles(t, out)[0]
-	if f["extra"] != "Use the sandbox folder for tests." || !strings.Contains(f["content"].(string), "## Additional guidance\n\nUse the sandbox folder for tests.") {
+	if f["extra"] != "Use the sandbox folder for tests." || !strings.Contains(f["content"].(string), "## Extra guidance\n\nUse the sandbox folder for tests.") {
 		t.Fatalf("extra: %v", f)
 	}
 	// a member may draft and so preview it, but writes no guidance

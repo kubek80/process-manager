@@ -7,6 +7,9 @@ import { ALEX, CSRF, DANA, MORGAN, SAM, fields, open, openEditor, putDoc, readPr
 
 const view = (page: Page) => page.getByRole("group", { name: "Show beside the fields" });
 const skillText = (page: Page) => page.getByLabel(/as it would be made now$/);
+/** A tip: the group by its sentence, the place by its name. */
+const tip = (page: Page, sentence: RegExp, place: RegExp) => page.locator(".workbench-tips .tip-group", { hasText: sentence }).getByRole("button", { name: place });
+const showAllTips = async (page: Page) => { const more = page.locator(".workbench-tips").getByRole("button", { name: /^Show all \d+ tips$/ }); if (await more.count()) await more.click(); };
 
 test("the workbench of a pattern follows an edit, says it differs from the published skill, and saves nothing", async ({ page }) => {
   await signIn(page, ALEX);
@@ -17,6 +20,8 @@ test("the workbench of a pattern follows an edit, says it differs from the publi
   const skillButton = view(page).getByRole("button", { name: /^The skill · \d+ tips?$/ });
   await skillButton.click();
   await expect(page.getByRole("main", { name: "The skill" })).toBeVisible();
+  // what a skill is, who gets it and that Publish hands it out
+  await expect(page.locator(".workbench-lead")).toHaveText("A skill is a file engineers download from this pattern’s Skills tab, so that their AI coding assistant follows the pattern for them. Below is the skill as it would be made from what is on this screen now. Engineers get it when you publish.");
   await expect(page.locator(".workbench-state")).toHaveText("Same as the published skill.");
   await expect(skillText(page).locator("h4")).toHaveText("Pattern: Request a GCP project");
 
@@ -24,6 +29,13 @@ test("the workbench of a pattern follows an edit, says it differs from the publi
   await fields(page).locator("[data-field=summary]").fill("Get a Google Cloud project for your team in a few days, with a budget and owners set.");
   await expect(skillText(page)).toContainText("Get a Google Cloud project for your team in a few days", { timeout: 10_000 });
   await expect(page.locator(".workbench-state")).toHaveText("Differs from the published skill: people get this once the changes are published.");
+  // what changed, as the Publish dialog lists it
+  await page.locator(".workbench-changes summary").click();
+  await expect(page.locator(".workbench-changes li")).toHaveText([/^Summary changed/]);
+  // Publish says that the skill is made again from what is published
+  await page.locator(".edit-bar").getByRole("button", { name: "Publish…" }).click();
+  await expect(page.getByRole("dialog", { name: /^Publish/ }).locator(".publish-skill")).toHaveText("Its skill is made again from this version. Engineers who saved it download it again to get the changes.");
+  await page.getByRole("dialog", { name: /^Publish/ }).getByRole("button", { name: "Not yet" }).click();
   // Source: the whole file as it would be downloaded, front matter first
   await page.getByRole("group", { name: "Show the skill" }).getByRole("button", { name: "Source" }).click();
   await expect(skillText(page)).toContainText("---\nname: process-request-gcp-project\n");
@@ -41,17 +53,21 @@ test("a tip goes to its field, the way the checker's list does, and is not a pro
   await signIn(page, ALEX);
   await openEditor(page, "process", "request-gcp-project");
   await view(page).getByRole("button", { name: /^The skill/ }).click();
-  const tips = page.getByRole("region", { name: "To make the skill better" }).or(page.locator(".workbench-tips"));
-  const tip = tips.getByRole("button", { name: /^Step 10 .*No result/ });
-  await tip.click();
+  // the sentence once, the places it applies to as buttons
+  await expect(page.locator(".workbench-tips .tip-group", { hasText: /^No result/ }).locator(".workbench-tip")).toHaveText([/^Step 6 /, /^Step 10 /]);
+  await tip(page, /^No result/, /^Step 10 /).click();
   // the step is chosen and its result field, shown although empty, takes the keyboard
   await expect(fields(page).locator("input.step-title")).toHaveValue("Check you can open the project");
   await expect(fields(page).locator("[data-field=outcome]")).toBeFocused();
+  // shown for a moment in a tone that is no problem and no warning, and with the focus ring after a click
+  const field = fields(page).locator(".field", { has: page.locator("[data-field=outcome]") });
+  await expect(field).toHaveClass(/\bvisited-field\b/);
+  expect(await fields(page).locator("[data-field=outcome]").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
   await expect(fields(page).locator("[data-field=outcome]")).not.toHaveAttribute("aria-invalid", "true");
   await expect(fields(page).locator(".needs-fix")).toHaveCount(0);
   // writing it removes the tip
   await fields(page).locator("[data-field=outcome]").fill("You can open the project in the console");
-  await expect(tips.getByRole("button", { name: /^Step 10 .*No result/ })).toHaveCount(0);
+  await expect(tip(page, /^No result/, /^Step 10 /)).toHaveCount(0);
 });
 
 test("a standard's workbench: the skill and the review agent, a tip in a folded group, extra guidance saved at once", async ({ page }) => {
@@ -62,12 +78,30 @@ test("a standard's workbench: the skill and the review agent, a tip in a folded 
   await expect(picker.getByRole("tab")).toHaveText(["Skill", "Review agent"]);
   await picker.getByRole("tab", { name: "Review agent" }).click();
   await expect(skillText(page)).toContainText("Not checked in this review");
+  // the state line names the file shown
+  await expect(page.locator(".workbench-state")).toHaveText("Same as the published review agent.");
+  // the review agent's tips under their own heading, after the skill's; the rest behind "Show all"
+  const tips = page.locator(".workbench-tips");
+  await expect(tips.locator(".tip-group")).toHaveCount(3);
+  await tips.getByRole("button", { name: "Show all 8 tips" }).click();
+  await expect(tips.locator(".tip-group > p")).toHaveText([/^No reason why/, /^No good or bad example/, /^No signs of a violation/, /^If one of these is about some files only/]);
+  await expect(tips.getByRole("heading", { name: "For the review agent" })).toBeVisible();
   // a tip about the files for the review opens "For reviewers" and goes to its field
-  await page.locator(".workbench-tips").getByRole("button", { name: /^SEC-LOG-01 .*No files named/ }).click();
+  await tip(page, /^If one of these is about some files only/, /^SEC-LOG-01 /).click();
   await expect(fields(page).getByRole("button", { name: "For reviewers" })).toHaveAttribute("aria-expanded", "true");
   await expect(fields(page).getByRole("button", { name: "Add a file or folder" })).toBeFocused();
-  // extra guidance is said to go to the published skill at once
-  await expect(page.locator(".workbench-extra")).toContainText("Unlike the rest of this screen, extra guidance does not wait for Publish");
+  // the guidance of each file, one under the other, each named after it, saved to it at once
+  const extra = page.locator(".workbench-extra");
+  await expect(extra).toContainText("It belongs to the published file, not to the standard, so it is added as soon as you save it, without Publish.");
+  await expect(extra.getByRole("heading", { level: 3 })).toHaveText(["Extra guidance for the skill", "Extra guidance for the review agent"]);
+  await extra.getByRole("button", { name: "Add guidance for the review agent" }).click();
+  await expect(extra.getByRole("textbox", { name: "Extra guidance for the review agent" })).toHaveAttribute("placeholder", "e.g. Do not report files under gen/: they are generated.");
+  // not the main button of the view: Publish is
+  await expect(extra.getByRole("button", { name: "Save to the published review agent" })).not.toHaveClass(/\bprimary\b/);
+  await extra.getByRole("button", { name: "Cancel" }).click();
+  // the way to it from beside the tips
+  await tips.getByRole("button", { name: "Add extra guidance" }).click();
+  await expect(extra).toBeInViewport();
 });
 
 test("a member sees the workbench of what they may draft, writes no guidance; a reader gets no link to it", async ({ page }) => {
@@ -107,19 +141,20 @@ test("every kind of tip of a standard goes to its field: the text box, or the bu
   await openEditor(page, "standard", STD);
   await view(page).getByRole("button", { name: /^The skill/ }).click();
   const tips = page.locator(".workbench-tips");
-  const landsOn: [RegExp, () => import("@playwright/test").Locator][] = [
-    [/^About.*summary is too short/, () => fields(page).locator("[data-field=summary]")],
-    [/^Scope and exceptions.*No scope/, () => fields(page).locator(".field", { hasText: "Scope" }).locator("textarea").first()],
-    [/^WBT-01 .*No reason why/, () => fields(page).locator(".field", { hasText: "Why" }).locator("textarea")],
-    [/^WBT-01 .*No steps to comply/, () => fields(page).getByRole("button", { name: "Add a step to comply" })],
-    [/^WBT-01 .*No good or bad example/, () => fields(page).getByRole("button", { name: "Add a good example" })],
-    [/^WBT-01 .*No signs of a violation/, () => fields(page).getByRole("button", { name: "Add a sign of a violation" })],
-    [/^WBT-02 .*No files named/, () => fields(page).getByRole("button", { name: "Add a file or folder" })],
+  await showAllTips(page);
+  const landsOn: [RegExp, RegExp, () => import("@playwright/test").Locator][] = [
+    [/^The summary is too short/, /^Summary$/, () => fields(page).locator("[data-field=summary]")],
+    [/^No scope/, /^Scope$/, () => fields(page).locator(".field", { hasText: "Scope" }).locator("textarea").first()],
+    [/^No reason why/, /^WBT-01 /, () => fields(page).locator(".field", { hasText: "Why" }).locator("textarea")],
+    [/^No steps to comply/, /^WBT-01 /, () => fields(page).getByRole("button", { name: "Add a step to comply" })],
+    [/^No good or bad example/, /^WBT-01 /, () => fields(page).getByRole("button", { name: "Add a good example" })],
+    [/^No signs of a violation/, /^WBT-01 /, () => fields(page).getByRole("button", { name: "Add a sign of a violation" })],
+    [/^If one of these is about some files only/, /^WBT-02 /, () => fields(page).getByRole("button", { name: "Add a file or folder" })],
   ];
   expect(await tips.locator(".workbench-tip").count()).toBe(landsOn.length);
-  for (const [tip, field] of landsOn) {
-    await tips.getByRole("button", { name: tip }).click();
-    await expect(field(), String(tip)).toBeFocused();
+  for (const [sentence, place, field] of landsOn) {
+    await tip(page, sentence, place).click();
+    await expect(field(), String(sentence)).toBeFocused();
   }
   // a tip is never marked as a problem, and the screen stays on the skill
   await expect(fields(page).locator(".needs-fix")).toHaveCount(0);
@@ -141,23 +176,24 @@ test("every kind of tip of a pattern goes to its field; a decision asks for noth
   await openEditor(page, "process", PAT);
   await view(page).getByRole("button", { name: /^The skill/ }).click();
   const tips = page.locator(".workbench-tips");
-  const landsOn: [RegExp, () => import("@playwright/test").Locator][] = [
-    [/^About.*summary is too short/, () => fields(page).locator("[data-field=summary]")],
-    [/^About.*No typical lead time/, () => fields(page).locator(".field", { hasText: "Typical lead time" }).locator("input")],
-    [/^Prerequisite 1 .*what to do when it is missing/, () => fields(page).getByLabel("Pattern that provides prerequisite 1")],
-    [/^Step 1 .*no exact actions/, () => fields(page).getByRole("button", { name: "Add action" })],
-    [/^Step 1 .*no link to the place/, () => fields(page).getByRole("textbox", { name: "Link", exact: true })],
-    [/^Step 1 .*No result/, () => fields(page).locator("[data-field=outcome]")],
+  await showAllTips(page);
+  const landsOn: [RegExp, RegExp, () => import("@playwright/test").Locator][] = [
+    [/^The summary is too short/, /^Summary$/, () => fields(page).locator("[data-field=summary]")],
+    [/^No typical lead time/, /^Typical lead time$/, () => fields(page).locator(".field", { hasText: "Typical lead time" }).locator("input")],
+    [/^These prerequisites say nothing/, /^Prerequisite 1 /, () => fields(page).getByLabel("Pattern that provides prerequisite 1")],
+    [/^No exact actions/, /^Step 1 /, () => fields(page).getByRole("button", { name: "Add action" })],
+    [/^Done in a tool/, /^Step 1 /, () => fields(page).getByRole("textbox", { name: "Link", exact: true })],
+    [/^No result/, /^Step 1 /, () => fields(page).locator("[data-field=outcome]")],
   ];
   // the decision (step 2) has no tip
   await expect(tips.getByRole("button", { name: /^Step 2/ })).toHaveCount(0);
   expect(await tips.locator(".workbench-tip").count()).toBe(landsOn.length);
-  for (const [tip, field] of landsOn) {
-    await tips.getByRole("button", { name: tip }).click();
-    await expect(field(), String(tip)).toBeFocused();
+  for (const [sentence, place, field] of landsOn) {
+    await tip(page, sentence, place).click();
+    await expect(field(), String(sentence)).toBeFocused();
   }
   // a prerequisite gets a link on the screen; with one, its tip is gone
-  await tips.getByRole("button", { name: /^Prerequisite 1/ }).click();
+  await tip(page, /^These prerequisites/, /^Prerequisite 1/).click();
   await fields(page).getByLabel("Link for prerequisite 1").fill("https://finance.example.com/cost-centres");
   await expect(tips.getByRole("button", { name: /^Prerequisite 1/ })).toHaveCount(0);
 });
@@ -174,7 +210,7 @@ test("the workbench stays open after Publish; on a phone the switch shows the vi
   await expect(page.locator(".workbench-state")).toHaveText("Same as the published skill.", { timeout: 10_000 });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator(".workbench-tips").getByRole("button", { name: /^WBT-01 .*No reason why/ }).click();
+  await tip(page, /^No reason why/, /^WBT-01 /).click();
   await expect(fields(page).getByRole("button", { name: "Back to the skill" })).toBeVisible();
   // tapping the switch shows that view, over the fields
   await view(page).getByRole("button", { name: /^The skill/ }).click();
@@ -218,4 +254,16 @@ test("while viewing as somebody else, Improve this skill stays where it is, unav
   await expect(improve).toBeDisabled();
   await expect(improve).toHaveAttribute("title", /viewing the portal as/i);
   await page.request.delete("/api/admin/view-as", { headers: CSRF });
+});
+
+test("at 1366 × 768 the skill starts on the first screen, also for the samples with the most tips", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signIn(page, DANA);
+  for (const [kind, id] of [["process", "onboard-site-to-akamai"], ["standard", "code-review"], ["standard", "secure-logging"]] as const) {
+    await openEditor(page, kind, id);
+    await view(page).getByRole("button", { name: /^The skill/ }).click();
+    await expect(skillText(page)).toBeVisible();
+    const top = (await page.getByRole("heading", { name: "The skill", exact: true }).boundingBox())!;
+    expect(top.y + top.height, `${id}: the heading of the skill is on the first screen`).toBeLessThanOrEqual(768);
+  }
 });

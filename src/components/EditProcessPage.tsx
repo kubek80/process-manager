@@ -72,6 +72,7 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
   s: import("./EditSession").Session<Process>; process: Process; all: Process[]; standards: Standard[]; feedback: Feedback[]; item?: string;
 }) {
   const { d } = s;
+  const { catalog } = useCatalog();
   const draft = d.draft;
   const drawable = s.drawable;
   // the skill workbench: tips from the draft, and whether "Improve this skill" asked to open on it
@@ -245,7 +246,7 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
           onEnter={focusFields}
           moveBlocked={(id) => flowMoveBlocked(draft, id)} />}
         workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `process/${process.id}`,
-          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} /> } : undefined}
+          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} published={process} catalog={catalog} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

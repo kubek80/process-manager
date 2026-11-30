@@ -30,6 +30,10 @@ func TestAListEntryAWorkingDraftUsesCannotBeRemoved(t *testing.T) {
 	if fmt.Sprint(use["by"]) != "[the unpublished changes to “Onboard a site to Akamai”]" || num(use["hidden"]) != 0 {
 		t.Fatalf("uses for alex: %v", use)
 	}
+	// with what it takes to open it on the editing screen
+	if fmt.Sprint(use["open"]) != "[map[id:onboard-site-to-akamai kind:process title:Onboard a site to Akamai]]" {
+		t.Fatalf("the draft alex may open: %v", use["open"])
+	}
 	if status, _ := e.as(sam).do("GET", "/api/catalog/drafts", nil); status != 403 {
 		t.Fatalf("a reader read the drafts' uses: %d", status)
 	}
@@ -38,11 +42,12 @@ func TestAListEntryAWorkingDraftUsesCannotBeRemoved(t *testing.T) {
 	must(t, e.deps.Roles.Grant(bg, rbac.Assignment{Email: sam, Role: rbac.CatalogManager, GrantedBy: "test"}))
 	status, out = e.as(sam).do("GET", "/api/catalog/drafts", nil)
 	wantStatus(t, status, 200, out)
-	if use := out["uses"].(map[string]any)["services/firewall-rule-change"].(map[string]any); fmt.Sprint(use["by"]) != "[]" || num(use["hidden"]) != 1 {
+	if use := out["uses"].(map[string]any)["services/firewall-rule-change"].(map[string]any); fmt.Sprint(use["by"]) != "[]" || fmt.Sprint(use["open"]) != "[]" || num(use["hidden"]) != 1 {
 		t.Fatalf("uses for a lists manager who may not see the draft: %v", use)
 	}
 	status, out = e.as(sam).do("PUT", "/api/catalog", e.catalogWith(dropEntry("services", "firewall-rule-change")))
-	wantError(t, status, out, 400, "cannot remove what is still in use: “Firewall rule change” is still used by a draft you cannot see. Change those first.")
+	// and that it is not theirs to change: what they can do is ask
+	wantError(t, status, out, 400, "cannot remove what is still in use: “Firewall rule change” is still used by a draft you cannot see. Whoever works on that draft has to take it out first; an editor of patterns and standards can tell you who.")
 	if strings.Contains(out["error"].(string), "Akamai") {
 		t.Fatalf("the draft is named to somebody who may not see it: %v", out)
 	}

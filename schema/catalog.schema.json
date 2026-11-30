@@ -109,7 +109,7 @@
     },
     "services": {
       "type": "array",
-      "description": "Services: what a team does for others on request (a DNS record change, a penetration test), each with the team that performs it and the front-door form to request it. Patterns can contain one as a step. Empty or left out, no services are listed.",
+      "description": "Services: what a team does for others on request (a DNS record change, a penetration test), each with the team that performs it and the form to ask for it. Patterns can contain one as a step. Empty or left out, no services are listed.",
       "items": {
         "$ref": "#/$defs/service"
       }
@@ -583,14 +583,14 @@
           "type": "string",
           "pattern": "^https?://[^\u0000- \"<>\\\\\u007f-\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$",
           "maxLength": 300,
-          "description": "The front-door form: the link where people request the service."
+          "description": "The request form: the link where people request the service."
         },
         "formLabel": {
           "type": "string",
           "pattern": "^[^\r\n\u2028\u2029]*$",
           "minLength": 1,
           "maxLength": 60,
-          "description": "The words of the button that opens the front-door form; left out, \"Request this service\"."
+          "description": "The words of the button that opens the request form; left out, \"Request this service\"."
         },
         "description": {
           "type": "string",

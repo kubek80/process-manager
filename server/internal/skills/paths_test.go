@@ -17,7 +17,7 @@ func TestSkillsSayWhichPathsTheyAreFor(t *testing.T) {
 		t.Fatalf("got %d, %v", len(out), err)
 	}
 	wantAll(t, out[0].Body, "- Applies to: all tiers; any language; all environments\n- Meant for the paths: Greenfield (also called green field), Paved path (also called golden path, paved road)\n",
-		`- A "Meant for the paths" line above means this pattern is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.`)
+		`- The "Meant for the paths" line above means this pattern is written only for work on those paths (for example greenfield: building something new).`)
 
 	// no sample standard names a path (they apply to everyone): one that does
 	body := strings.Replace(string(read(t, "standards/infrastructure-as-code.json")), `"scope":`, `"paths": ["paved-path"], "scope":`, 1)
@@ -26,14 +26,24 @@ func TestSkillsSayWhichPathsTheyAreFor(t *testing.T) {
 		t.Fatalf("got %d, %v", len(std), err)
 	}
 	for _, g := range std {
-		wantAll(t, g.Body, "- Meant for the paths: Paved path (also called golden path, paved road)\n", `A "Meant for the paths" line above means`)
+		wantAll(t, g.Body, "- Meant for the paths: Paved path (also called golden path, paved road)\n", `The "Meant for the paths" line above means`)
 	}
 
 	none, err := skills.ForProcess(read(t, "processes/raise-servicenow-request.json"), c, nil)
 	if err != nil || len(none) != 1 {
 		t.Fatalf("got %d, %v", len(none), err)
 	}
-	if strings.Contains(none[0].Body, "- Meant for the paths:") {
-		t.Fatalf("a pattern for any path names paths:\n%s", none[0].Body)
+	// nor a sentence about a line that is not there
+	if strings.Contains(none[0].Body, "Meant for the paths") {
+		t.Fatalf("a pattern for any path speaks of paths:\n%s", none[0].Body)
+	}
+	plain, err := skills.ForStandard(read(t, "standards/infrastructure-as-code.json"), c, nil)
+	if err != nil || len(plain) != 2 {
+		t.Fatalf("got %d, %v", len(plain), err)
+	}
+	for _, g := range plain {
+		if strings.Contains(g.Body, "Meant for the paths") {
+			t.Fatalf("%s speaks of a paths line it does not have:\n%s", g.ID, g.Body)
+		}
 	}
 }

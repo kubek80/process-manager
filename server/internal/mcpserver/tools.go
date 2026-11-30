@@ -224,7 +224,7 @@ func (s *Server) addTools(srv *mcp.Server) {
 	tool(s, srv, &mcp.Tool{
 		Name:        "get_catalog",
 		Annotations: readOnly("Read the lists"),
-		Description: "The lists patterns and standards refer to: teams, practices and platforms (with contact and, when you present the shared secret, members), categories, tools (with link), application tiers, paths (greenfield, brownfield, paved path and any the company added, with their other names), environments, programming languages, architectures, and the services teams perform on request (each with its team, front-door form and description as plain text). " +
+		Description: "The lists patterns and standards refer to: teams, practices and platforms (with contact and, when you present the shared secret, members), categories, tools (with link), application tiers, paths (greenfield, brownfield, paved path and any the company added, with their other names), environments, programming languages, architectures, and the services teams perform on request (each with its team, request form and description as plain text). " +
 			"Use it to find the ids and names the search filters take.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (Catalog, string, error) {
 		out, err := s.catalog(ctx)
@@ -465,7 +465,7 @@ type Catalog struct {
 	Environments []Ref        `json:"environments"`
 	Languages    []Ref        `json:"languages"`
 	Patterns     []PatternRef `json:"patterns" jsonschema:"the architectures patterns and standards can be tagged with (such as event-driven or microservices); empty when the company lists none"`
-	Services     []Service    `json:"services" jsonschema:"what teams do for others on request, each with the team that performs it and its front-door form; a step of a pattern can request one; empty when the company lists none"`
+	Services     []Service    `json:"services" jsonschema:"what teams do for others on request, each with the team that performs it and its request form; a step of a pattern can request one; empty when the company lists none"`
 	MembersShown bool         `json:"membersShown" jsonschema:"false: members are only given to callers that present the shared secret"`
 }
 

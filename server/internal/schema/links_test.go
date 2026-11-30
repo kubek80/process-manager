@@ -12,7 +12,7 @@ import (
 )
 
 // The schema's pattern for links says what docs.ValidLink says, case by case (the shared cases
-// of richtext/testdata/links.json, also read by the app's test): a front-door form of a service
+// of richtext/testdata/links.json, also read by the app's test): a request form of a service
 // and a contact link here.
 func TestLinkPatternIsTheOneRule(t *testing.T) {
 	set, err := schema.Load(filepath.Join("..", "..", "..", "schema"))

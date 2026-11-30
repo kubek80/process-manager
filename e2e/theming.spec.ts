@@ -194,9 +194,10 @@ test("name, colours and logo: the preview follows before saving; saved, everyone
   const accent = await sam.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
   expect(accent).toMatch(/^#[0-9a-f]{6}$/i);
   expect(contrast(hexToRgb(accent.toLowerCase()), [255, 255, 255]), "links stay readable on white").toBeGreaterThanOrEqual(4.5);
-  // between 1120 and 1200 px the places of the bar need the room: only the logo, the name stays the link's accessible name
+  // between 1120 and 1200 px the name is never cut for the places: whole, with the places in the bar or behind Menu
   await sam.page.setViewportSize({ width: 1150, height: 900 });
-  await expect(sam.page.locator(".topbar .brand-name")).toBeHidden();
+  await expect(sam.page.locator(".topbar .brand-name")).toBeVisible();
+  expect(await sam.page.locator(".topbar .brand-name").evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await expect(sam.page.locator(".topbar .brand .logo")).toBeVisible();
   await expect(sam.page.locator(".topbar .brand")).toHaveAccessibleName("Acme Ways of Working");
   // below 1120 the places go behind "Menu", and the name shows again from 600 px up

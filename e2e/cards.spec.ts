@@ -232,7 +232,7 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   // somebody else has none of them
   await signIn(page, ALEX);
   await open(page, "/");
-  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a standard, a service or a pattern" })).toBeVisible();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
   await open(page, "/patterns");
   await expect(card(page, GCP).getByRole("button", { name: "Bookmark Request a GCP project" })).toHaveAttribute("aria-pressed", "false");
@@ -247,7 +247,7 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   await marks.getByRole("button", { name: "Remove bookmark from Secure logging" }).click();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a standard, a service or a pattern" })).toBeVisible();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
 });
 

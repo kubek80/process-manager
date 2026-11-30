@@ -200,11 +200,20 @@ describe("what the Publish dialog lists", () => {
     b.owner = "security";
     b.tiers = ["tier-0", "tier-1"];
     const lines = publishLines("process", a, b, catalog);
-    expect(lines).toContain("Step “Ask for it” changed: who does it “You” → “Line manager”, tool nothing → “Azure portal”");
+    expect(lines).toContain("Step “Ask for it” changed: who does it “You” → “Line manager”, tool added: “Azure portal”");
     const team = (id: string) => catalog.teams.find((t) => t.id === id)!.name;
     expect(lines).toContain(`Owning team changed from “${team("cloud-platform-team")}” to “${team("security")}”`);
-    expect(lines).toContain("Application tiers: nothing → “Tier 0, Tier 1”");
+    expect(lines).toContain("Application tiers set to “Tier 0, Tier 1”");
     expect(lines.join(" ")).not.toMatch(/“(me|boss|security|tier-0|azure-portal)”/);
+  });
+  it("reads as a sentence when a field is given or emptied: “why added: …”, never “nothing →”", () => {
+    const a = baseStandard(), b = baseStandard();
+    a.requirements[0] = { ...a.requirements[0], rationale: "" };
+    b.requirements[0] = { ...b.requirements[0], rationale: "Logs kept for a year." };
+    const r = b.requirements[0];
+    expect(publishLines("standard", a, b, catalog)).toEqual([`Requirement “${r.id} ${r.title}” changed: why added: “Logs kept for a year.”`]);
+    expect(publishLines("standard", b, a, catalog)).toEqual([`Requirement “${r.id} ${r.title}” changed: why removed (was “Logs kept for a year.”)`]);
+    expect(publishLines("standard", b, a, catalog).join(" ")).not.toContain("nothing");
   });
   it("names a value by its list, and keeps one it does not know", () => {
     expect(valueByName("actor", "me", catalog, [])).toBe("You");

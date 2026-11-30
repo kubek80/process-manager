@@ -1,14 +1,15 @@
 import { ArrowUpRight, ConciergeBell, ExternalLink } from "lucide-react";
 import "../services.css";
 import { useCatalog } from "../lib/catalog";
-import { formName, formWords, serviceOf } from "../lib/services";
+import { askWho, formName, formWords, serviceOf } from "../lib/services";
 import { href } from "../lib/store";
 import { GroupLink } from "./GroupParts";
 
 /**
- * The service a step requests, as a box in the step (the step's panel, the checklist, print): its
- * name, which leads to its page, the team that performs it and the button that opens its
- * front-door form. One no longer in the lists says so.
+ * The service a step requests, as a box in the step (the step's panel, the checklist, print), worded
+ * as what to do: "Ask the DNS team: DNS record change" (the name leads to its page), its summary,
+ * a link to read what to prepare, and the button that opens its request form. One no longer in
+ * the lists says so.
  */
 export function ServiceBox({ id }: { id: string }) {
   const { catalog } = useCatalog();
@@ -19,13 +20,13 @@ export function ServiceBox({ id }: { id: string }) {
     <div className="svc-box">
       <div className="svc-box-head">
         <ConciergeBell size={16} aria-hidden="true" />
-        <div>
-          <span className="muted small">Requests the service</span>
+        <p className="svc-box-ask">
+          {team ? <>Ask <GroupLink kind="team" id={team.id}>{askWho(team.name)}</GroupLink></> : <>Ask {askWho(s.team)}</>}:{" "}
           <a className="svc-box-name" href={href({ page: "service", id: s.id })}><strong>{s.name}</strong><ArrowUpRight size={13} aria-hidden="true" /></a>
-          <span className="svc-box-team small">Performed by {team ? <GroupLink kind="team" id={team.id}>{team.name}</GroupLink> : s.team}</span>
-        </div>
+        </p>
       </div>
       {s.summary && <p className="svc-box-summary small">{s.summary}</p>}
+      <a className="svc-box-prepare small" href={href({ page: "service", id: s.id })}>Read what to prepare before you ask</a>
       <a className="btn link-btn svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}><ExternalLink size={15} aria-hidden="true" />{formWords(s)}</a>
     </div>
   );

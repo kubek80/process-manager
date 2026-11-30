@@ -222,8 +222,10 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
     },
     {
       path: "src/components/SkillWorkbench.tsx",
-      role: "The skill workbench of the editing screen: the skill (and a standard's review agent) as the server's generator would make it from what is on the screen now, formatted, with Copy; whether it is the same as the published skill; the tips that would make it better, each a button to its field; and the extra guidance, written with the existing call and saved to the published skill at once.",
+      role: "The skill workbench of the editing screen: what a skill is and that Publish hands it out; the skill (and a standard's review agent) as the server's generator would make it from what is on the screen now, formatted, with Copy; whether the file shown is the same as the published one, with \"What changed\" (the Publish list, `publishLines`) when it differs; the tips that would make it better, grouped by what is missing, each place a button to its field; and the extra guidance of each file, named after it, written with the existing call and saved to that published file at once.",
       requirements: [
+        { text: "Tips are grouped: the sentence once, the places it applies to as buttons; about three groups open, the rest behind \"Show all\", so that the skill starts on the first screen.", at: "const shown = allTips ? groups : groups.slice(0, TIP_GROUPS_SHOWN);" },
+        { text: "A standard's two files each have their own extra guidance, one under the other, each named after its file (\"Extra guidance for the review agent\"), and its save is an other button, not the main one.", at: "const name = `Extra guidance for the ${word}`;" },
         { text: "The preview is asked for a moment after the last change, never on every key, and an answer to an older question is dropped; when the document cannot be turned into a skill, the last good text stays and the reason is said.", at: "if (n !== asked.current) return; setPreview(p);" },
         { text: "A preview is never a download: Copy copies it, Download stays with the published skill on the Skills tab.", at: "tools={<CopyButton label=\"Copy\" text={() => file.content} />}" },
       ],
@@ -231,7 +233,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
     },
     {
       path: "src/lib/skillTips.ts",
-      role: "\"To make the skill better\": the tips of the workbench, worked out from the document alone. Each stands on a line the generator writes only when the field is there; none blocks saving or publishing, and none is the checker's \"to fix\" or \"suggestions\".",
+      role: "\"To make the skill better\": the tips of the workbench, worked out from the document alone, and their groups in the order that helps the skill most (`TIP_GROUPS`, the review agent's last). Each stands on a line the generator writes only when the field is there; none blocks saving or publishing, and none is the checker's \"to fix\" or \"suggestions\". Also why a skill is withdrawn, in words (`withdrawnWords`).",
       requirements: [
         { text: "Exact actions are asked for only on the person's own steps, as the generator writes them only there.", at: "if (acted && s?.type !== \"subprocess\" && s?.type !== \"service\" && !filled(s?.instructions))" },
         { text: "No signs of a violation means the review agent leaves the requirement out; signs without files mean it looks in every changed file.", at: "else if (!filled(r?.review?.paths))" },

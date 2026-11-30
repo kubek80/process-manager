@@ -6,6 +6,7 @@ package skills
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/kubek80/process-manager/server/internal/docs"
@@ -259,7 +260,7 @@ func extraSection(extra string) string {
 	if strings.TrimSpace(extra) == "" {
 		return ""
 	}
-	return "\n## Additional guidance\n\n" + strings.TrimSpace(extra) + "\n"
+	return "\n## Extra guidance\n\n" + strings.TrimSpace(extra) + "\n"
 }
 
 func writeResources(b *strings.Builder, indent string, list []resource) {
@@ -318,9 +319,11 @@ You act for the person who needs the result. In the steps below they are **You**
 - Never perform a step of another participant, and never approve anything. When the next step belongs to someone else, tell the person what you are waiting for and from whom, then stop.
 - Before a step that submits a request, opens a pull request or changes something outside the repository, show the person what you are about to send and wait for their go-ahead.
 - If a step does not match reality, do not improvise. Tell the person and suggest they report it on the step in Pattern Catalog.
-- A "Meant for the paths" line above means this pattern is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.
-
 `)
+	if len(p.Paths) > 0 {
+		b.WriteString("- The \"Meant for the paths\" line above means this pattern is written only for work on those paths (for example greenfield: building something new).\n")
+	}
+	b.WriteString("\n")
 	if len(p.Prerequisites) > 0 {
 		b.WriteString("## Before you start\n\nConfirm each of these with the person first.\n\n")
 		for _, q := range p.Prerequisites {
@@ -352,6 +355,9 @@ You act for the person who needs the result. In the steps below they are **You**
 		} else if who == "" {
 			who = s.Actor
 		}
+		if i > 0 {
+			b.WriteString("\n") // a blank line between steps, as between the paragraphs inside one
+		}
 		fmt.Fprintf(&b, "%d. **%s** - %s", i+1, who, s.Title)
 		meta := []string{stepWord(s.Type)}
 		if s.Tool != "" {
@@ -361,48 +367,52 @@ You act for the person who needs the result. In the steps below they are **You**
 			meta = append(meta, s.Duration)
 		}
 		fmt.Fprintf(&b, " (%s)\n", strings.Join(meta, ", "))
-		if s.Description != "" {
-			fmt.Fprintf(&b, "   %s\n", s.Description)
+		// what belongs to the step is indented by the width of its number ("1. " three, "10. " four),
+		// so that it stays inside the step's item for any number of steps
+		in := strings.Repeat(" ", len(strconv.Itoa(i+1))+2)
+		if d := strings.TrimSpace(s.Description); d != "" {
+			// its own paragraph under the title line, not run on into it
+			fmt.Fprintf(&b, "\n%s%s\n\n", in, indentRest(in, d))
 		}
 		if s.Actor == "me" {
 			for _, ins := range s.Instructions {
-				fmt.Fprintf(&b, "   - %s\n", ins)
+				fmt.Fprintf(&b, "%s- %s\n", in, indentRest(in+"  ", ins))
 			}
 		}
 		if s.SubProcessID != "" {
 			if c.skill(docs.Process, s.SubProcessID, "") != "" {
-				fmt.Fprintf(&b, "   - This step is the pattern “%s”: follow the skill `%s`.\n", c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
+				fmt.Fprintf(&b, "%s- This step is the pattern “%s”: follow the skill `%s`.\n", in, c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
 			} else {
-				fmt.Fprintf(&b, "   - This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", c.title(docs.Process, s.SubProcessID))
+				fmt.Fprintf(&b, "%s- This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", in, c.title(docs.Process, s.SubProcessID))
 			}
 		}
 		if s.Service != "" {
-			b.WriteString(serviceLine(c.Lists, s.Service))
+			b.WriteString(serviceLine(c.Lists, s.Service, in))
 		}
 		if s.URL != "" {
 			label := s.URLLabel
 			if label == "" {
 				label = "Open"
 			}
-			fmt.Fprintf(&b, "   - %s: <%s>\n", label, s.URL)
+			fmt.Fprintf(&b, "%s- %s: <%s>\n", in, label, s.URL)
 		}
-		writeResources(&b, "   ", s.Resources)
+		writeResources(&b, in, s.Resources)
 		if s.Outcome != "" {
-			fmt.Fprintf(&b, "   - Result: %s\n", s.Outcome)
+			fmt.Fprintf(&b, "%s- Result: %s\n", in, indentRest(in+"  ", s.Outcome))
 		}
 		switch len(s.Next) {
 		case 0:
-			b.WriteString("   - This ends the pattern.\n")
+			fmt.Fprintf(&b, "%s- This ends the pattern.\n", in)
 		case 1:
 			if number[s.Next[0].To] != i+2 {
-				fmt.Fprintf(&b, "   - Then go to step %d.\n", number[s.Next[0].To])
+				fmt.Fprintf(&b, "%s- Then go to step %d.\n", in, number[s.Next[0].To])
 			}
 		default:
 			for _, n := range s.Next {
 				if n.Label != "" {
-					fmt.Fprintf(&b, "   - If “%s”: go to step %d.\n", n.Label, number[n.To])
+					fmt.Fprintf(&b, "%s- If “%s”: go to step %d.\n", in, n.Label, number[n.To])
 				} else {
-					fmt.Fprintf(&b, "   - Also continue with step %d (in parallel).\n", number[n.To])
+					fmt.Fprintf(&b, "%s- Also continue with step %d (in parallel).\n", in, number[n.To])
 				}
 			}
 		}
@@ -500,8 +510,11 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 - Meet every **SHOULD** unless there is a stated reason not to, and say what the reason is.
 - **MAY** is optional good practice.
 - A requirement that names tiers, languages or environments applies only there. If you do not know the tier or environment of the application, ask.
-- A "Meant for the paths" line above means this standard is written only for work on those paths (for example greenfield: building something new); without that line it applies whatever the path.
-- When a change is driven by a requirement, name its id (for example in the pull request description).
+`)
+	if len(s.Paths) > 0 {
+		b.WriteString("- The \"Meant for the paths\" line above means this standard is written only for work on those paths (for example greenfield: building something new).\n")
+	}
+	b.WriteString(`- When a change is driven by a requirement, name its id (for example in the pull request description).
 
 ## Requirements
 
@@ -553,6 +566,10 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 		return out, nil
 	}
 	agentID := ReviewAgentID(s.ID)
+	pathsNote := ""
+	if len(s.Paths) > 0 {
+		pathsNote = " The \"Meant for the paths\" line above means the standard is written only for work on those paths."
+	}
 	var a strings.Builder
 	a.WriteString(frontMatter(agentID,
 		fmt.Sprintf("Reviews a pull request or a diff against the company standard “%s”. Use when reviewing changes that fall in its scope, or when asked to check compliance with it.", s.Title),
@@ -564,7 +581,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 
 1. Get the change: the pull request diff, or ` + "`git diff`" + ` against the main branch.
 2. For each requirement below, look at the changed lines in the files it names (all changed files if none are named) for the listed signs. Read enough of the surrounding code to be sure.
-3. Skip a requirement that is limited to tiers, languages or environments the change is not about. If you cannot tell, check it and say that you assumed it applies. A "Meant for the paths" line above means the standard is written only for work on those paths; without that line it applies whatever the path.
+3. Skip a requirement that is limited to tiers, languages or environments the change is not about. If you cannot tell, check it and say that you assumed it applies.` + pathsNote + `
 4. Report as described at the end. Report only violations of these requirements; this review is not about style or anything else.
 
 ## Requirements to check
@@ -603,15 +620,15 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 	return append(out, Generated{ID: agentID, Kind: KindReview, Title: "Review: " + s.Title, Body: a.String()}), nil
 }
 
-// serviceLine: a step that requests a service says from whom and through which front-door form.
-func serviceLine(l docs.Lists, id string) string {
+// serviceLine: a step that requests a service says from whom and through which form.
+func serviceLine(l docs.Lists, id, in string) string {
 	sv, ok := l.Service(id)
 	if !ok {
-		return fmt.Sprintf("   - This step requests the service “%s”, which is not in the lists at the moment: ask the person how to request it.\n", id)
+		return fmt.Sprintf("%s- This step requests the service “%s”, which is not in the lists at the moment: ask the person how to request it.\n", in, id)
 	}
 	// every text on one line: a line break in a name or summary cannot start a heading or a list of its own
 	one := func(s string) string { return strings.Join(strings.Fields(s), " ") }
-	line := fmt.Sprintf("   - Request the service “%s” from the team “%s” through its front-door form: <%s>", one(sv.Name), one(docs.Name(l.Teams, sv.Team)), sv.Form)
+	line := fmt.Sprintf("%s- Request the service “%s” from the team “%s” through its request form: <%s>", in, one(sv.Name), one(docs.Name(l.Teams, sv.Team)), sv.Form)
 	if s := one(sv.Summary); s != "" {
 		line += " (" + s + ")"
 	}
@@ -619,10 +636,26 @@ func serviceLine(l docs.Lists, id string) string {
 }
 
 // stepWord is a step's kind as a skill says it: the stored value, except that a step which is
-// another pattern is a "sub-pattern" (the data keeps "subprocess").
+// another pattern is a "sub-pattern" (the data keeps "subprocess") and one that asks a team for a
+// service a "service request" (the data keeps "service").
 func stepWord(kind string) string {
-	if kind == "subprocess" {
+	switch kind {
+	case "subprocess":
 		return "sub-pattern"
+	case "service":
+		return "service request"
 	}
 	return kind
+}
+
+// indentRest indents every line of a text but the first, so that a text written over several
+// lines stays inside the list item it starts in.
+func indentRest(in, text string) string {
+	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	for i := 1; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) != "" {
+			lines[i] = in + lines[i]
+		}
+	}
+	return strings.Join(lines, "\n")
 }

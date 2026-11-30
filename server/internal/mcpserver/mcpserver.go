@@ -379,7 +379,7 @@ const instructions = `Pattern Catalog holds the company's patterns (how to get s
 - Find with search_processes / search_standards, then read with get_process / get_standard / get_my_steps. Ids come from search results.
 - actors[0] of a pattern is always "me": the person you act for. Only do steps of "me" that are not approvals (agentMayDo: true). Approvals and steps of other actors are not yours: wait for them and tell the person.
 - A step with subProcess is described by another pattern: read it with get_process.
-- A step with service requests a service another team performs: the person requests it through its front-door form (service.form); you do not do the team's work. get_catalog lists every service.
+- A step with service requests a service another team performs: the person requests it through its request form (service.form); you do not do the team's work. get_catalog lists every service.
 - A pattern with rigour "mandatory" is the only allowed way to get its result: do not look for another.
 - A requirement of level "must" cannot be waived by you. If it cannot be met, stop and tell the person; exceptions go through the standard's exceptionProcess.
 - A requirement or document with tiers, environments or languages applies only there; empty means everywhere. Pass tier/environment/language to get only what applies.

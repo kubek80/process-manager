@@ -412,14 +412,14 @@ function listIssueText(path: string, message: string, doc: unknown): string {
   if (key === "icon") return `The icon of ${entry} is not an image the portal knows: choose the image again, or remove the icon.`;
   if (key === "alsoCalled") return `Check the other names of ${entry}: at most 5, each written once, none empty and none longer than 40 characters.`;
   if (key === "symbol") return `The picture of ${entry} is not one the portal knows: choose one of the pictures, or none.`;
-  // a service: the team that performs it and its front-door form, in the server's words (docs.Check)
+  // a service: the team that performs it and its request form, in the server's words (docs.Check)
   if (list === "services" && key === "team") return `Choose the team that performs ${entry}.`;
   if (/on one line/.test(message)) return `Write the ${words} of ${entry} on one line, without line breaks.`;
   if (list === "services" && key === "form") {
-    if (missing || /^is empty$|^is too short/.test(message)) return `Give the front-door form of ${entry}: the link where people request it.`;
+    if (missing || /^is empty$|^is too short/.test(message)) return `Give the request form of ${entry}: the link where people request it.`;
     const tooLong = message.match(/^is too long \(maximum (\d+)/);
-    if (tooLong) return `Shorten the front-door form of ${entry} to at most ${tooLong[1]} characters.`;
-    return `The front-door form of ${entry} is not a whole link: ${/\s/.test(value.trim()) ? "remove the spaces and " : ""}write it with https:// at the start.`;
+    if (tooLong) return `Shorten the request form of ${entry} to at most ${tooLong[1]} characters.`;
+    return `The request form of ${entry} is not a whole link: ${/\s/.test(value.trim()) ? "remove the spaces and " : ""}write it with https:// at the start.`;
   }
   if (missing) return `Fill in the ${words} of ${entry}.`;
   if (/^is empty$|^is too short/.test(message)) return `Fill in the ${words} of ${entry}, or leave it out.`;
@@ -605,7 +605,13 @@ function publishLine(kind: TargetKind, c: Change, before: Record<string, unknown
   if (c.what === "Details" && c.from === undefined && c.to === undefined) {
     const key = keyFor(c.label, kind, before, after);
     const was = key ? shown(key, before[key], before, after) : undefined, now = key ? shown(key, after[key], after, before) : undefined;
-    if (key && shortValue(was) && shortValue(now)) return `${cap(fieldName(key, kind))}: ${quoted(was)} → ${quoted(now)}`;
+    if (key && shortValue(was) && shortValue(now)) {
+      // read as a sentence: something given where there was nothing is "set to", not "nothing → …"
+      const name = cap(fieldName(key, kind));
+      if (quoted(was) === "nothing" && quoted(now) !== "nothing") return `${name} set to ${quoted(now)}`;
+      if (quoted(now) === "nothing" && quoted(was) !== "nothing") return `${name} no longer set (was ${quoted(was)})`;
+      return `${name}: ${quoted(was)} → ${quoted(now)}`;
+    }
     // a long text that became short is shown as it is now
     if (key && typeof now === "string" && shortValue(now)) return `${cap(fieldName(key, kind))} changed, now ${quoted(now)}`;
     return describeChange(c);
@@ -618,7 +624,12 @@ function publishLine(kind: TargetKind, c: Change, before: Record<string, unknown
     const parts = c.details.map((d) => {
       const key = keyFor(d, where.context, was, now);
       const a = key && was ? shown(key, was[key], before, after) : undefined, b = key && now ? shown(key, now[key], after, before) : undefined;
-      if (key && was && now && shortValue(a) && shortValue(b)) return `${d} ${quoted(a)} → ${quoted(b)}`;
+      if (key && was && now && shortValue(a) && shortValue(b)) {
+        // "why added: “…”" and "tool removed (was “…”)" read as a sentence; "why nothing → …" did not
+        if (quoted(a) === "nothing" && quoted(b) !== "nothing") return `${d} added: ${quoted(b)}`;
+        if (quoted(b) === "nothing" && quoted(a) !== "nothing") return `${d} removed (was ${quoted(a)})`;
+        return `${d} ${quoted(a)} → ${quoted(b)}`;
+      }
       return d;
     });
     return `${itemWords(c)} changed: ${parts.join(", ")}`;
@@ -634,6 +645,19 @@ export function publishLines(kind: TargetKind, published: Process | Standard, dr
   const before = withoutReviewDates(published) as unknown as Record<string, unknown>;
   const after = withoutReviewDates(draft) as unknown as Record<string, unknown>;
   return compare(kind, before, after, catalog).map((c) => publishLine(kind, c, before, after, catalog));
+}
+
+/**
+ * What publishing does to the skill, for the Publish dialog: it is made again from the version
+ * published (server/internal/skills, on publication, never on Save draft), and a standard whose
+ * requirements say what to look for in a change also has a review agent.
+ */
+export function publishSkillLine(kind: TargetKind, doc: unknown): string {
+  const reqs = kind === "standard" && doc && typeof doc === "object" && Array.isArray((doc as Standard).requirements) ? (doc as Standard).requirements : [];
+  const agent = reqs.some((r) => (r?.review?.lookFor ?? []).some((l) => typeof l === "string" && l.trim()));
+  return agent
+    ? "Its skill and its review agent are made again from this version. Engineers who saved them download them again to get the changes."
+    : "Its skill is made again from this version. Engineers who saved it download it again to get the changes.";
 }
 
 /**

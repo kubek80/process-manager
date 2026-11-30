@@ -24,8 +24,8 @@ func TestServicesInTheLists(t *testing.T) {
 	for _, c := range []struct{ services, want string }{
 		{`[{"id":"x","name":"X","team":"gone","form":"https://f.example"}]`, "services[0].team: The service “X” is performed by the team “gone”, which is not in the list of teams: choose another team."},
 		{`[{"id":"x","name":"X","form":"https://f.example"}]`, "services[0].team: Choose the team that performs the service “X”."},
-		{`[{"id":"x","name":"X","team":"dns"}]`, "services[0].form: Give the front-door form of the service “X”: the link where people request it."},
-		{`[{"id":"x","name":"X","team":"dns","form":"javascript:alert(1)"}]`, "services[0].form: The front-door form of the service “X” is not a whole link: write it with https:// at the start."},
+		{`[{"id":"x","name":"X","team":"dns"}]`, "services[0].form: Give the request form of the service “X”: the link where people request it."},
+		{`[{"id":"x","name":"X","team":"dns","form":"javascript:alert(1)"}]`, "services[0].form: The request form of the service “X” is not a whole link: write it with https:// at the start."},
 		{`[{"id":"x","name":"X","team":"dns","form":"https://f.example","description":"<p onclick=\"x()\">hi</p>"}]`, "services[0].description: The description of the service “X” contains the attribute “onclick”, which cannot be shown: remove it, or paste the text again."},
 		{`[{"id":"x","name":"","team":"dns","form":"https://f.example","description":"<script>x</script>"}]`, "services[0].description: The description of the service with the id “x” contains a script"},
 		{`[{"id":"x","name":"X","team":"dns","form":"https://f.example"},{"id":"x","name":"Y","team":"dns","form":"https://f.example"}]`, "services[1].id: Two services have the id “x” (“X” and “Y”): remove one of them."},

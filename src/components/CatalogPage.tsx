@@ -9,7 +9,7 @@ import { ContactList, PartOf, RankMark } from "./GroupParts";
 import { EntryIcon } from "./EntryIcon";
 import { IconField } from "./IconField";
 import { hasMembers, membersOf, type GroupKind } from "../lib/members";
-import { KIND_OF_LIST, NO_DOMAIN, NO_PILLAR, NO_TRIBE, ownFirst, type GroupingList, partOf, summaryLine, teamChoices, teamSections, tidyLists } from "../lib/groups";
+import { KIND_OF_LIST, NO_DOMAIN, NO_PILLAR, NO_TRIBE, ownFirst, type GroupingList, partOf, summaryLine, teamChoices, teamSections, tidyLists, withScheme } from "../lib/groups";
 import { groupRank } from "../lib/rights";
 import { useChangeBlocked, usePerms } from "../lib/session";
 import { slugify, uniqueId } from "../lib/edit";
@@ -23,6 +23,7 @@ import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
 import { addressedList, searchStays, tabAfterKey } from "../lib/listTabs";
 import { Field, IssueList, notify, useScrollFade } from "./ui";
 import { plainOfHtml, RICH_MAX } from "../lib/richText";
+import { USUAL_HEADINGS } from "../lib/services";
 // the editor of a service's description is loaded only where it is used: Admin › Services
 const RichEditor = lazy(() => import("./RichEditor"));
 
@@ -104,7 +105,7 @@ const KINDS: Record<Key, {
   },
   services: {
     title: "Services", noun: "service", icon: ConciergeBell,
-    blurb: "What a team does for others on request, with the front-door form to request it. A step of a pattern can request one.",
+    blurb: "What a team does for others on request, with the form to ask for it. A step of a pattern can request one.",
     fields: [], // the details of a service are its own fields (ServiceFields)
   },
 };
@@ -132,7 +133,7 @@ const GROUPS: Record<ListPlace, { id: string; name: string; keys: Key[] }[]> = {
 export const PLACE_HEAD: Record<ListPlace, { title: string; lead: string }> = {
   teams: { title: "Teams", lead: "Who owns what, how teams are grouped in pillars, tribes and domains, who belongs to each team, platform and practice, and how to reach them." },
   tools: { title: "Tools", lead: "The systems used for the work, how things are filed, and where rules apply." },
-  services: { title: "Services", lead: "What teams do for others on request: who performs each one and the front-door form to request it." },
+  services: { title: "Services", lead: "What teams do for others on request: who performs each one and the form to ask for it." },
 };
 /** What a section of the grouped teams is called where it has no domain. */
 const SECTION_WORDS = { "no-domain": NO_DOMAIN, "no-tribe": NO_TRIBE, "no-pillar": NO_PILLAR, all: "" } as const;
@@ -184,6 +185,8 @@ function usesOf(key: Key, id: string, processes: (Process | Standard)[]): Use[] 
 }
 
 /** What uses something, counted by kind: "2 processes and 1 standard". */
+/** A document that was never published: a draft, whoever may see it. */
+const unpublished = (d: Process | Standard) => d.status === "draft";
 const countOf = (uses: Use[]) => docCount(uses.filter((u) => !("requirements" in u.process)).length, uses.filter((u) => "requirements" in u.process).length);
 
 /** The lists without empty optional fields: what is compared with the saved lists, and saved (`tidyLists`). */
@@ -283,11 +286,16 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const sections = !editor && key === "teams" && (draft.pillars ?? []).length > 0 ? teamSections(draft, shown) : null;
   const first = sections ? sections[0]?.groups[0]?.teams[0] as Row | undefined : shown[0];
   const current = adding ? undefined : rows.find((r) => r.id === selected) ?? first;
-  const uses = current ? usesOf(key, current.id, docs) : [];
+  const allUses = current ? usesOf(key, current.id, docs) : [];
+  // a never-published document is a draft as much as unpublished changes are: counted and marked so
+  const uses = allUses.filter((u) => !unpublished(u.process));
+  const neverPublished = allUses.filter((u) => unpublished(u.process));
   const drafted = current ? draftUses[`${key}/${current.id}`] : undefined;
-  const draftCount = (drafted?.by.length ?? 0) + (drafted?.hidden ?? 0);
+  const draftCount = neverPublished.length + (drafted?.by.length ?? 0) + (drafted?.hidden ?? 0);
   // what uses it in words, for its heading and for why it cannot go: "1 pattern and 1 draft"
   const usedWords = [countOf(uses), draftCount ? `${draftCount} ${draftCount === 1 ? "draft" : "drafts"}` : ""].filter(Boolean).join(" and ");
+  // only drafts the person cannot see: nothing they can change themselves
+  const onlyHidden = !!drafted?.hidden && draftCount === drafted.hidden && !uses.length;
   // the teams of a tribe, the tribes of a domain, as the lists now have them
   const inner = INNER[key];
   const innerOf = (id: string) => (inner ? ((draft[inner.of] ?? []) as Row[]).filter((r) => r[inner.field] === id).sort((a, b) => a.name.localeCompare(b.name)) : []);
@@ -366,7 +374,9 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   /** One entry in the list on the left. */
   const row = (r: Row, at: number) => {
     const used = usesOf(key, r.id, docs);
-    const n = inner ? innerOf(r.id).length : used.length;
+    // the drafts that use it count too, as under "Used by" (and as the server's refusal to remove it)
+    const elsewhere = draftUses[`${key}/${r.id}`];
+    const n = inner ? innerOf(r.id).length : used.length + (elsewhere ? elsewhere.by.length + elsewhere.hidden : 0);
     const rank = rows.findIndex((x) => x.id === r.id);
     return (
       // a second entry with the same id (lists imported with a mistake) is still its own row
@@ -382,7 +392,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
             </span>
             <em>{key === "services" ? r.summary || "No summary yet" : summaryLine(r)}</em>
           </span>
-          <span className={`cat-uses ${n ? "" : "none"}`} title={inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`) : n ? `Used by ${countOf(used)}` : "Not used by any pattern or standard"}>{n}</span>
+          <span className={`cat-uses ${n ? "" : "none"}`} title={inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`) : n ? `Used ${n === 1 ? "once" : `${n} times`}, drafts included` : "Not used by any pattern or standard"}>{n}</span>
         </button>
       </li>
     );
@@ -435,7 +445,8 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
         {editor && (
           <div className="cat-save">
             {dirty && <span className="cat-save-text" role="status"><b>Unsaved changes</b> to the lists</span>}
-            <SaveBar d={d} editor blocked={viewOnly || (hasErrors(issues) ? "Fix the problems first" : undefined)} />
+            <SaveBar d={d} editor blocked={viewOnly || (hasErrors(issues) ? "Fix the problems first" : undefined)}
+              onSaved={() => notify.info(`Saved. Everyone sees the change${place === "services" ? " on Services" : ""} now.`)} />
           </div>
         )}
       </div>
@@ -518,6 +529,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                     : inner && !isNew(current.id) ? <a className="group-link" href={href({ page: KIND_OF_LIST[key as GroupingList], id: current.id })}>{current.name || "Unnamed"}</a>
                     : key === "services" && !isNew(current.id) ? <a className="group-link" href={href({ page: "service", id: current.id })}>{current.name || "Unnamed"}</a>
                     : current.name || "Unnamed"}</h2>
+                  {key === "services" && !isNew(current.id) && <a className="cat-readers small" href={href({ page: "service", id: current.id })}>See it as readers do<ArrowUpRight size={13} aria-hidden="true" /></a>}
                   {group && !isNew(current.id) && <RankMark rank={groupRank(perms, group, current.id)} className="cat-rank" />}
                   {editor && <p className="cat-id">Id <code>{current.id}</code></p>}
                 </div>
@@ -633,16 +645,23 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               <div className="cat-usage">
                 <h3>Used by {usedWords || (performs.length ? "no pattern or standard" : "nothing yet")}</h3>
                 <ul>
-                  {uses.map((u) => (
+                  {/* one kind of row for all: published ones, then drafts marked "not published" (never
+                      published, or unpublished changes), each opening where the person may open it */}
+                  {[...uses, ...neverPublished].map((u) => (
                     <li key={("requirements" in u.process ? "s/" : "p/") + u.process.id}>
                       <button onClick={() => go("requirements" in u.process ? { page: "standard", id: u.process.id, tab: "doc" } : { page: "process", id: u.process.id, tab: "flow" })}>
-                        <strong>{u.process.title}</strong><em>{u.how}</em><ArrowUpRight size={14} />
+                        <strong>{u.process.title}</strong>{unpublished(u.process) && <span className="cat-not-published">not published</span>}<em>{u.how}</em><ArrowUpRight size={14} aria-hidden="true" />
                       </button>
                     </li>
                   ))}
-                  {/* drafts: unpublished changes the person may see, by name; any other draft only counted */}
-                  {drafted?.by.map((b) => <li key={b} className="cat-draft-use"><span><strong>{b.replace(/^the unpublished changes to /, "Unpublished changes to ")}</strong><em>a draft</em></span></li>)}
-                  {!!drafted?.hidden && <li className="cat-draft-use"><span><strong>{drafted.hidden === 1 ? "A draft you cannot see" : `${drafted.hidden} drafts you cannot see`}</strong></span></li>}
+                  {drafted?.open.map((o) => (
+                    <li key={`draft/${o.kind}/${o.id}`}>
+                      <a href={href({ page: o.kind === "process" ? "edit-process" : "edit-standard", id: o.id })}>
+                        <strong>{o.title}</strong><span className="cat-not-published">not published</span><em>changes in a draft</em><ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                  {!!drafted?.hidden && <li><span className="cat-usage-row"><strong>{drafted.hidden === 1 ? "A draft you cannot see" : `${drafted.hidden} drafts you cannot see`}</strong><span className="cat-not-published">not published</span></span></li>}
                 </ul>
                 {/* a team that performs services: they are named, each leading to it under Services (the same draft) */}
                 {performs.length > 0 && (
@@ -676,7 +695,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                     <Trash2 size={15} />Remove this {kind.noun}
                   </button>
                   <span className="muted small">{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
-                    : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length) : removeHint(usedWords, stillMembers, kind.noun)}</span>
+                    : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length) : removeHint(usedWords, stillMembers, kind.noun, onlyHidden ? drafted!.hidden : 0)}</span>
                 </div>
               )}
             </>
@@ -767,15 +786,18 @@ function performsHint(n: number): string {
 
 /**
  * The fields of a service: what it is in a sentence or two, the team that performs it (chosen as
- * the owning team is), its front-door form and the words of its button, and its description, as
+ * the owning team is), its request form and the words of its button, and its description, as
  * rich text (the editor is loaded only here).
  */
 function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams: ReturnType<typeof teamChoices>; onChange: (patch: Partial<Row>) => void; blocked?: string }) {
+  const named = value.name?.trim() ? `“${value.name.trim()}”` : "this service";
   return (
     <>
       <Field label="Summary" hint="One or two plain sentences: what people get. Shown on cards, in the box of a pattern and to AI agents.">
         <textarea data-field="summary" rows={2} maxLength={200} value={value.summary ?? ""} placeholder="e.g. A new or changed DNS record in the company's zones, within one working day"
           onChange={(e) => onChange({ summary: e.target.value.replace(/\s*\n\s*/g, " ") || undefined })} />
+        {/* a suggestion, never something to fix: a service can be saved without it */}
+        {!value.summary?.trim() && <p className="field-suggestion">Suggested: add a summary of {named}. Readers see it on its card and in the box of a pattern.</p>}
       </Field>
       <Field label="Performed by" hint="The team that does the work">
         <select data-field="team" value={value.team ?? ""} onChange={(e) => onChange({ team: e.target.value || undefined })}>
@@ -786,10 +808,12 @@ function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams:
           {value.team && !teams.some((g) => g.teams.some((t) => t.id === value.team)) && <option value={value.team}>{value.team} (not in the list)</option>}
         </select>
       </Field>
-      <Field label="Front-door form" hint="The link where people request it">
-        <input data-field="form" type="url" value={value.form ?? ""} placeholder="https://…" onChange={(e) => onChange({ form: e.target.value.trim() || undefined })} />
+      <Field label="Request form" hint="The address of the form where people ask for it, starting with https://">
+        {/* an address typed without its beginning gets https:// when the field is left, as in a group's details */}
+        <input data-field="form" type="text" inputMode="url" spellCheck={false} value={value.form ?? ""} placeholder="https://…" onChange={(e) => onChange({ form: e.target.value.trim() || undefined })}
+          onBlur={(e) => { const v = withScheme(e.target.value); if (v !== e.target.value) onChange({ form: v.trim() || undefined }); }} />
       </Field>
-      <Field label="Words of the button" hint="Left empty: “Request this service”">
+      <Field label="Words of the button" hint="If left empty, the button says “Request this service”.">
         <input data-field="formLabel" maxLength={60} value={value.formLabel ?? ""} placeholder="Request this service" onChange={(e) => onChange({ formLabel: e.target.value || undefined })} />
       </Field>
       <div className="field">
@@ -797,6 +821,11 @@ function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams:
         <Suspense fallback={<p className="muted small">Loading the editor…</p>}>
           <RichEditor value={value.description ?? ""} labelledBy={`desc-${value.id}`} max={RICH_MAX} disabled={blocked} onChange={(html) => onChange({ description: html || undefined })} />
         </Suspense>
+        {/* offered, not filled in: the headings every sample service uses */}
+        {!plainOfHtml(value.description).trim() && (
+          <p className="field-suggestion">Suggested: describe {named}: what people get, what to prepare, how long it takes.{" "}
+            <button type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onChange({ description: USUAL_HEADINGS })}>Start with the usual headings</button></p>
+        )}
       </div>
     </>
   );

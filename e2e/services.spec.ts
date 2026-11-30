@@ -49,7 +49,7 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Services");
   await expect(card(page)).toHaveCount(6);
   await expect(page.locator(".svc-count")).toHaveText("6 services");
-  // each card: its name to its page, its summary, the team as a link and the front-door form
+  // each card: its name to its page, its summary, the team as a link and the request form
   const dns = card(page).filter({ hasText: "DNS record change" });
   await expect(dns.getByRole("link", { name: "DNS record change", exact: true })).toHaveAttribute("href", "#/service/dns-record-change");
   await expect(dns.locator(".svc-team")).toHaveText("Performed by DNS team");
@@ -78,8 +78,11 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(page).toHaveTitle(/^DNS record change · /);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("DNS record change");
   await expect(page.locator(".group-kicker")).toHaveText("Service");
-  await expect(page.locator(".svc-facts .svc-team")).toContainText("Performed by DNS team");
-  // the one main button of the view opens the front-door form in a new tab
+  // who performs it, without where the team belongs (that is on the team's page), then the button on a line of its own
+  await expect(page.locator(".svc-performed")).toHaveText("Performed by DNS team");
+  const performed = await page.locator(".svc-performed").boundingBox(), ask = await page.locator(".svc-ask .btn").boundingBox();
+  expect(ask!.y).toBeGreaterThan(performed!.y + performed!.height - 1);
+  // the one main button of the view opens the request form in a new tab
   const main = page.locator(".btn.primary");
   await expect(main).toHaveCount(1);
   await expect(main).toHaveText("Request this service");
@@ -101,7 +104,7 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(page).toHaveURL(/#\/team\/dns-team$/);
   const performs = page.locator(".group-services");
   await expect(performs.getByRole("heading")).toHaveText("Services this team performs");
-  await expect(performs.getByRole("link", { name: "DNS record change" })).toHaveAttribute("href", "#/service/dns-record-change");
+  await expect(performs.getByRole("link", { name: "DNS record change", exact: true })).toHaveAttribute("href", "#/service/dns-record-change");
   // a team without services shows no such section
   await open(page, "/team/fulfilment-team");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fulfilment team");
@@ -137,19 +140,30 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await page.getByRole("button", { name: "Add service" }).click();
   const checker = page.locator(".cat-issues");
   await expect(checker).toContainText("Choose the team that performs the service “Badge request”.");
-  await expect(checker).toContainText("Give the front-door form of the service “Badge request”: the link where people request it.");
+  await expect(checker).toContainText("Give the request form of the service “Badge request”: the link where people request it.");
   // a missing team is marked on "Performed by" and the keyboard lands there, never on the name
   await checker.getByRole("button", { name: /Choose the team that performs/ }).click();
   await expect(detail(page).getByLabel("Performed by")).toBeFocused();
   await expect(detail(page).getByLabel("Performed by")).toHaveAttribute("aria-invalid", "true");
   await expect(detail(page).locator('[data-field="name"]')).not.toHaveAttribute("aria-invalid", "true");
-  await checker.getByRole("button", { name: /Give the front-door form/ }).click();
-  await expect(detail(page).getByLabel("Front-door form")).toBeFocused();
+  await checker.getByRole("button", { name: /Give the request form/ }).click();
+  await expect(detail(page).getByLabel("Request form")).toBeFocused();
+  // what readers would miss is suggested at its field, never to fix
+  await expect(detail(page).locator(".field-suggestion")).toHaveText([
+    "Suggested: add a summary of “Badge request”. Readers see it on its card and in the box of a pattern.",
+    "Suggested: describe “Badge request”: what people get, what to prepare, how long it takes. Start with the usual headings",
+  ]);
+  await expect(checker).not.toContainText("summary");
   await detail(page).getByLabel("Summary").fill("A building badge for a new joiner.");
+  await expect(detail(page).locator(".field-suggestion")).toHaveCount(1);
+  // an address typed without its beginning gets https:// when the field is left
+  await detail(page).getByLabel("Request form").fill("forms.example.com/badge");
+  await detail(page).getByLabel("Request form").blur();
+  await expect(detail(page).getByLabel("Request form")).toHaveValue("https://forms.example.com/badge");
   await detail(page).getByLabel("Performed by").selectOption({ label: "Service Management" });
-  await detail(page).getByLabel("Front-door form").fill("forms.example.com/badge");
-  await expect(checker).toContainText("The front-door form of the service “Badge request” is not a whole link: write it with https:// at the start.");
-  await detail(page).getByLabel("Front-door form").fill("https://forms.example.com/badge");
+  await detail(page).getByLabel("Request form").fill("forms.example.com/badge");
+  await expect(checker).toContainText("The request form of the service “Badge request” is not a whole link: write it with https:// at the start.");
+  await detail(page).getByLabel("Request form").fill("https://forms.example.com/badge");
   await expect(checker).toHaveCount(0);
 
   // the description: typed with the keyboard, formatted with the buttons and shortcuts
@@ -185,6 +199,7 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await expect(detail(page).locator('[data-field="name"]')).toHaveValue("Badge request");
   await page.locator(".cat-save").getByRole("button", { name: "Save changes" }).click();
   await expect(page.locator(".cat-save-text")).toHaveCount(0);
+  await expect(page.locator(".toast", { hasText: "Saved. Everyone sees the change on Services now." })).toBeVisible();
 
   const saved = (await readCatalog(page)).services.find((s: { id: string }) => s.id === "badge-request");
   expect(saved).toEqual({
@@ -203,13 +218,15 @@ test("a service in a pattern: chosen on the editing screen, a box on the map and
   const { processes } = await (await request.get("/api/processes")).json();
   const src = processes.find((p: { id: string }) => p.id === "request-github-repository");
   const id = `${PREFIX}process`;
-  const res = await request.put(`/api/processes/${id}?base=0`, { data: { ...src, id, title: "Service box demo", status: "active" }, headers: CSRF });
-  expect(res.ok(), await res.text()).toBeTruthy();
   const step = src.steps.find((s: { actor: string }) => s.actor === "me");
+  // the step also names a tool: its block still shows the team that performs the service
+  const steps = src.steps.map((s: { id: string }) => s.id === step.id ? { ...s, tool: "github" } : s);
+  const res = await request.put(`/api/processes/${id}?base=0`, { data: { ...src, id, steps, title: "Service box demo", status: "active" }, headers: CSRF });
+  expect(res.ok(), await res.text()).toBeTruthy();
 
   await signIn(page, ALEX);
   await openEditor(page, "process", id, step.id);
-  await pickKind(page, "Service");
+  await pickKind(page, "Service request");
   const fieldsPanel = page.locator(".edit-fields");
   // to fix until a service is chosen, on its own field
   await expect(fieldsPanel.locator('[data-field="service"]')).toBeVisible();
@@ -219,22 +236,33 @@ test("a service in a pattern: chosen on the editing screen, a box on the map and
 
   await open(page, `/p/${id}/flow`);
   const block = page.locator(`.block[data-step="${step.id}"]`);
-  await expect(block.locator(".block-type")).toHaveText("Service");
+  await expect(block.locator(".block-type")).toHaveText("Service request");
+  // the team comes first, whole, before the tool and the time; screen readers hear "performed by"
+  await expect(block.locator(".block-meta > span").first()).toHaveClass("meta-service");
   await expect(block.locator(".meta-service")).toHaveText("Network team");
+  await expect(block.locator(".meta-tool")).toBeVisible();
+  const team = block.locator(".meta-service");
+  expect(await team.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy();
+  await expect(block.locator(".block-main")).toHaveAttribute("aria-label", /, Service request, performed by Network team, GitHub, 10 min/);
   await block.locator(".block-main").click();
   const box = page.locator(".drawer .svc-box");
   await expect(box.getByRole("link", { name: "Firewall rule change", exact: true })).toHaveAttribute("href", "#/service/firewall-rule-change");
-  await expect(box.locator(".svc-box-team")).toHaveText("Performed by Network team");
+  // worded as what to do: whom to ask, for what, and where to read what to prepare
+  await expect(box.locator(".svc-box-ask")).toHaveText("Ask the Network team: Firewall rule change");
+  await expect(box.getByRole("link", { name: "Read what to prepare before you ask" })).toHaveAttribute("href", "#/service/firewall-rule-change");
   await expect(box.getByRole("link", { name: "Request this service" })).toHaveAttribute("href", "https://forms.example.com/network/firewall-rule");
-  // the checklist has the same box
+  // the checklist has the same box, once also with the step's panel open beside it
   await open(page, `/p/${id}/list`);
   await expect(page.locator(".svc-box").getByRole("link", { name: "Request this service" })).toBeVisible();
+  await page.locator(`#step-${step.id} .step-titles`).click();
+  await expect(page.locator(".drawer")).toBeVisible();
+  await expect(page.locator(".svc-box")).toHaveCount(1);
   // and the service's page lists the process
   await open(page, "/service/firewall-rule-change");
   await expect(page.locator(".svc-used").getByRole("link", { name: "Service box demo" })).toBeVisible();
   // the skill tells agents where to request it
   const skill = await (await request.get(`/api/skills/process-${id}`)).json();
-  expect(skill.content).toContain("Request the service “Firewall rule change” from the team “Network team” through its front-door form: <https://forms.example.com/network/firewall-rule>");
+  expect(skill.content).toContain("Request the service “Firewall rule change” from the team “Network team” through its request form: <https://forms.example.com/network/firewall-rule>");
 });
 
 test("a service a pattern uses, and a team that performs services, cannot be removed: the refusal says who", async ({ request }) => {
@@ -393,6 +421,48 @@ test("Admin › Teams names the services a team performs, each leading to it und
   await expect(page).toHaveURL(/#\/service\/dns-record-change$/);
 });
 
+test("a service's empty description offers the usual headings, not filled in; Performed by is in order and the page is one link away", async ({ page }) => {
+  await signIn(page, ALEX);
+  await open(page, "/admin/services/dns-record-change");
+  await expect(detail(page).getByRole("link", { name: "See it as readers do" })).toHaveAttribute("href", "#/service/dns-record-change");
+  await expect(detail(page).getByLabel("Words of the button").locator("xpath=ancestor::*[contains(@class,'field')][1]")).toContainText("If left empty, the button says “Request this service”.");
+  await page.getByRole("button", { name: "New service" }).click();
+  await page.getByLabel("Name").fill("Badge request");
+  await page.getByRole("button", { name: "Add service" }).click();
+  const area = detail(page).locator(".rich-edit-area");
+  await expect(area).toHaveText("");
+  await detail(page).getByRole("button", { name: "Start with the usual headings" }).click();
+  await expect(area.getByRole("heading", { level: 3 })).toHaveText(["What you get", "What to prepare", "How long it takes"]);
+  await expect(detail(page).getByRole("button", { name: "Start with the usual headings" })).toHaveCount(0);
+  await page.locator(".cat-save").getByRole("button", { name: "Discard" }).click();
+});
+
+test("a team that performs a service and looks after nothing leads its page with it; a never-published draft counts as a draft", async ({ page, request }) => {
+  await signIn(page, SAM);
+  await open(page, "/team/dns-team");
+  const lead = page.locator(".group-services.leads");
+  await expect(lead.getByRole("link", { name: "DNS record change", exact: true })).toBeVisible();
+  await expect(lead.getByRole("link", { name: /^Request this service/ })).toHaveAttribute("href", "https://forms.example.com/dns/record-change");
+  await expect(page.locator(".group-reach")).toContainText("Through its service: DNS record change.");
+  // above "What this team looks after"
+  const services = (await lead.boundingBox())!, docs = (await page.locator(".group-docs").boundingBox())!;
+  expect(services.y).toBeLessThan(docs.y);
+
+  // a pattern never published that requests a service: under Used by as a draft, marked, not as a pattern
+  await login(request, ALEX);
+  const { processes } = await (await request.get("/api/processes")).json();
+  const gcp = processes.find((p: { id: string }) => p.id === "request-gcp-project");
+  const draft = { ...gcp, id: `${PREFIX}never`, title: "Never published demo", status: "draft", steps: gcp.steps.map((s: Record<string, unknown>, i: number) => (i === 0 ? { ...s, type: "service", service: "penetration-test" } : s)) };
+  const put = await request.put(`/api/processes/${draft.id}?base=0`, { data: draft, headers: CSRF });
+  expect(put.ok(), await put.text()).toBeTruthy();
+  await signIn(page, ALEX);
+  await open(page, "/admin/services/penetration-test");
+  await expect(detail(page).getByRole("heading", { name: "Used by 1 draft" })).toBeVisible();
+  const row = detail(page).locator(".cat-usage li", { hasText: "Never published demo" });
+  await expect(row.locator(".cat-not-published")).toHaveText("not published");
+  await expect(page.locator(".cat-item.on .cat-uses")).toHaveText("1");
+});
+
 test("a working draft keeps the service it requests: the panel says so before a save, the server refuses by name, and no \"removed\" stays beside the refusal", async ({ page, request }) => {
   test.setTimeout(90_000);
   await login(request);
@@ -406,7 +476,14 @@ test("a working draft keeps the service it requests: the panel says so before a 
     await signIn(page, ALEX);
     await open(page, "/admin/services/firewall-rule-change");
     await expect(detail(page).getByRole("heading", { name: "Used by 1 draft" })).toBeVisible();
-    await expect(detail(page).locator(".cat-draft-use")).toHaveText(["Unpublished changes to “Onboard a site to Akamai”a draft"]);
+    // a row like any other, marked as not published, opening the draft on the editing screen
+    const row = detail(page).locator(".cat-usage li", { hasText: "Onboard a site to Akamai" });
+    await expect(row.locator(".cat-not-published")).toHaveText("not published");
+    await expect(row.getByRole("link")).toHaveAttribute("href", "#/p/onboard-site-to-akamai/edit");
+    const pad = await row.getByRole("link").evaluate((e) => getComputedStyle(e).paddingLeft);
+    expect(parseFloat(pad)).toBeGreaterThanOrEqual(10);
+    // the count in the list counts it too
+    await expect(page.locator(".cat-item.on .cat-uses")).toHaveText("1");
     await expect(detail(page).getByRole("button", { name: "Remove this service" })).toBeDisabled();
     // a save that removes it anyway is refused, naming it by its name
     const res = await changeLists(request, (c) => { c.services = c.services.filter((s: { id: string }) => s.id !== "firewall-rule-change"); });

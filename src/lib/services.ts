@@ -3,7 +3,7 @@ import { plainOfHtml } from "./richText";
 
 /**
  * Services: what a team does for others on request, found and read in the place Services
- * (`#/services`, `#/service/:id`), requested through its front-door form, and requested by a step
+ * (`#/services`, `#/service/:id`), requested through its request form, and requested by a step
  * of a process (a step of the kind "service"). The pure parts of those pages live here.
  */
 
@@ -31,15 +31,28 @@ export function serviceWords(c: Pick<Catalog, "teams">, s: Service): string {
 }
 
 /**
- * The services the list shows: every word searched for is found (in any order), of the team
- * chosen if one is; by name.
+ * The services the list shows: every word searched for starts a word of the service (in any
+ * order), of the team chosen if one is; by name.
  */
 export function findServices(c: Pick<Catalog, "teams" | "services">, q: string | undefined, team?: string): Service[] {
-  const words = (q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const words = (q ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   return (c.services ?? [])
     .filter((s) => !team || s.team === team)
-    .filter((s) => { const text = serviceWords(c, s); return words.every((w) => text.includes(w)); })
+    .filter((s) => { const starts = wordsOf(serviceWords(c, s)); return words.every((w) => forms(w).some((f) => starts.some((t) => t.startsWith(f)))); })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * A word searched for and its stem without a common ending, so that "cache" finds "caching" and
+ * "requests" finds "request": each is matched at the start of a word ("port" finds "portal", not
+ * "support"). Other names for a service ("pentest") are not known yet.
+ */
+function forms(w: string): string[] {
+  const out = [w];
+  for (const end of ["ing", "ion", "es", "ed", "s", "e"]) if (w.length > end.length + 3 && w.endsWith(end)) out.push(w.slice(0, -end.length));
+  return out;
 }
 
 /** The teams that perform at least one service, by name: the choice of team on the list (shown once there are two or more). */
@@ -75,3 +88,9 @@ export function knownServicesView(c: Pick<Catalog, "teams" | "services">, v: { q
   if (!v.team || serviceTeams(c).some((t) => t.id === v.team)) return null;
   return v.q ? { q: v.q } : {};
 }
+
+/** Who a service box asks: "the DNS team" for a name that ends in "team", else the name as it is ("Cyber Security"). */
+export const askWho = (team: string): string => (/\bteam$/i.test(team.trim()) && !/^the\b/i.test(team.trim()) ? `the ${team.trim()}` : team.trim());
+
+/** The headings an empty description of a service is offered to start with (Admin › Services): those every sample service uses. */
+export const USUAL_HEADINGS = "<h3>What you get</h3><p></p><h3>What to prepare</h3><p></p><h3>How long it takes</h3><p></p>";

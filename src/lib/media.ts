@@ -105,3 +105,53 @@ export function pageFontFamily(): string {
   const root = getComputedStyle(document.documentElement).getPropertyValue("--font-family").trim();
   return root || getComputedStyle(document.body).fontFamily || "sans-serif";
 }
+
+/**
+ * Whether the top bar's places go into the Menu: when the portal's name, whole, the places and the
+ * rest of the bar do not fit its width (besides below 1120 pixels, where the CSS folds them
+ * always). The name is never cut to make the places fit. Widths in pixels: `name` is the whole
+ * name's own width, `brand` the rest of the brand (its logo and gap), `places` the row of places
+ * with its margin, `rest` the other parts of the bar (the theme switch, the account), `gaps` the
+ * gaps between all of them and `padding` the bar's own.
+ */
+export function barFolds(w: { bar: number; brand: number; name: number; places: number; rest: number; gaps: number; padding: number }): boolean {
+  return w.brand + w.name + w.places + w.rest + w.gaps + w.padding > w.bar + 0.5;
+}
+
+/**
+ * Follows `barFolds` for the top bar: measures it as it is laid out (the places stay laid out,
+ * unseen, while folded, so that the bar knows when they fit again) and again whenever it, its
+ * name or its places change size.
+ */
+export function useBarFolds(bar: React.RefObject<HTMLElement | null>, deps: unknown[]): boolean {
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      const brand = el.querySelector<HTMLElement>(":scope > .brand"), nav = el.querySelector<HTMLElement>(":scope > .nav");
+      if (!brand || !nav) return;
+      const name = brand.querySelector<HTMLElement>(".brand-name");
+      const shown = name && getComputedStyle(name).display !== "none";
+      const s = getComputedStyle(el);
+      const gap = parseFloat(s.columnGap) || 0;
+      // the parts of the bar as it is with its places: everything but the Menu
+      const parts = [...el.children].filter((c) => !c.classList.contains("menu-box") && getComputedStyle(c).display !== "none");
+      // the spacer takes what is left over: its gaps count, its width does not
+      const rest = parts.filter((c) => c !== brand && c !== nav && !c.classList.contains("spacer")).reduce((n, c) => n + c.getBoundingClientRect().width, 0);
+      const nameBox = shown ? name!.getBoundingClientRect().width : 0;
+      setFolded(barFolds({
+        bar: el.clientWidth, padding: parseFloat(s.paddingLeft) + parseFloat(s.paddingRight), gaps: Math.max(0, parts.length - 1) * gap,
+        brand: brand.getBoundingClientRect().width - nameBox, name: shown ? name!.scrollWidth : 0,
+        places: nav.scrollWidth + (parseFloat(getComputedStyle(nav).marginLeft) || 0), rest,
+      }));
+    };
+    check();
+    const watch = new ResizeObserver(check);
+    watch.observe(el);
+    el.querySelectorAll(":scope > .brand, :scope > .nav").forEach((c) => watch.observe(c));
+    document.fonts?.ready.then(check).catch(() => undefined);
+    return () => watch.disconnect();
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  return folded;
+}

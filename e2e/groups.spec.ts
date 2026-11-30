@@ -203,11 +203,11 @@ test("a group that does not exist, and an empty team", async ({ page }) => {
   await page.getByRole("link", { name: "Back to Teams" }).click();
   await expect(page).toHaveURL(/#\/teams$/);
 
-  // the DNS team: nothing known, no owner, nothing looked after
+  // the DNS team: no contact, no owner, nothing looked after; its service is the way to reach it
   await open(page, "/team/dns-team");
   await expect(page.locator(".group-kind")).toHaveText("Team");
   await expect(page.getByText("No description yet.")).toBeVisible();
-  await expect(reach(page)).toContainText("Nothing is known yet about how to reach them.");
+  await expect(reach(page)).toContainText("Through its service: DNS record change.");
   await expect(people(page)).toHaveText("No owner yet. Use the ways to reach them above.");
   await expect(members(page)).toHaveCount(0); // a team has no members
   await expect(docs(page).getByRole("heading", { level: 2 })).toHaveText("What this team looks after");
@@ -218,7 +218,7 @@ test("a group that does not exist, and an empty team", async ({ page }) => {
   // whoever may change its details is told how to add them
   await signIn(page, ALEX);
   await open(page, "/team/dns-team");
-  await expect(reach(page)).toContainText("Nothing is known yet. Use Edit details to add how people reach them.");
+  await expect(reach(page)).toContainText("Through its service: DNS record change. Use Edit details to add other ways.");
   // and may start a process the team owns
   await docs(page).getByRole("button", { name: "New pattern" }).click();
   const dialog = page.getByRole("dialog", { name: "New pattern" });

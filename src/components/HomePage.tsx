@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Compass, Eye, History, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowRight, Compass, ConciergeBell, Eye, History, ShieldCheck, Workflow } from "lucide-react";
 import type { Catalog, FeedbackByTarget, Process, Standard } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { sortBookmarks, useEngagement } from "../lib/engagement";
@@ -38,7 +38,7 @@ const wayHref = (catalog: Catalog, key: (typeof WAYS)[number]["key"], value: str
   return group && groupEntry(catalog, group, value) ? href({ page: "group", kind: group, id: value }) : href({ page: "search", [key]: [value] });
 };
 
-/** The start: one search over processes and standards, what is new and used, and ways to browse. */
+/** The start: one search over processes and standards, the three places (standards, services, patterns), what is new and used, and ways to browse. */
 export function HomePage({ processes, standards, feedback, meta }: {
   processes: Process[]; standards: Standard[];
   /** Open feedback per process and standard, for the bookmarked cards. */
@@ -60,6 +60,7 @@ export function HomePage({ processes, standards, feedback, meta }: {
   const count = (kind: string) => out.options.type.find((o) => o.value === kind)?.count ?? 0;
   const nProcesses = count("process");
   const nStandards = count("standard");
+  const nServices = catalog.services?.length ?? 0;
   const eng = useEngagement();
   const known = engagementKnown(eng); // until the use and the bookmarks are known, their sections stay away
   // the bookmarks, newest first; only what this person can see
@@ -81,8 +82,8 @@ export function HomePage({ processes, standards, feedback, meta }: {
       <div className="home-layout">
         <div className="home-main">
           <section className="home-search" aria-labelledby="home-title">
-            <h1 id="home-title">Find a pattern or a standard</h1>
-            <p className="lead">How to get something done, step by step, and the rules your work has to meet.</p>
+            <h1 id="home-title">Find a standard, a service or a pattern</h1>
+            <p className="lead">The rules your work must meet, what other teams do for you when you ask, and how to get something done yourself, step by step.</p>
             <SearchBox big autoFocus value={text} onChange={setText} onSubmit={startSearch} />
           </section>
 
@@ -96,11 +97,22 @@ export function HomePage({ processes, standards, feedback, meta }: {
               <span className="home-entry-count">{nStandards}<span className="search-sr"> standards</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
             </a>
+            {nServices > 0 && (
+              <a className="home-entry service" href={href({ page: "services" })}>
+                <span className="home-entry-icon service"><ConciergeBell size={20} aria-hidden="true" /></span>
+                <span className="home-entry-text">
+                  <span className="home-entry-kind">Services</span>
+                  <b>All services</b><span className="muted">What other teams do for you when you ask</span>
+                </span>
+                <span className="home-entry-count">{nServices}<span className="search-sr"> services</span></span>
+                <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
+              </a>
+            )}
             <a className="home-entry process" href={href({ page: "library" })}>
               <span className="home-entry-icon process"><Workflow size={20} aria-hidden="true" /></span>
               <span className="home-entry-text">
                 <span className="home-entry-kind">Patterns</span>
-                <b>All patterns</b><span className="muted">How to get something done</span>
+                <b>All patterns</b><span className="muted">How to get something done, step by step</span>
               </span>
               <span className="home-entry-count">{nProcesses}<span className="search-sr"> patterns</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />

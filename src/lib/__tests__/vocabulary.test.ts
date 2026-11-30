@@ -8,6 +8,7 @@ import { KIND_LABEL } from "../search";
 import { ROLES } from "../users";
 import { ACTION, describeEntry } from "../activity";
 import { roleLabel } from "../rights";
+import { STEP_META } from "../stepMeta";
 
 /**
  * "process" as a word a person reads, also at the end of a sentence ("Publish this process."), but
@@ -46,6 +47,16 @@ function appTexts(): { f: string; t: string }[] {
 }
 
 describe("the words people read", () => {
+  // "service" is the thing a team performs; the kind of step that asks for one is a "Service request",
+  // on the map, in the legend and the kind picker, and in the skill ("(service request, 1 working day)")
+  it("call the kind of step that asks a team a Service request, and nowhere a front-door form", () => {
+    expect(STEP_META.service.label).toBe("Service request");
+    const generator = fs.readFileSync(path.join(root, "../server/internal/skills/generate.go"), "utf8");
+    expect(generator).toMatch(/case "service":\s*return "service request"/);
+    const said = appTexts().filter(({ t }) => /front-door/i.test(t)).map(({ f, t }) => `${f}: ${t}`);
+    expect(said).toEqual([]);
+  });
+
   it("call a document of the kind process a pattern", () => {
     expect(KIND_NOUN.process).toEqual({ one: "pattern", many: "patterns" });
     expect([kindNoun("process"), kindNouns("process"), kindNoun("standard")]).toEqual(["pattern", "patterns", "standard"]);

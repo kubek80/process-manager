@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Bot, Check, FileText, Lightbulb, Pencil, Sparkles } from "lucide-react";
-import type { SkillPreview, TargetKind } from "../types";
+import type { Catalog, Process, SkillPreview, SkillPreviewFile, Standard, TargetKind } from "../types";
 import { ApiError, previewSkill, putSkillExtra } from "../lib/store";
 import { kindNoun } from "../lib/kinds";
-import type { SkillTip } from "../lib/skillTips";
+import { groupTips, TIP_GROUPS_SHOWN, type SkillTip, type TipGroupShown } from "../lib/skillTips";
+import { publishLines } from "../lib/editing";
 import { useChangeBlocked } from "../lib/session";
 import { MarkdownText, SkillText } from "./SkillText";
-import { CopyButton } from "./ui";
+import { CopyButton, scrollBehavior } from "./ui";
 
 /** How long after the last change the preview is asked for again. */
 export const PREVIEW_PAUSE = 700;
@@ -14,10 +15,11 @@ export const PREVIEW_PAUSE = 700;
 /**
  * The skill workbench of the editing screen: the skill (and for a standard its review agent) as it
  * would be generated from what is on the screen now, made by the server's generator and shown
- * formatted; what would make it better, each tip going to its field; and its extra guidance.
- * Nothing here is saved with the document: the preview stores nothing.
+ * formatted; what would make it better, grouped by what is missing, each place going to its field;
+ * and the extra guidance of each file. Nothing here is saved with the document: the preview stores
+ * nothing.
  */
-export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
+export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalog }: {
   kind: TargetKind;
   /** The document as edited now. */
   doc: { id: string } & Record<string, unknown>;
@@ -25,6 +27,9 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
   state: "draft" | "published" | "retired";
   tips: SkillTip[];
   goTo: (path: string) => void;
+  /** The version readers see now, for "What changed" when the skill differs from the published one. */
+  published?: Process | Standard;
+  catalog?: Catalog;
 }) {
   const noun = kindNoun(kind);
   const [preview, setPreview] = useState<SkillPreview | null>(null);
@@ -32,6 +37,7 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
   const [updating, setUpdating] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [allTips, setAllTips] = useState(false);
   const asked = useRef(0);
   const text = JSON.stringify(doc);
   // asked again a moment after the last change; an answer to an older question is dropped
@@ -55,9 +61,17 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
 
   const files = preview?.files ?? [];
   const file = files.find((f) => f.id === open) ?? files[0];
+  const word = (f?: SkillPreviewFile) => (f?.kind === "review-agent" ? "review agent" : "skill");
+  const groups = groupTips(tips);
+  const shown = allTips ? groups : groups.slice(0, TIP_GROUPS_SHOWN);
+  const changed = state === "published" && file?.published && !file.same && published ? publishLines(kind, published, doc as unknown as Process | Standard, catalog) : [];
+  const canWrite = state === "published" && !!preview?.canEditExtra && files.some((f) => f.published);
+  const toExtra = () => document.getElementById("wb-extra")?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   return (
     <div className="workbench">
-      <p className="workbench-lead">The skill an AI assistant gets from this {noun}, as it would be made from what is on the screen now. It is made again a moment after each change; it is not saved with the draft.</p>
+      <p className="workbench-lead">{kind === "standard"
+        ? <>A skill is a file engineers download from this standard’s Skills tab, so that their AI coding assistant meets the standard while it writes code. When requirements say what a violation looks like, there is also a review agent: a second file, for an assistant that checks pull requests against the standard. Below, both are shown as they would be made from what is on this screen now. Engineers get them when you publish.</>
+        : <>A skill is a file engineers download from this pattern’s Skills tab, so that their AI coding assistant follows the pattern for them. Below is the skill as it would be made from what is on this screen now. Engineers get it when you publish.</>}</p>
 
       <section className="workbench-tips" aria-labelledby="wb-tips">
         <h2 id="wb-tips"><Lightbulb size={16} aria-hidden="true" />To make the skill better</h2>
@@ -65,27 +79,34 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
           ? <p className="workbench-none"><Check size={15} aria-hidden="true" />The skill has what it needs from this {noun}.</p>
           : (
             <>
-              <p className="workbench-tips-lead">Not needed to save or publish: each is something the skill would use if the {noun} said it.</p>
-              <ul>
-                {tips.map((t) => (
-                  <li key={t.key}><button type="button" className="workbench-tip" onClick={() => goTo(t.path)}>
-                    <b>{t.where}</b><span>{t.text}</span>
-                  </button></li>
-                ))}
-              </ul>
+              <p className="workbench-tips-lead">None of these is needed to save or publish. Each place goes to its field.</p>
+              {shown.filter((g) => !g.agent).map((g) => <TipGroupView key={g.group} g={g} goTo={goTo} />)}
+              {shown.some((g) => g.agent) && <h3 className="workbench-tips-agent"><Bot size={14} aria-hidden="true" />For the review agent</h3>}
+              {shown.filter((g) => g.agent).map((g) => <TipGroupView key={g.group} g={g} goTo={goTo} />)}
+              {groups.length > TIP_GROUPS_SHOWN && (
+                <button type="button" className="btn small ghost workbench-more" aria-expanded={allTips} onClick={() => setAllTips(!allTips)}>
+                  {allTips ? "Show fewer" : `Show all ${tips.length} tips`}</button>
+              )}
             </>
           )}
+        {canWrite && <p className="workbench-to-extra">Something the assistant should know that no field holds? <button type="button" className="link-btn" onClick={toExtra}>Add extra guidance</button></p>}
       </section>
 
       <section className="workbench-skill" aria-labelledby="wb-skill">
         <h2 id="wb-skill">The skill</h2>
         <p className="workbench-state" role="status">
           {updating ? "Updating…" : problem ? "" : !preview ? "" : files.length === 0 ? "" : state === "draft"
-            ? `This is what the skill will say once the ${noun} is published.`
+            ? `This is what the ${files.length > 1 ? "skill and the review agent" : "skill"} will say once the ${noun} is published.`
             : state === "retired" ? `The ${noun} is retired, so people have no skill from it. This is what it would say if the ${noun} were brought back.`
-            : !file?.published ? `This ${file?.kind === "review-agent" ? "review agent" : "skill"} is new: people get it once the changes are published.`
-            : file.same ? "Same as the published skill." : "Differs from the published skill: people get this once the changes are published."}
+            : !file?.published ? `This ${word(file)} is new: people get it once the changes are published.`
+            : file.same ? `Same as the published ${word(file)}.` : `Differs from the published ${word(file)}: people get this once the changes are published.`}
         </p>
+        {!updating && changed.length > 0 && (
+          <details className="workbench-changes">
+            <summary>What changed</summary>
+            <ul>{changed.map((c, i) => <li key={i}>{c}</li>)}</ul>
+          </details>
+        )}
         {problem && (
           <p className="workbench-problem">{preview ? "Showing the last skill that could be made. " : ""}{problem.text}
             {problem.retry && <> <button type="button" className="btn small" onClick={() => setRefresh((n) => n + 1)}>Try again</button></>}</p>
@@ -99,53 +120,79 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo }: {
             })}
           </div>
         )}
-        {file && <SkillText key={file.id} text={file.content} label={`The ${file.kind === "review-agent" ? "review agent" : "skill"} as it would be made now`}
+        {file && <SkillText key={file.id} text={file.content} label={`The ${word(file)} as it would be made now`}
           tools={<CopyButton label="Copy" text={() => file.content} />} />}
       </section>
 
-      {file && <ExtraGuidance key={file.id} fileId={file.id} extra={file.extra} published={file.published} retired={state === "retired"} canEdit={!!preview?.canEditExtra} noun={noun}
-        onSaved={() => setRefresh((n) => n + 1)} />}
+      {files.length > 0 && (
+        <section className="skill-extra workbench-extra" aria-labelledby="wb-extra">
+          <h2 id="wb-extra" tabIndex={-1}><FileText size={15} aria-hidden="true" />{files.length > 1 ? "Extra guidance" : "Extra guidance for the skill"}</h2>
+          <p className="muted">{state === "retired"
+            ? `Advice for the AI assistant that has no field in the ${noun}. The ${noun} is retired: its extra guidance is kept and used again if it is brought back.`
+            : state === "draft"
+            ? `Advice for the AI assistant that has no field in the ${noun}. It belongs to the skill, so it can be added once the ${noun} is published and has one.`
+            : `Advice for the AI assistant that has no field in the ${noun}. It belongs to the published ${files.length > 1 ? "file" : "skill"}, not to the ${noun}, so it is added as soon as you save it, without Publish.`}</p>
+          {state !== "draft" && files.map((f) => (
+            <ExtraGuidance key={f.id} fileId={f.id} word={word(f)} own={files.length > 1} extra={f.extra} published={f.published} retired={state === "retired"}
+              canEdit={!!preview?.canEditExtra} placeholder={kind === "process" ? "e.g. Ask for the cost centre before step 1." : f.kind === "review-agent" ? "e.g. Do not report files under gen/: they are generated." : "e.g. Generated files under gen/ are exempt."}
+              onSaved={() => setRefresh((n) => n + 1)} />
+          ))}
+        </section>
+      )}
     </div>
   );
 }
 
-/** The extra guidance of one file: written here by whoever may write it, saved to the published skill at once. */
-function ExtraGuidance({ fileId, extra, published, retired, canEdit, noun, onSaved }: {
-  fileId: string; extra: string; published: boolean; retired: boolean; canEdit: boolean; noun: string; onSaved: () => void;
+/** One kind of tip: its sentence once, then the places it applies to, each a button to its field. */
+function TipGroupView({ g, goTo }: { g: TipGroupShown; goTo: (path: string) => void }) {
+  const id = useId();
+  return (
+    <div className="tip-group">
+      <p id={id}>{g.text}</p>
+      <ul className="tip-places">
+        {g.tips.map((t) => <li key={t.key}><button type="button" className="workbench-tip" aria-describedby={id} title={t.where} onClick={() => goTo(t.path)}>{t.where}</button></li>)}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * The extra guidance of one file, named after it ("Extra guidance for the review agent" when the
+ * standard has both): written here by whoever may write it, saved to that published file at once.
+ */
+function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, placeholder, onSaved }: {
+  fileId: string; word: string; own: boolean; extra: string; published: boolean; retired: boolean; canEdit: boolean; placeholder: string; onSaved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(extra);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const blocked = useChangeBlocked();
+  const name = `Extra guidance for the ${word}`;
   const save = async () => {
     setSaving(true); setError("");
     try { await putSkillExtra(fileId, value); setEditing(false); onSaved(); } catch (e) { setError(`${(e as Error).message} What you typed is still here.`); } finally { setSaving(false); }
   };
   return (
-    <section className="skill-extra workbench-extra" aria-labelledby="wb-extra">
-      <h2 id="wb-extra"><FileText size={15} aria-hidden="true" />Extra guidance</h2>
-      {retired
-        ? <p className="muted">The {noun} is retired: its extra guidance is kept and used again if it is brought back.</p>
-        : !published
-        ? <p className="muted">Extra guidance can be added once the {noun} is published and has a skill.</p>
-        : <p className="muted">Unlike the rest of this screen, extra guidance does not wait for Publish: it is saved to the published skill at once.</p>}
+    <div className="workbench-extra-file" role="group" aria-label={name}>
+      {own && <h3>{name}</h3>}
+      {!published && !retired && <p className="muted">Can be added once the {word} is published.</p>}
       {editing ? (
         <>
-          <textarea rows={5} value={value} maxLength={8000} onChange={(e) => setValue(e.target.value)} aria-label="Extra guidance" placeholder="e.g. Generated files under gen/ are exempt." />
+          <textarea rows={5} value={value} maxLength={8000} onChange={(e) => setValue(e.target.value)} aria-label={name} placeholder={placeholder} />
           {error && <p className="workbench-problem">{error}</p>}
           <div className="btn-row">
-            <button type="button" className="btn primary" disabled={saving || !!blocked} title={blocked || undefined} onClick={save}><Check size={15} />Save to the published skill</button>
+            <button type="button" className="btn" disabled={saving || !!blocked} title={blocked || undefined} onClick={save}><Check size={15} />Save to the published {word}</button>
             <button type="button" className="btn ghost" onClick={() => { setEditing(false); setValue(extra); setError(""); }}>Cancel</button>
           </div>
         </>
       ) : (
         <>
-          {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={5} /></div> : published && <p className="muted">None.</p>}
-          {published && canEdit && <button type="button" className="btn small" onClick={() => { setValue(extra); setEditing(true); }}><Pencil size={14} />{extra ? "Change" : "Add guidance"}</button>}
-          {published && !canEdit && <p className="muted small">Editors and the owners of its platform or practice write it.</p>}
+          {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={5} /></div> : published && canEdit && <p className="muted">None yet.</p>}
+          {published && !retired && canEdit && <button type="button" className="btn small" onClick={() => { setValue(extra); setEditing(true); }}><Pencil size={14} />{extra ? `Change the guidance for the ${word}` : `Add guidance for the ${word}`}</button>}
+          {published && !canEdit && !extra && <p className="muted small">None. Editors and the owners of its platform or practice write it.</p>}
         </>
       )}
-    </section>
+    </div>
   );
 }

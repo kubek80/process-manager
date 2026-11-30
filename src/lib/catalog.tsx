@@ -66,7 +66,11 @@ export function docCount(processes: number, standards: number): string {
 }
 
 /** Whether an entry of the lists can be removed, and if not, why. */
-export function removeHint(usedBy: string, members: number, noun: string): string {
+export function removeHint(usedBy: string, members: number, noun: string, hiddenOnly = 0): string {
+  // used only by drafts the person cannot see: theirs to change, not the person's (the server says the same)
+  if (hiddenOnly && !members) return hiddenOnly === 1
+    ? "Still used by a draft you cannot see. Whoever works on that draft has to take it out first; an editor of patterns and standards can tell you who."
+    : `Still used by ${hiddenOnly} drafts you cannot see. Whoever works on those drafts has to take it out first; an editor of patterns and standards can tell you who.`;
   const why: string[] = [];
   if (usedBy) why.push(`still used by ${usedBy}`);
   // a team has Owners only; a platform and a practice have owners and members

@@ -480,18 +480,18 @@ type Step struct {
 	Duration     string     `json:"duration,omitempty"`
 	Outcome      string     `json:"outcome,omitempty"`
 	SubProcess   *DocRef    `json:"subProcess,omitempty" jsonschema:"another pattern that describes this step"`
-	Service      *Service   `json:"service,omitempty" jsonschema:"the service this step requests from another team: request it through its front-door form"`
+	Service      *Service   `json:"service,omitempty" jsonschema:"the service this step requests from another team: request it through its request form"`
 	Resources    []Resource `json:"resources"`
 	Next         []Next     `json:"next" jsonschema:"steps that follow; empty: the pattern ends here"`
 }
 
-// Service is something a team does for others on request, requested through its front-door form.
+// Service is something a team does for others on request, requested through its request form.
 type Service struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Summary     string `json:"summary,omitempty"`
 	Team        *Ref   `json:"team,omitempty" jsonschema:"the team that performs it"`
-	Form        string `json:"form" jsonschema:"the front-door form: the link where people request it"`
+	Form        string `json:"form" jsonschema:"the request form: the link where people request it"`
 	FormLabel   string `json:"formLabel" jsonschema:"the words of the button that opens the form"`
 	Description string `json:"description,omitempty" jsonschema:"what people get, what to prepare and how long it takes, as plain text"`
 }

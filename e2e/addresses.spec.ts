@@ -39,7 +39,7 @@ test("an old bookmark of each kind opens what it meant, under today's address", 
 test("the corrected address replaces the old one: Back leaves it, never returns to it", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/");
-  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a standard, a service or a pattern" })).toBeVisible();
   await open(page, "/processes?pattern=api-first");
   await expect(page).toHaveURL(/#\/patterns\?architecture=api-first$/);
   await page.goBack();

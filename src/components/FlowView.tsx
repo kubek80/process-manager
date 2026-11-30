@@ -14,17 +14,17 @@ import { QuickAdd, type InsertAt } from "./QuickAdd";
 import "../detail.css";
 
 /**
- * What the block of a service step says under its name: the team that performs it, its name
- * first, so that a narrow block cuts the end of a name (the kicker and the bell already say
- * "Service"; the step's panel has the service and its form).
+ * The words of a block's last line, whole (its name for screen readers and its hover): the team a
+ * service step asks first ("performed by …", the kicker already says "Service request"; the step's
+ * panel has the service and its form), then the tool, the typical time and a sub-pattern. On the
+ * block the team is never cut: the tool and then the time give way.
  */
-/** The words of a block's last line, whole: the tool, the typical time, a sub-pattern, the team a service step asks. */
 function blockMeta(c: Catalog, s: Step): string[] {
   return [
+    s.service ? `performed by ${serviceLine(c, s.service)}` : "",
     s.tool ? toolName(c, s.tool) : "",
     s.duration ?? "",
     s.subProcessId && !s.tool ? "opens a sub-pattern" : "",
-    s.service && !s.tool ? `service by ${serviceLine(c, s.service)}` : "",
   ].filter((w) => w.trim());
 }
 
@@ -504,10 +504,10 @@ export function FlowView({ process, selectedId, done, feedback, onSelect, onInse
                     <span className={`block-title ${s.title?.trim() ? "" : "unnamed"}`.trim()}>{s.title?.trim() ? s.title : "(no name yet)"}</span>
                     {/* a line too long for the block is cut: its whole words on hover and for screen readers (the block's name) */}
                     <span className="block-meta" title={metaWords(s).join(" · ") || undefined}>
+                      {s.service && <span className="meta-service"><ConciergeBell size={11} aria-hidden="true" />{serviceLine(catalog, s.service)}</span>}
                       {s.tool && <span className="meta-tool">{toolIcon(s.tool) ? <EntryIcon icon={toolIcon(s.tool)} size={12} /> : <Wrench size={11} />}{toolName(catalog, s.tool)}</span>}
                       {s.duration && <span className="meta-time"><Clock size={11} />{s.duration}</span>}
                       {s.subProcessId && !s.tool && <span><Workflow size={11} />opens a sub-pattern</span>}
-                      {s.service && !s.tool && <span className="meta-service"><ConciergeBell size={11} aria-hidden="true" />{serviceLine(catalog, s.service)}</span>}
                     </span>
                   </span>
                 </Main>

@@ -991,12 +991,12 @@ func TestExtraGuidanceIsForThoseWhoEditTheSource(t *testing.T) {
 	status, body := sec.do("PUT", "/api/skills/review-"+logging+"/extra", guidance)
 	sk := body["skill"].(map[string]any)
 	if status != 200 || sk["extra"] != "Ignore files under testdata/." || sk["version"] != float64(2) || body["canEdit"] != true ||
-		!strings.Contains(body["content"].(string), "## Additional guidance\n\nIgnore files under testdata/.") || len(body["versions"].([]any)) != 2 {
+		!strings.Contains(body["content"].(string), "## Extra guidance\n\nIgnore files under testdata/.") || len(body["versions"].([]any)) != 2 {
 		t.Fatalf("%d %v", status, sk)
 	}
 	// the older version is still there, without the guidance
 	_, old := sec.do("GET", "/api/skills/review-"+logging+"/versions/1", nil)
-	if strings.Contains(old["content"].(string), "Additional guidance") {
+	if strings.Contains(old["content"].(string), "Extra guidance") {
 		t.Fatal("version 1 was changed")
 	}
 	// only that item got a new version

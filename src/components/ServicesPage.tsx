@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, Search } from "lucide-react";
 import type { Process } from "../types";
 import { useCatalog } from "../lib/catalog";
-import { partOf } from "../lib/groups";
 import { canManageLists, ownsServiceButCannotChange } from "../lib/rights";
 import { usePerms } from "../lib/session";
 import { findServices, formName, formWords, SERVICE_CHANGED_BY, knownServicesView, serviceOf, serviceTeams, serviceUses } from "../lib/services";
 import { go, href, type ServicesView } from "../lib/store";
-import { GroupLink, PartOf } from "./GroupParts";
+import { GroupLink } from "./GroupParts";
 import { RichText } from "./RichText";
 import { itemWords } from "../lib/diff";
 import "../group.css";
@@ -42,13 +41,13 @@ export function ServicesPage({ q, team }: ServicesView) {
       <div className="head-row">
         <div className="head-text">
           <h1>Services</h1>
-          <p className="lead">What teams do for others on request. Read what you get and what to prepare, then request it through its front-door form.</p>
+          <p className="lead">Work another team does for you when you ask: you fill in their form, they do it. A pattern is how to get something done yourself, step by step; a standard is a rule your work must meet.</p>
         </div>
       </div>
       {all.length === 0 ? (
         <div className="svc-empty">
           <p>No services are listed yet.</p>
-          {manager && <p className="muted">Add the first one in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>: its name, the team that performs it and its front-door form.</p>}
+          {manager && <p className="muted">Add the first one in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>: its name, the team that performs it and its request form.</p>}
         </div>
       ) : (
         <>
@@ -66,7 +65,7 @@ export function ServicesPage({ q, team }: ServicesView) {
           </div>
           <p className="svc-count muted" role="status">{shown.length === all.length ? `${all.length} service${all.length === 1 ? "" : "s"}` : `${shown.length} of ${all.length} services`}</p>
           {shown.length === 0
-            ? <p className="muted svc-none">No service matches. Try fewer words{team ? ", or any team" : ""}.</p>
+            ? <p className="muted svc-none">{text.trim() ? <>No service matches “{text.trim()}”.</> : "No service matches."} Try fewer words{team ? ", or any team" : ""}{text.trim() && <>, or look for it in <a href={href({ page: "search", q: text.trim() })}>patterns and standards</a></>}.</p>
             : (
               <ul className="svc-list">
                 {shown.map((s) => (
@@ -89,7 +88,7 @@ export function ServicesPage({ q, team }: ServicesView) {
 
 /**
  * The page of one service: what it is, the team that performs it, the one main button that opens
- * its front-door form, its description and the processes whose steps request it.
+ * its request form, its description and the processes whose steps request it.
  */
 export function ServicePage({ id, processes }: { id: string; processes: Process[] }) {
   const { catalog } = useCatalog();
@@ -107,12 +106,13 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
           {canManageLists(perms) && <a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a>}
         </div>
         {s.summary?.trim() ? <p className="lead group-lead">{s.summary}</p> : null}
-        {ownsServiceButCannotChange(perms, s.team) && <p className="muted small svc-changed-by">{SERVICE_CHANGED_BY}</p>}
-        <div className="svc-facts">
-          <p className="svc-team">Performed by {team ? <GroupLink kind="team" id={team.id}>{team.name}</GroupLink> : s.team}
-            {team && partOf(catalog, team).length > 0 && <span className="svc-team-part"> · <PartOf pieces={partOf(catalog, team)} /></span>}</p>
+        {/* who does it, then the way to ask on a line of its own, always in the same place; where the
+            team belongs is on the team's page */}
+        <p className="svc-team svc-performed">Performed by {team ? <GroupLink kind="team" id={team.id}>{team.name}</GroupLink> : s.team}</p>
+        <div className="svc-ask">
           <a className="btn primary svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={15} aria-hidden="true" /></a>
         </div>
+        {ownsServiceButCannotChange(perms, s.team) && <p className="muted small svc-changed-by">{SERVICE_CHANGED_BY}</p>}
       </header>
 
       <div className="svc-body">

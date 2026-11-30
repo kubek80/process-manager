@@ -70,7 +70,7 @@ ${types}
 - "tool": the id of the system used, ONLY from the TOOLS list below. If the tool in the text is not on the list, leave "tool" out and name the tool in "description".
 - "outcome": what exists after the step (ticket number, pull request, access).
 - "subProcessId": when a step is fully explained by one of the EXISTING PATTERNS, use type "subprocess" and set "subProcessId" to its id instead of repeating its steps.
-- "service": when a step asks another team for one of the SERVICES listed below (for example a DNS record change), use type "service" for a step of "me", set "service" to its id and do not repeat its front-door form in "url". Only a "service" step has "service".
+- "service": when a step asks another team for one of the SERVICES listed below (for example a DNS record change), use type "service" for a step of "me", set "service" to its id and do not repeat its request form in "url". Only a "service" step has "service".
 
 E. FLOW ("next")
 - "next" lists the steps that follow. The first step in "steps" is the start. A step with "next": [] ends the pattern. At least one step must end the pattern.

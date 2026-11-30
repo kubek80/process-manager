@@ -578,8 +578,10 @@ test("a long portal name never pushes the top bar over its edge", async ({ page,
       expect(await overlapping(page, ".topbar"), at).toEqual([]);
       const shown = bar.locator(".brand-name");
       if (width >= 1200) {
+        // never cut: when it and the places do not fit, the places go behind Menu
         await expect(shown, at).toBeVisible();
-        await expect(brand, at).toHaveAttribute("title", name); // cut with "…", the whole name as tooltip
+        expect(await shown.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), at).toBe(true);
+        await expect(brand, at).toHaveAttribute("title", name);
       } else await expect(shown, at).toBeHidden();
     }
   } finally {

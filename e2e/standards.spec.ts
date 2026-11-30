@@ -295,7 +295,7 @@ test("create a standard from a policy text with AI; it is a draft without skills
   await page.getByRole("tab", { name: "Skills" }).click();
   await expect(page.locator(".skill-picker").getByRole("tab")).toHaveCount(2); // a skill and a review agent
   await expect(page.locator(".skill-content h4")).toHaveText("Standard: Dependency updates");
-  await expect(page.locator(".skill-where code")).toHaveText(".claude/skills/standard-dependency-updates/SKILL.md");
+  await expect(page.locator(".skill-get code")).toHaveText(".claude/skills/standard-dependency-updates/SKILL.md");
 
   // retire it: the skills are withdrawn, the document stays for reference
   await page.getByRole("link", { name: "Edit", exact: true }).click();
@@ -306,6 +306,9 @@ test("create a standard from a policy text with AI; it is a draft without skills
   await page.locator(".edit-bar").getByRole("button", { name: "Back to reading" }).click();
   await expect(page.locator(".banner", { hasText: "This standard is retired" }).getByRole("link", { name: "Secure logging" })).toBeVisible();
   expect((await readSkill(page, "standard-dependency-updates")).skill.active).toBe(false);
+  // the Skills tab says why it is withdrawn and what that means for engineers
+  await page.getByRole("tab", { name: "Skills" }).click();
+  await expect(page.locator(".skill-panel .alert").first()).toContainText("“Dependency updates” was retired. Engineers can no longer find or download this skill; it comes back if the standard is brought back.");
 
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await more(page, "Delete…");

@@ -74,7 +74,7 @@ test("a pattern is tagged on the editing screen, shows its architectures in its 
   // the Publish list says the change in words
   await page.locator(".edit-bar").getByRole("button", { name: "Publish…" }).click();
   const dialog = page.getByRole("dialog", { name: /^Publish/ });
-  await expect(dialog).toContainText("Architectures: nothing → “Event-driven, Microservices”");
+  await expect(dialog).toContainText("Architectures set to “Event-driven, Microservices”");
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(editState(page)).toHaveAttribute("aria-label", /^Published\./);

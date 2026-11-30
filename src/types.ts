@@ -24,7 +24,7 @@ export interface Step {
   outcome?: string;
   resources?: Resource[];
   subProcessId?: string;
-  /** A step of the kind "service" requests this service of the lists (its front-door form is offered first). */
+  /** A step of the kind "service" requests this service of the lists (its request form is offered first). */
   service?: string;
   next: NextLink[];
 }
@@ -146,7 +146,7 @@ export interface Platform { id: string; name: string; contact?: string; contacts
 export interface Category { id: string; name: string; description?: string }
 export interface Tool { id: string; name: string; icon?: string; url?: string; description?: string }
 /**
- * Something a team does for others on request: `team` performs it, `form` is the front-door form
+ * Something a team does for others on request: `team` performs it, `form` is the request form
  * people request it through (`formLabel` the button's words, else "Request this service"),
  * `summary` one or two plain sentences, `description` rich text of the allow-list (`src/lib/richText.ts`).
  */

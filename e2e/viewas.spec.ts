@@ -217,7 +217,7 @@ test("while viewing, what would change something is greyed with the sentence, on
     const panel = page.locator(".skill-panel");
     await panel.getByRole("button", { name: "Add guidance" }).click();
     await panel.locator(".skill-extra textarea").fill("Typed while viewing.");
-    await disabledWithReason(panel.getByRole("button", { name: "Save and regenerate" }), "Alex Editor", "skill: Save and regenerate");
+    await disabledWithReason(panel.getByRole("button", { name: "Save to the published skill" }), "Alex Editor", "skill: Save to the published skill");
     await open(page, "/admin/tools");
     await page.getByRole("tab", { name: /^Tools/ }).click();
     // the fields of the entry show, take nothing, and say why

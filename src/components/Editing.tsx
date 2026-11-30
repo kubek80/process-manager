@@ -92,12 +92,13 @@ export function VersionTag({ meta, onOpen }: { meta?: DocMeta; onOpen: () => voi
 
 /**
  * Undo, redo, what changed, discard and save. Shown while there are unsaved edits; otherwise a
- * quiet "Saved". `blocked` is a reason why saving is not possible right now.
+ * quiet "Saved". `blocked` is a reason why saving is not possible right now; `onSaved` follows a
+ * save that went through (the lists say that everyone sees it now).
  */
-export function SaveBar<T>({ d, editor, blocked }: { d: Draft<T>; editor: boolean; blocked?: string }) {
+export function SaveBar<T>({ d, editor, blocked, onSaved }: { d: Draft<T>; editor: boolean; blocked?: string; onSaved?: () => void }) {
   const [note, setNote] = useState("");
   const undoButton = useRef<HTMLButtonElement>(null);
-  const save = async () => { if (await d.save(note)) setNote(""); };
+  const save = async () => { if (await d.save(note)) { setNote(""); onSaved?.(); } };
   // somebody who only reads sees nothing here - unless they did change something
   if (!editor && !d.dirty && !d.canUndo && !d.canRedo) return null;
   // Undo, Redo and the state at the end are always the same elements, so that the keyboard

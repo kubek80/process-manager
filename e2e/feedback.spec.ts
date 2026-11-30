@@ -128,3 +128,15 @@ test("a pattern editor closes feedback on any pattern; feedback on a step that c
   await expect(item.locator(".fb-stale")).toHaveCount(0);
   await expect(item).toContainText("Marked as fixed by Alex Editor");
 });
+
+test("the Feedback tab has one way to give feedback, and a standard's form starts on “Unclear”", async ({ page }) => {
+  await signIn(page, SAM);
+  await open(page, "/s/secure-logging/feedback");
+  await expect(page.getByRole("button", { name: "Give feedback" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Kind of feedback" }).getByRole("button", { name: "Unclear" })).toHaveAttribute("aria-pressed", "true");
+  await open(page, "/s/secure-logging/doc");
+  await expect(page.getByRole("button", { name: "Give feedback" })).toBeVisible();
+  // a pattern is followed and can fail: its form starts on "Doesn’t work"
+  await open(page, "/p/request-gcp-project/feedback");
+  await expect(page.getByRole("group", { name: "Kind of feedback" }).getByRole("button", { name: "Doesn’t work" })).toHaveAttribute("aria-pressed", "true");
+});

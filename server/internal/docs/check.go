@@ -343,11 +343,11 @@ func Check(kind string, body []byte, l Lists) error {
 			}
 			switch {
 			case strings.TrimSpace(s.Form) == "":
-				add("services[%d].form: Give the front-door form of %s: the link where people request it.", i, what)
+				add("services[%d].form: Give the request form of %s: the link where people request it.", i, what)
 			case utf8.RuneCountInString(s.Form) > 300:
-				add("services[%d].form: Shorten the front-door form of %s to at most 300 characters.", i, what)
+				add("services[%d].form: Shorten the request form of %s to at most 300 characters.", i, what)
 			case !ValidLink(s.Form):
-				add("services[%d].form: The front-door form of %s is not a whole link: write it with https:// at the start.", i, what)
+				add("services[%d].form: The request form of %s is not a whole link: write it with https:// at the start.", i, what)
 			}
 			if p := richtext.Check(s.Description, what); p != "" {
 				add("services[%d].description: %s", i, p)

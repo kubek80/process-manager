@@ -162,8 +162,12 @@ describe("the reader's list groups the teams", () => {
     expect(teamChoices(lists()).map((g) => `${g.label}: ${g.teams.map((t) => t.id).join(",")}`)).toEqual([
       "Books (Money): ledger", "Cards (Money): check,pay", "Wires (Infrastructure): net", "Guard (Trust): sec", "Loose pillar: lab", "Not in a pillar: ful",
     ]);
+    // without pillars, one group by name (Admin › Services' "Performed by" too)
     const flat = lists({ pillars: [] });
-    expect(teamChoices(flat)).toEqual([{ teams: flat.teams }]);
+    const names = teamChoices(flat)[0].teams.map((t) => t.name);
+    expect(teamChoices(flat)).toHaveLength(1);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    expect(names).toHaveLength(flat.teams.length);
   });
 });
 

@@ -7,7 +7,8 @@
 .svc-bar .search { flex: 1 1 280px; max-width: 520px; }
 .svc-bar select { flex: 0 1 280px; width: auto; min-width: 0; max-width: 100%; }
 .svc-count { margin: 12px 0 8px; }
-.svc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+/* at most as wide as a line of reading: the button stays near the words it belongs to */
+.svc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 920px; }
 .svc-card { display: flex; align-items: center; gap: 12px 20px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
 .svc-card-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
 .svc-card h2 { margin: 0; font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: var(--fw-strong); overflow-wrap: anywhere; }
@@ -28,8 +29,8 @@
 
 /* ---------- the page of a service ---------- */
 .service-kind { color: var(--text-3); }
-.svc-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
-.svc-facts .svc-team { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
+.svc-performed { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); margin-top: 2px; }
+.svc-ask { margin-top: 10px; }
 .svc-body { display: grid; gap: 28px; margin-top: 28px; }
 @media (min-width: 1000px) { .svc-body { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 24px 40px; align-items: start; } }
 .svc-description, .svc-used { display: grid; gap: 12px; min-width: 0; }
@@ -43,6 +44,8 @@
 @media (min-width: 1000px) {
   .group-body:has(.group-services) { grid-template-rows: auto auto 1fr; grid-template-areas: "docs reach" "docs services" "docs people"; }
   .group-body .group-services { grid-area: services; }
+  /* a team that looks after nothing else leads with its services, in the wide column */
+  .group-body:has(.group-services.leads) { grid-template-rows: auto auto 1fr; grid-template-areas: "services reach" "services people" "docs people"; }
 }
 /* the same box as "How to reach them" beside it */
 .group-services { display: grid; gap: 12px; min-width: 0; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
@@ -50,14 +53,17 @@
 @media print { .group-services { border: 0; padding: 0; margin-bottom: 14px; } }
 .group-service-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .group-service-list li { display: grid; gap: 2px; }
+.group-services.leads { order: -1; }
+.group-services.leads .group-service-list { gap: 14px; }
+.group-services.leads .svc-request { justify-self: start; margin-top: 6px; }
 
 /* ---------- the box of a service step (its panel, the checklist, print) ---------- */
 .svc-box { display: grid; gap: 8px; justify-items: start; border: 1px solid var(--line-strong); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
 .svc-box-head { display: flex; align-items: flex-start; gap: 10px; }
 .svc-box-head > svg { color: var(--c, var(--step-system)); flex: none; margin-top: 2px; }
-.svc-box-head > div { display: grid; gap: 1px; min-width: 0; }
+.svc-box-ask { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.svc-box-prepare { font-weight: var(--fw-medium); }
 .svc-box-name { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
-.svc-box-team { color: var(--text-3); }
 .svc-box-summary { margin: 0; color: var(--text-2); }
 .svc-box.missing { display: flex; align-items: center; gap: 10px; }
 .svc-box.missing p { margin: 0; }

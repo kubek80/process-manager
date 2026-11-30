@@ -42,7 +42,8 @@ export function FeedbackForm({ target, itemId, pickItem, onDone, autoFocus }: {
   const blocked = useChangeBlocked(); // viewing as somebody else: what is typed stays, Send is unavailable
   useEffect(() => { if (autoFocus) field.current?.focus(); }, [autoFocus]);
   const actions = useFeedbackActions();
-  const [kind, setKind] = useState<FeedbackKind>("broken");
+  // the first kind fits what it is about: a pattern is followed and can fail; a rule is more often unclear
+  const [kind, setKind] = useState<FeedbackKind>(target.kind === "standard" ? "unclear" : "broken");
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(itemId ?? "");
   const [sent, setSent] = useState(false);

@@ -8,7 +8,7 @@ import { formatDate } from "../lib/dates";
 import { useChangeBlocked, usePerms } from "../lib/session";
 import { canDraft, type Belongs } from "../lib/rights";
 import { href } from "../lib/store";
-import { askForWorkbench } from "../lib/skillTips";
+import { askForWorkbench, withdrawnWords } from "../lib/skillTips";
 import { kindNoun, kindNouns } from "../lib/kinds";
 import { MarkdownText, SkillText } from "./SkillText";
 
@@ -22,8 +22,19 @@ export function skillPurpose(kind: keyof typeof SKILL_KIND, sourceKind: TargetKi
     : "Lets an AI coding assistant write code that meets this standard.";
 }
 
-/** One generated skill or review agent: its text, its versions and the hand-written extra guidance. */
-export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => void }) {
+/** The example in an empty box of extra guidance: one that fits the file. */
+export function extraPlaceholder(kind: keyof typeof SKILL_KIND, sourceKind: TargetKind): string {
+  if (kind === "review-agent") return "e.g. Do not report files under gen/: they are generated.";
+  return sourceKind === "process" ? "e.g. Ask for the cost centre before step 1." : "e.g. Generated files under gen/ are exempt.";
+}
+
+/**
+ * One generated skill or review agent: what to do with it (download, and where to save it), its
+ * text, its versions and the hand-written extra guidance. On a document's Skills tab (`onTab`) its
+ * head does not repeat the document's title, which the page already shows; `withdrawn` says why
+ * it is withdrawn (`withdrawnWords`).
+ */
+export function SkillPanel({ id, onChanged, onTab, withdrawn }: { id: string; onChanged?: () => void; onTab?: boolean; withdrawn?: string }) {
   const [detail, setDetail] = useState<SkillDetail | null>(null);
   const [version, setVersion] = useState(0); // 0 = latest
   const [content, setContent] = useState("");
@@ -44,6 +55,8 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
   if (!detail) return <Loading />;
   const { skill, versions, canEdit } = detail;
   const K = SKILL_KIND[skill.kind];
+  const word = K.label.toLowerCase();
+  const noun = kindNoun(skill.sourceKind);
   const show = async (v: number) => {
     if (v === 0) { setVersion(0); setContent(detail.content); return; }
     // on failure the version that was shown stays: an error is never shown as if it were the skill
@@ -56,62 +69,61 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
       setDetail(d); setContent(d.content); setVersion(0); setEditing(false); onChanged?.();
     } catch (e) { setSaveError((e as Error).message); /* what was typed stays in the field */ } finally { setSaving(false); }
   };
+  const shownVersion = versions.find((v) => v.version === (version || skill.version));
 
   return (
     <div className="skill-panel">
       <header className="skill-head">
         <span className={`skill-icon ${skill.kind}`}><K.icon size={20} /></span>
         <div>
-          <span className="eyebrow">{K.label}{!skill.active && " · withdrawn"}</span>
-          <h3>{skill.title}</h3>
+          {onTab ? <h3>{K.label}{!skill.active && " · withdrawn"}</h3> : <><span className="eyebrow">{K.label}{!skill.active && " · withdrawn"}</span><h3>{skill.title}</h3></>}
           <p className="skill-purpose">{skillPurpose(skill.kind, skill.sourceKind)}</p>
         </div>
       </header>
-      <details className="skill-where">
-        <summary>Where to put it</summary>
-        <p>Download the file and save it in the repository you work in, as <code>{skill.path}</code>. The AI coding assistant finds it there by itself; to update it, download it again.</p>
-      </details>
-      {!skill.active && <Alert tone="warning" title="Withdrawn">Its source is a draft, retired or deleted. The last version is kept for reference.</Alert>}
+      {!skill.active && <Alert tone="warning" title="Withdrawn">{withdrawn ?? `Its ${noun} is no longer published. Engineers can no longer find or download this skill. The last version is kept for reference.`}</Alert>}
 
+      {/* the one thing an engineer needs: download it and where to save it, unfolded beside the button */}
+      <div className="skill-get">
+        <a className="btn" href={`/api/skills/${skill.id}/download${version ? `?version=${version}` : ""}`} download><Download size={16} />{version ? `Download version ${version}` : "Download"}</a>
+        <p>Save it as <code>{skill.path}</code> in your repository. Your AI coding assistant finds it there by itself; download it again after the {noun} changes.</p>
+      </div>
       <div className="skill-bar">
-        <label className="skill-version">Version
+        <label className="skill-version">{K.label} version
           <select value={version} onChange={(e) => show(Number(e.target.value))}>
             <option value={0}>{skill.version} (latest)</option>
             {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)}</option>)}
           </select>
         </label>
-        {/* which version of the process or standard this text was made from */}
-        {(() => {
-          const shown = versions.find((v) => v.version === (version || skill.version));
-          return shown ? <span className="muted small skill-source">made from version {shown.sourceVersion} of the {kindNoun(skill.sourceKind)}</span> : null;
-        })()}
+        {/* which version of the pattern or standard this text was made from */}
+        {shownVersion && <span className="muted small skill-source">made from version {shownVersion.sourceVersion} of the {noun}</span>}
         <span className="spacer" />
         <CopyButton label="Copy" text={() => content} />
-        {/* the version shown: the latest, or the older one chosen above */}
-        <a className="btn" href={`/api/skills/${skill.id}/download${version ? `?version=${version}` : ""}`} download><Download size={16} />{version ? `Download version ${version}` : "Download"}</a>
       </div>
-      <SkillText text={content} label={`What the ${K.label.toLowerCase()} says`} />
+      <SkillText text={content} label={`What the ${word} says`} />
 
-      <section className="skill-extra">
-        <h4><FileText size={15} />Extra guidance <span className="muted">added to every new version, kept when the source changes</span></h4>
-        {editing ? (
-          <>
-            <textarea rows={5} value={extra} maxLength={8000} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Generated files under gen/ are exempt." aria-label="Extra guidance" />
-            {/* a withdrawn skill makes no new version now: the guidance waits for the source to be published again */}
-            {!skill.active && <p className="muted small">This skill is withdrawn: the guidance is kept and goes into the skill once its {kindNoun(skill.sourceKind)} is published again.</p>}
-            {saveError && <LoadError what="The guidance was not saved." error={`${saveError} What you typed is still here.`} />}
-            <div className="btn-row">
-              <button className="btn primary" disabled={saving || !!blocked} title={blocked || undefined} onClick={saveExtra}><Check size={15} />{skill.active ? "Save and regenerate" : "Save the guidance"}</button>
-              <button className="btn ghost" onClick={() => { setEditing(false); setExtra(skill.extra); setSaveError(""); }}>Cancel</button>
-            </div>
-          </>
-        ) : (
-          <>
-            {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={5} /></div> : <p className="muted">None.</p>}
-            {canEdit && <button className="btn small" onClick={() => setEditing(true)}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
-          </>
-        )}
-      </section>
+      {/* a reader who cannot add any is not shown an empty section */}
+      {(skill.extra || canEdit) && (
+        <section className="skill-extra">
+          <h4><FileText size={15} />Extra guidance from the owners <span className="muted">kept in every new version of the {word}</span></h4>
+          {editing ? (
+            <>
+              <textarea rows={5} value={extra} maxLength={8000} onChange={(e) => setExtra(e.target.value)} placeholder={extraPlaceholder(skill.kind, skill.sourceKind)} aria-label={`Extra guidance for the ${word}`} />
+              {/* a withdrawn skill makes no new version now: the guidance waits for the document to be published again */}
+              {!skill.active && <p className="muted small">This {word} is withdrawn: the guidance is kept and goes into it once its {noun} is published again.</p>}
+              {saveError && <LoadError what="The guidance was not saved." error={`${saveError} What you typed is still here.`} />}
+              <div className="btn-row">
+                <button className="btn" disabled={saving || !!blocked} title={blocked || undefined} onClick={saveExtra}><Check size={15} />{skill.active ? `Save to the published ${word}` : "Save the guidance"}</button>
+                <button className="btn ghost" onClick={() => { setEditing(false); setExtra(skill.extra); setSaveError(""); }}>Cancel</button>
+              </div>
+            </>
+          ) : (
+            <>
+              {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={5} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
+              {canEdit && <button className="btn small" onClick={() => setEditing(true)}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }
@@ -141,15 +153,20 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   if (list.length === 0) return (
     <div className="skills-empty">
       <Sparkles size={22} />
-      <p><b>No skill yet.</b> Skills are generated when the {kindNoun(kind)} is active. Drafts and retired {kindNouns(kind)} have none.
+      <p><b>No skill yet.</b> A skill is made when the {kindNoun(kind)} is published. Drafts and retired {kindNouns(kind)} have none.
         {improve && improveLink("See the skill it will become")}</p>
     </div>
   );
   return (
     <div className="skills-tab">
-      <p className="lead small">Generated from this {kindNoun(kind)} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.
+      <p className="lead small">{kind === "process"
+        ? "Download the skill so that an AI coding assistant follows this pattern for you."
+        : list.length > 1
+        ? "Download the skill so that an AI coding assistant meets this standard while it writes code, or the review agent so that it checks pull requests against it."
+        : "Download the skill so that an AI coding assistant meets this standard while it writes code."} {list.length > 1 ? "Both are" : "It is"} made again each time the {kindNoun(kind)} is published.
         {improve && improveLink("Improve this skill")}</p>
-      <div className="skill-picker" role="tablist">
+      {/* a choice only when there is one to make: a pattern has one file */}
+      {list.length > 1 && <div className="skill-picker" role="tablist" aria-label="Files">
         {list.map((s) => {
           const K = SKILL_KIND[s.kind];
           return (
@@ -158,8 +175,9 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
             </button>
           );
         })}
-      </div>
-      {current && <SkillPanel key={current.id} id={current.id} onChanged={load} />}
+      </div>}
+      {current && <SkillPanel key={current.id} id={current.id} onChanged={load} onTab
+        withdrawn={current.active ? undefined : withdrawnWords(kind, revision as { title?: string; status?: string } | undefined)} />}
     </div>
   );
 }

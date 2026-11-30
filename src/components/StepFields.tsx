@@ -484,7 +484,7 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
   const groups = [...byTeam.values()].sort((a, b) => a.name.localeCompare(b.name));
   const unnamed = !step.title.trim() || step.title === EXAMPLE.newStep || step.title === EXAMPLE.firstStep;
   return (
-    <Field label="Service" hint="The service this step requests from the team that performs it; readers get its front-door form">
+    <Field label="Service" hint="The service this step requests from the team that performs it; readers get its request form">
       <select data-field="service" value={step.service ?? ""} onChange={(e) => {
         const id = e.target.value || undefined;
         const chosen = services.find((s) => s.id === id);

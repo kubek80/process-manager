@@ -34,7 +34,7 @@ describe("the allow-list of rich text", () => {
       expect(validWebLink(c.link), `web ${JSON.stringify(c.link)}`).toBe(c.web);
       expect(validHref(c.link), `href ${JSON.stringify(c.link)}`).toBe(c.href);
       expect(isWebLink(c.link), `contact ${JSON.stringify(c.link)}`).toBe(c.web);
-      // the schema's pattern says the same, for a front-door form
+      // the schema's pattern says the same, for a request form
       if (c.link) {
         const c2 = { ...catalog, services: [{ id: "s", name: "S", team: catalog.teams[0].id, form: c.link }] };
         expect(validateCatalog(c2).length === 0, `schema ${JSON.stringify(c.link)}`).toBe(c.web);

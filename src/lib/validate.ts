@@ -302,7 +302,7 @@ export function validateCatalog(data: unknown): Issue[] {
   c.teams.forEach((t, i) => { if (t.pillar && !(c.pillars ?? []).some((x) => x.id === t.pillar)) issues.push({ level: "error", path: `teams[${i}].pillar`, message: unknownGroupSentence("team", t, t.pillar) }); });
   (c.pillars ?? []).forEach((p, i) => { if (p.tribe && !(c.tribes ?? []).some((x) => x.id === p.tribe)) issues.push({ level: "error", path: `pillars[${i}].tribe`, message: unknownGroupSentence("pillar", p, p.tribe) }); });
   (c.tribes ?? []).forEach((t, i) => { if (t.domain && !(c.domains ?? []).some((x) => x.id === t.domain)) issues.push({ level: "error", path: `tribes[${i}].domain`, message: unknownGroupSentence("tribe", t, t.domain) }); });
-  // a service is performed by a team of the list (the front-door form and the size of the
+  // a service is performed by a team of the list (the request form and the size of the
   // description are the format's; what the description holds is cleaned before it is saved)
   (c.services ?? []).forEach((s, i) => { if (s.team && !c.teams.some((t) => t.id === s.team)) issues.push({ level: "error", path: `services[${i}].team`, message: unknownTeamSentence(s, s.team) }); });
   // its description is rich text of the allow-list: refused as the server refuses it (richCheck,

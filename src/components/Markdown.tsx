@@ -26,7 +26,7 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
     <div className="markdown">
       {meta.length > 0 && (
         <aside className="md-front" aria-label="What the assistant reads first">
-          <p className="md-front-title">What the assistant reads first</p>
+          <p className="md-front-title">What the assistant reads first<span className="md-front-why">: it decides from this alone whether the skill fits the work</span></p>
           <dl>{meta.map((m) => <div key={m.key}><dt>{FRONT_MATTER_WORDS[m.key] ?? m.key}</dt><dd>{m.value}</dd></div>)}</dl>
         </aside>
       )}

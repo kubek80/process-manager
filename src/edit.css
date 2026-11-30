@@ -422,6 +422,8 @@
 .publish-body .mini-title { margin-top: 0; }
 .publish-changes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: var(--fs-md); line-height: var(--lh-md); max-height: 40vh; overflow: auto; overflow-wrap: anywhere; }
 .publish-sentence { display: flex; align-items: center; gap: 8px; font-weight: var(--fw-medium); color: var(--text); }
+.publish-skill { align-items: flex-start; font-weight: var(--fw-regular); color: var(--text-2); margin-top: -4px; }
+.publish-skill > svg { flex: none; margin-top: 3px; }
 
 @media (max-width: 1279px) {
   .panel-scrim { display: block; position: absolute; inset: 0; z-index: 15; background: var(--scrim); }
@@ -527,6 +529,12 @@ body:has(.edit-screen) .toasts { width: min(480px, calc(100vw - 32px)); }
 body:has(.edit-screen) .toast p span { white-space: pre-line; }
 /* the answer the screen just spoke of: briefly marked where it is changed */
 .path-row.flash { border-radius: 8px; animation: row-flash 2.4s ease-out; }
+/* the field a skill tip went to: a moment in the brand's soft tone (not a problem, not a warning), and
+   the ring of the keyboard on its control also after a click (showVisited in EditFrame) */
+.visited-field { border-radius: 8px; animation: visited-field 2.4s ease-out; }
+@keyframes visited-field { 0%, 60% { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+.visited-focus:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .visited-field { animation: none; background: var(--accent-soft); } }
 @keyframes row-flash { 0%, 60% { background: var(--warn-bg); box-shadow: 0 0 0 4px var(--warn-bg); } 100% { background: transparent; box-shadow: 0 0 0 4px transparent; } }
 @media (prefers-reduced-motion: reduce) { .path-row.flash { animation: none; background: var(--warn-bg); } }
 /* the delete button just after a selection changed: visibly not yet available */
@@ -576,12 +584,24 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 .workbench-tips { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
 .workbench-tips h2 svg { color: var(--accent); }
 .workbench-tips-lead { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.workbench-tips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.workbench-tip { display: grid; gap: 2px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: var(--fs-md); line-height: var(--lh-md); cursor: pointer; }
-.workbench-tip b { font-weight: var(--fw-medium); color: var(--accent); }
-.workbench-tip span { color: var(--text-2); }
-.workbench-tip:hover { border-color: var(--line-strong); }
+/* a kind of tip: its sentence once, then the places it applies to as small buttons in a row */
+.tip-group { display: grid; gap: 5px; }
+.tip-group > p { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text); }
+.tip-places { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.workbench-tip { max-width: 100%; text-align: left; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--control-line); background: var(--surface); color: var(--accent); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workbench-tip:hover { border-color: var(--accent); }
 .workbench-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.workbench-tips-agent { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); color: var(--text-2); }
+.workbench-more { justify-self: start; }
+.workbench-to-extra { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.workbench-to-extra button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: var(--fw-medium); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.workbench-changes { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-2); }
+.workbench-changes summary { cursor: pointer; color: var(--accent); font-weight: var(--fw-medium); width: max-content; }
+.workbench-changes ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.workbench-extra-file { display: grid; gap: 8px; justify-items: start; }
+.workbench-extra-file + .workbench-extra-file { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.workbench-extra-file h3 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-strong); }
+.workbench-extra-file textarea, .workbench-extra-file .skill-extra-text { justify-self: stretch; }
 .workbench-none { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 .workbench-none svg { color: var(--good); }
 .workbench-skill { display: grid; gap: 8px; min-width: 0; }

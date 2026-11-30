@@ -135,7 +135,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
           {drafts && <a className="btn primary" href={editHref}><Pencil size={16} />Edit</a>}
         </>}>
         {status !== "draft" && <DocEngagement kind="process" id={process.id} title={doc.title} summary={doc.summary} actions={!actionsOnTabs}
-          open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={giveFeedback} />}
+          open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
       </DocHead>
 
       <DraftLine meta={meta} status={status} editHref={drafts ? editHref : undefined} noun="pattern"
@@ -151,7 +151,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         {view === "flow" && hint.show && !step && (
           <p className="map-hint"><MousePointerClick size={15} aria-hidden="true" /><span><b>{coarse ? "Tap a step" : "Select a step"}</b> for what to do</span></p>
         )}
-        {actionsOnTabs && status !== "draft" && <DocActions kind="process" id={process.id} title={doc.title} summary={doc.summary} onFeedback={giveFeedback} />}
+        {actionsOnTabs && status !== "draft" && <DocActions kind="process" id={process.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
       </div>
 
       {(printing || view === "flow" || view === "list") && hasExtras && (
@@ -170,7 +170,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
 
       {step && !printing && (view === "flow" || view === "list") && (
         <StepDrawer process={doc} all={all} step={step} feedback={feedback} reporting={reporting} setReporting={setReporting}
-          onClose={() => setSelected(null)} onSelect={select} />
+          onClose={() => setSelected(null)} onSelect={select} beside={view === "list"} />
       )}
 
       {flagged && (

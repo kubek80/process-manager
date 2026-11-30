@@ -27,6 +27,7 @@ import { chooseDialog, confirmDialog, ErrorBoundary, Field, LoadError, Loading, 
 import { BrandLogo } from "./components/Brand";
 import { ViewAsBand, ViewingWatch } from "./components/ViewAsBand";
 import { chooseDark, refreshLook, startLook, useLook } from "./lib/theme";
+import { useBarFolds } from "./lib/media";
 import "./theme.css";
 import { kindNoun, sortedPlaces } from "./lib/kinds";
 
@@ -600,7 +601,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   const places: Place[] = sortedPlaces([
     { key: "home", pages: ["home", "search"], href: href({ page: "home" }), label: "Home", title: "Home: search patterns and standards", icon: Search },
     { key: "standards", pages: ["standards", "standard"], href: href({ page: "standards" }), label: "Standards", title: "Standards", icon: ShieldCheck },
-    { key: "services", pages: ["services", "service"], href: href({ page: "services" }), label: "Services", title: "Services: what teams do for others on request, and their front-door forms", icon: ConciergeBell },
+    { key: "services", pages: ["services", "service"], href: href({ page: "services" }), label: "Services", title: "Services: what teams do for others on request, and their request forms", icon: ConciergeBell },
     { key: "library", pages: ["library", "process"], href: href({ page: "library" }), label: "Patterns", title: "Patterns: the proven ways of getting something done", icon: LayoutGrid },
     { key: "requests", pages: ["requests"], href: href({ page: "requests" }), label: "Requests", title: "Requests: ask for a pattern or standard that is missing, vote for what others asked for", icon: Lightbulb },
     ...(mine.length > 0 ? [{ key: "mine", pages: ["mine"], href: href({ page: "mine" }), label: "My responsibilities", title: minePl.title, icon: ClipboardCheck, count: waiting,
@@ -610,6 +611,10 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     { key: "guide", pages: ["guide"], href: href({ page: "guide" }), label: "Guide", title: "Guide", icon: BookOpen },
     ...(canOpenAdmin(perms) ? [{ key: "admin", pages: ["admin"], href: href({ page: "admin", section: perms.admin ? "access" : "lists" }), label: "Admin", title: "Admin", icon: Settings2 }] : []),
   ]);
+
+  // the places go into the Menu when they and the portal's whole name do not fit (never cutting the name)
+  const bar = useRef<HTMLElement>(null);
+  const barFolded = useBarFolds(bar, [editing, places.map((p) => p.key).join(","), name, waiting]);
 
   // an address of the lists that is not the right one (the wrong place, an unknown list, an older
   // address) is replaced by the right one, in place: never a new entry of the history
@@ -629,7 +634,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     <CatalogContext.Provider value={catalogApi}>
     <FeedbackContext.Provider value={actions}>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); skipToPage(); }}>Skip to the page</a>
-      {!editing && <header className="topbar">
+      {!editing && <header ref={bar} className={`topbar ${barFolded ? "nav-folded" : ""}`.trim()}>
         <a className="brand" href="#/" aria-label={name} title={name}>
           <BrandLogo look={look} />
           <span className="brand-name">{name}</span>

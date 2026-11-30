@@ -17,6 +17,7 @@ import { ThemeSection } from "./ThemeSection";
 import { LoadError, Loading, useScrollFade } from "./ui";
 import { formatDate, formatDateTime } from "../lib/dates";
 import { kindNoun } from "../lib/kinds";
+import { withdrawnCount, withdrawnWords } from "../lib/skillTips";
 
 export { ROLES } from "../lib/users";
 
@@ -36,7 +37,7 @@ const SECTIONS: { id: AdminSection; label: string; icon: typeof List; admin?: bo
   { id: "code", label: "Code map", icon: CodeXml, admin: true, hint: "How the portal is built, for whoever reviews its code" },
 ];
 
-function SkillsSection({ id }: { id?: string }) {
+function SkillsSection({ id, processes, standards }: { id?: string; processes: Process[]; standards: Standard[] }) {
   const [skills, setSkills] = useState<Skill[] | null>(null);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | Skill["kind"]>("all");
@@ -46,12 +47,18 @@ function SkillsSection({ id }: { id?: string }) {
   const [error, setError] = useState("");
   const reload = useCallback(() => { setError(""); loadSkills().then(setSkills, (e) => setError(e.message)); }, []);
   useEffect(reload, [reload]);
-  const shown = (skills ?? []).filter((s) => (kind === "all" || s.kind === kind) && `${s.title} ${s.id}`.toLowerCase().includes(q.toLowerCase()));
-  const current = shown.find((s) => s.id === open) ?? shown[0];
+  const matching = (skills ?? []).filter((s) => `${s.title} ${s.id}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = matching.filter((s) => kind === "all" || s.kind === kind);
+  // the skill in the address stays open while the search filters the list (the list says so);
+  // with none in the address, the first shown is opened and put there, so that a link shows it
+  const current = (open ? skills?.find((s) => s.id === open) : undefined) ?? shown[0];
+  useEffect(() => { if (!open && current) setOpen(current.id); }, [open, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outside = !!current && !shown.includes(current);
+  const docOf = (s: Skill) => (s.sourceKind === "process" ? processes : standards).find((d: Process | Standard) => d.id === s.sourceId);
 
   return (
     <div className="admin-section">
-      <p className="lead small">A skill tells an AI coding assistant how to do the work; a review agent tells it what to check in a pull request. Both are generated from a pattern or a standard and get a new version every time their source is saved.</p>
+      <p className="lead small">A skill tells an AI coding assistant how to do the work; a review agent tells it what to check in a pull request. Both are made from a pattern or a standard, again each time it is published.</p>
       {error && <LoadError what="The skills could not be loaded." error={error} onRetry={reload} />}
       {!skills && !error && <Loading />}
       {skills && <div className="cat-split skills-split">
@@ -62,7 +69,7 @@ function SkillsSection({ id }: { id?: string }) {
           <div className="seg skill-kinds" role="group" aria-label="Kind">
             {(["all", "skill", "review-agent"] as const).map((k) => (
               <button key={k} className={`seg-item ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {k === "all" ? "All" : SKILL_KIND[k].label + "s"}<span className="seg-n">{(skills ?? []).filter((s) => k === "all" || s.kind === k).length}</span>
+                {k === "all" ? "All" : SKILL_KIND[k].label + "s"}<span className="seg-n">{matching.filter((s) => k === "all" || s.kind === k).length}</span>
               </button>
             ))}
           </div>
@@ -81,12 +88,13 @@ function SkillsSection({ id }: { id?: string }) {
             })}
             {shown.length === 0 && <li className="cat-empty">{skills.length ? "No skill matches." : "No skills yet."}</li>}
           </ul>
-          {/* the counts above include the withdrawn ones listed here; said, so that the numbers add up */}
-          {skills.some((s) => !s.active) && <p className="muted small skill-withdrawn-count">{(() => { const n = skills.filter((s) => !s.active).length; return `Of these, ${n} ${n === 1 ? "is" : "are"} withdrawn: their source is a draft, retired or deleted.`; })()}</p>}
+          {outside && <p className="muted small skill-not-listed">“{current.title}”, open on the right, is not among {q.trim() ? `the results for “${q.trim()}”` : "the skills of this kind"}.</p>}
+          {/* the counts above include the withdrawn ones; said, so that the numbers add up */}
+          {matching.some((s) => !s.active) && <p className="muted small skill-withdrawn-count">{withdrawnCount(matching.filter((s) => !s.active).length)}</p>}
         </section>
         <section className="cat-detail">
           {current ? <>
-            <SkillPanel key={current.id} id={current.id} onChanged={reload} />
+            <SkillPanel key={current.id} id={current.id} onChanged={reload} withdrawn={current.active ? undefined : withdrawnWords(current.sourceKind, docOf(current))} />
             <a className="btn small ghost source-link" href={href(current.sourceKind === "process" ? { page: "process", id: current.sourceId, tab: "flow" } : { page: "standard", id: current.sourceId, tab: "doc" })}>
               {current.sourceKind === "process" ? <Workflow size={14} /> : <ShieldCheck size={14} />}Open the {kindNoun(current.sourceKind)} it comes from
             </a>
@@ -284,7 +292,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
           : <><h1>{current.label}</h1><p className="lead">{current.hint}</p></>}</header>}
         {current.id === "access" && <UsersSection />}
         {current.id === "lists" && <CatalogPage processes={processes} standards={standards} editable place={place} list={list} id={id} />}
-        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} />}
+        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} processes={processes} standards={standards} />}
         {current.id === "health" && <HealthSection processes={processes} standards={standards} feedback={feedback} meta={meta} />}
         {current.id === "activity" && <ActivitySection processes={processes} standards={standards} feedback={feedback} />}
         {current.id === "statistics" && <StatisticsSection />}

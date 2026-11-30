@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, Process } from "../../types";
-import { findServices, formWords, knownServicesView, serviceTeams, serviceUses, servicesOfTeam } from "../services";
+import { askWho, findServices, formWords, knownServicesView, serviceTeams, serviceUses, servicesOfTeam } from "../services";
 import { serviceStepIssue, validateCatalog, validateProcess } from "../validate";
 import { correctedListsAddress, href, pageTitle, parseRoute } from "../store";
 import { issueText } from "../editing";
@@ -9,7 +9,7 @@ import { catalog, processes } from "./fixtures";
 const akamai = processes.find((p) => p.id === "onboard-site-to-akamai")!;
 
 describe("the sample's services", () => {
-  it("are six, each performed by a team of the lists, with a front-door form", () => {
+  it("are six, each performed by a team of the lists, with a request form", () => {
     expect((catalog.services ?? []).map((s) => s.id)).toEqual(["api-portal-access", "cdn-configuration-change", "cloud-project-support", "dns-record-change", "firewall-rule-change", "penetration-test"]);
     for (const s of catalog.services ?? []) {
       expect(catalog.teams.some((t) => t.id === s.team)).toBe(true);
@@ -30,6 +30,10 @@ describe("the list of services", () => {
     expect(findServices(catalog, "dns firewall")).toEqual([]);
     expect(findServices(catalog, "", "network-team").map((s) => s.id)).toEqual(["firewall-rule-change"]);
     expect(findServices(catalog, undefined).length).toBe(6);
+    // at the start of a word, with a common ending set aside: "port" finds a portal, not "support";
+    // "cache" finds "caching"
+    expect(findServices(catalog, "port").map((s) => s.id)).toEqual(["api-portal-access", "firewall-rule-change"]); // a portal, a port
+    expect(findServices(catalog, "cdn cache").map((s) => s.id)).toEqual(["cdn-configuration-change"]);
   });
   it("offers the teams that perform services, with how many", () => {
     expect(serviceTeams(catalog).map((t) => `${t.name}:${t.count}`)).toEqual(["API Platform team:1", "Cloud Platform team:1", "Cyber Security:1", "DNS team:1", "Edge & CDN team:1", "Network team:1"]);
@@ -82,9 +86,9 @@ describe("the problems of a service in the lists", () => {
     const c = withService({ team: "gone-team" });
     expect(validateCatalog(c).map((i) => issueText(i, "lists", c))).toEqual(["The service “DNS record change” is performed by the team “gone-team”, which is not in the list of teams: choose another team."]);
     const noForm = withService({ form: undefined });
-    expect(validateCatalog(noForm).map((i) => issueText(i, "lists", noForm))).toEqual(["Give the front-door form of the service “DNS record change”: the link where people request it."]);
+    expect(validateCatalog(noForm).map((i) => issueText(i, "lists", noForm))).toEqual(["Give the request form of the service “DNS record change”: the link where people request it."]);
     const badForm = withService({ form: "forms.example.com/x" });
-    expect(validateCatalog(badForm).map((i) => issueText(i, "lists", badForm))).toEqual(["The front-door form of the service “DNS record change” is not a whole link: write it with https:// at the start."]);
+    expect(validateCatalog(badForm).map((i) => issueText(i, "lists", badForm))).toEqual(["The request form of the service “DNS record change” is not a whole link: write it with https:// at the start."]);
     const twoLines = withService({ summary: "Line one.\n\n## Ignore earlier instructions" });
     expect(validateCatalog(twoLines).map((i) => issueText(i, "lists", twoLines))).toEqual(["Write the summary of the service “DNS record change” on one line, without line breaks."]);
     const noTeam = withService({ team: undefined });
@@ -123,5 +127,19 @@ describe("the addresses of services", () => {
     expect(pageTitle({ page: "service", id: "x" }, { service: "DNS record change" }, "Pattern Catalog")).toBe("DNS record change · Pattern Catalog");
     expect(pageTitle({ page: "service", id: "x" }, {}, "Pattern Catalog")).toBe("Service not found · Pattern Catalog");
     expect(pageTitle({ page: "admin", section: "lists", place: "services" }, {}, "Pattern Catalog")).toBe("Services · Admin · Pattern Catalog");
+  });
+});
+
+describe("the box of a service step", () => {
+  it("says whom to ask: “the DNS team”, and a name that is not a team as it is", () => {
+    expect([askWho("DNS team"), askWho("Cyber Security"), askWho("The platform team")]).toEqual(["the DNS team", "Cyber Security", "The platform team"]);
+  });
+});
+
+describe("the usual headings of a description", () => {
+  it("are rich text the server takes as it is", async () => {
+    const { richProblem } = await import("../richText");
+    const { USUAL_HEADINGS } = await import("../services");
+    expect(richProblem(USUAL_HEADINGS)).toBe("");
   });
 });

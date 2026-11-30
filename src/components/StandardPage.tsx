@@ -162,7 +162,7 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
           {drafts && <a className="btn primary" href={editHref}><Pencil size={16} />Edit</a>}
         </>}>
         {status !== "draft" && <DocEngagement kind="standard" id={standard.id} title={doc.title} summary={doc.summary} actions={!actionsOnTabs}
-          open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={giveFeedback} />}
+          open={openCount(feedback)} resolvedHere={feedback.length - openCount(feedback)} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
       </DocHead>
 
       <DraftLine meta={meta} status={status} editHref={drafts ? editHref : undefined} noun="standard"
@@ -175,7 +175,7 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
               onClick={() => go({ page: "standard", id: standard.id, tab: id })}><Icon size={16} />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count">{openCount(feedback)}</span>}</button>
           ))}
         </div>
-        {actionsOnTabs && status !== "draft" && <DocActions kind="standard" id={standard.id} title={doc.title} summary={doc.summary} onFeedback={giveFeedback} />}
+        {actionsOnTabs && status !== "draft" && <DocActions kind="standard" id={standard.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
       </div>
 
       {view === "doc" && (

@@ -179,7 +179,8 @@ export async function loadCatalog(): Promise<{ catalog: Catalog; version: number
 }
 export const putCatalog = (c: Catalog, base: number, note?: string) => call<DocMeta>("PUT", `/api/catalog${saveQuery(base, note)}`, c);
 /** How drafts use the entries of the lists, by "<list>/<id>" (for those who manage the lists): the working drafts the person may see in words, the other drafts counted. */
-export type DraftUses = Record<string, { by: string[]; hidden: number }>;
+/** What drafts use of the lists: the working drafts the person may see, in words and (`open`) to open on the editing screen; the rest counted. */
+export type DraftUses = Record<string, { by: string[]; hidden: number; open: { kind: TargetKind; id: string; title: string }[] }>;
 export const loadDraftUses = async () => (await call<{ uses: DraftUses }>("GET", "/api/catalog/drafts")).uses;
 
 export const loadHistory = async (kind: TargetKind | "catalog", id: string) => (await call<{ versions: DocVersion[] }>("GET", `/api/history/${kind}/${id}`)).versions;

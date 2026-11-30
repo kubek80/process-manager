@@ -8,8 +8,10 @@ import { StepBody } from "./ListView";
 import { StepTool } from "./StepTool";
 
 /** The side panel of the reader's page: one step, what to do, and its feedback. Changing it is done on the editing screen. */
-export function StepDrawer({ process, all, step, onClose, onSelect, feedback, reporting, setReporting }: {
+export function StepDrawer({ process, all, step, onClose, onSelect, feedback, reporting, setReporting, beside }: {
   feedback: Feedback[]; reporting: boolean; setReporting: (r: boolean) => void;
+  /** Opened beside the checklist, whose step already shows the service's box with its button: shown once. */
+  beside?: boolean;
   process: Process; all: Process[]; step: Step;
   onClose: () => void; onSelect: (id: string) => void;
 }) {
@@ -40,7 +42,7 @@ export function StepDrawer({ process, all, step, onClose, onSelect, feedback, re
       </header>
       <div className="drawer-body">
         {!step.description && !step.instructions?.length && !step.subProcessId && !step.service && <p className="muted drawer-none">No further details for this step.</p>}
-        <StepBody step={step} process={process} all={all} onSelect={onSelect} />
+        <StepBody step={step} process={process} all={all} onSelect={onSelect} service={!beside} />
         <section className="drawer-fb">
           {mine.length > 0 && (
             <ul className="fb-list">
