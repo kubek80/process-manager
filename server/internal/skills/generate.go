@@ -197,6 +197,20 @@ func (c Context) paths(b *strings.Builder, ids []string) {
 	}
 }
 
+// pathExample is what the first path a document names means, as an example for the sentence on
+// the paths line: " (for example Paved path: the ready-made, supported way…)", or nothing.
+func (c Context) pathExample(ids []string) string {
+	for _, id := range ids {
+		for _, n := range c.Lists.Paths {
+			if n.ID == id && strings.TrimSpace(n.Description) != "" {
+				d := strings.TrimRight(strings.Join(strings.Fields(n.Description), " "), ".")
+				return " (for example " + n.Name + ": " + strings.ToLower(d[:1]) + d[1:] + ")"
+			}
+		}
+	}
+	return ""
+}
+
 // patterns is the line that names the architecture patterns a document is tagged with, or nothing
 // when it names none (the skill stays as it was before there were patterns).
 func (c Context) patterns(b *strings.Builder, ids []string) {
@@ -265,11 +279,15 @@ func extraSection(extra string) string {
 
 func writeResources(b *strings.Builder, indent string, list []resource) {
 	for _, r := range list {
-		label := "Link"
+		label, title := "Link", r.Title
 		if r.Kind == "skill" {
 			label = "Skill that does this for you"
+			// a title that starts with "Skill:" would say it twice
+			if t := strings.TrimSpace(title); len(t) > 6 && strings.EqualFold(t[:6], "skill:") {
+				title = strings.TrimSpace(t[6:])
+			}
 		}
-		fmt.Fprintf(b, "%s- %s: %s <%s>", indent, label, r.Title, r.URL)
+		fmt.Fprintf(b, "%s- %s: %s <%s>", indent, label, title, r.URL)
 		if r.Description != "" {
 			b.WriteString(" - " + r.Description)
 		}
@@ -321,7 +339,7 @@ You act for the person who needs the result. In the steps below they are **You**
 - If a step does not match reality, do not improvise. Tell the person and suggest they report it on the step in Pattern Catalog.
 `)
 	if len(p.Paths) > 0 {
-		b.WriteString("- The \"Meant for the paths\" line above means this pattern is written only for work on those paths (for example greenfield: building something new).\n")
+		fmt.Fprintf(&b, "- The \"Meant for the paths\" line above means this pattern is written only for work on those paths%s.\n", c.pathExample(p.Paths))
 	}
 	b.WriteString("\n")
 	if len(p.Prerequisites) > 0 {
@@ -330,6 +348,8 @@ You act for the person who needs the result. In the steps below they are **You**
 			b.WriteString("- " + q.Title)
 			if q.Description != "" {
 				b.WriteString(" - " + q.Description)
+			} else if q.ProcessID != "" {
+				b.WriteString(" -") // "Title - If missing: …", as after a description
 			}
 			if q.ProcessID != "" {
 				fmt.Fprintf(&b, " If missing: follow the pattern “%s”%s.", c.title(docs.Process, q.ProcessID), c.skill(docs.Process, q.ProcessID, ProcessSkillID(q.ProcessID)))
@@ -372,49 +392,57 @@ You act for the person who needs the result. In the steps below they are **You**
 		in := strings.Repeat(" ", len(strconv.Itoa(i+1))+2)
 		if d := strings.TrimSpace(s.Description); d != "" {
 			// its own paragraph under the title line, not run on into it
-			fmt.Fprintf(&b, "\n%s%s\n\n", in, indentRest(in, d))
+			fmt.Fprintf(&b, "\n%s%s\n", in, indentRest(in, d))
 		}
+		// the lines under the step, after a blank line when the step has a description
+		var sb strings.Builder
 		if s.Actor == "me" {
 			for _, ins := range s.Instructions {
-				fmt.Fprintf(&b, "%s- %s\n", in, indentRest(in+"  ", ins))
+				fmt.Fprintf(&sb, "%s- %s\n", in, indentRest(in+"  ", ins))
 			}
 		}
 		if s.SubProcessID != "" {
 			if c.skill(docs.Process, s.SubProcessID, "") != "" {
-				fmt.Fprintf(&b, "%s- This step is the pattern “%s”: follow the skill `%s`.\n", in, c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
+				fmt.Fprintf(&sb, "%s- This step is the pattern “%s”: follow the skill `%s`.\n", in, c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
 			} else {
-				fmt.Fprintf(&b, "%s- This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", in, c.title(docs.Process, s.SubProcessID))
+				fmt.Fprintf(&sb, "%s- This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", in, c.title(docs.Process, s.SubProcessID))
 			}
 		}
 		if s.Service != "" {
-			b.WriteString(serviceLine(c.Lists, s.Service, in))
+			sb.WriteString(serviceLine(c.Lists, s.Service, in))
 		}
 		if s.URL != "" {
 			label := s.URLLabel
 			if label == "" {
 				label = "Open"
 			}
-			fmt.Fprintf(&b, "%s- %s: <%s>\n", in, label, s.URL)
+			fmt.Fprintf(&sb, "%s- %s: <%s>\n", in, label, s.URL)
 		}
-		writeResources(&b, in, s.Resources)
+		writeResources(&sb, in, s.Resources)
 		if s.Outcome != "" {
-			fmt.Fprintf(&b, "%s- Result: %s\n", in, indentRest(in+"  ", s.Outcome))
+			fmt.Fprintf(&sb, "%s- Result: %s\n", in, indentRest(in+"  ", s.Outcome))
 		}
 		switch len(s.Next) {
 		case 0:
-			fmt.Fprintf(&b, "%s- This ends the pattern.\n", in)
+			fmt.Fprintf(&sb, "%s- This ends the pattern.\n", in)
 		case 1:
 			if number[s.Next[0].To] != i+2 {
-				fmt.Fprintf(&b, "%s- Then go to step %d.\n", in, number[s.Next[0].To])
+				fmt.Fprintf(&sb, "%s- Then go to step %d.\n", in, number[s.Next[0].To])
 			}
 		default:
 			for _, n := range s.Next {
 				if n.Label != "" {
-					fmt.Fprintf(&b, "%s- If “%s”: go to step %d.\n", in, n.Label, number[n.To])
+					fmt.Fprintf(&sb, "%s- If “%s”: go to step %d.\n", in, n.Label, number[n.To])
 				} else {
-					fmt.Fprintf(&b, "%s- Also continue with step %d (in parallel).\n", in, number[n.To])
+					fmt.Fprintf(&sb, "%s- Also continue with step %d (in parallel).\n", in, number[n.To])
 				}
 			}
+		}
+		if sb.Len() > 0 {
+			if strings.TrimSpace(s.Description) != "" {
+				b.WriteString("\n")
+			}
+			b.WriteString(sb.String())
 		}
 	}
 
@@ -512,7 +540,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 - A requirement that names tiers, languages or environments applies only there. If you do not know the tier or environment of the application, ask.
 `)
 	if len(s.Paths) > 0 {
-		b.WriteString("- The \"Meant for the paths\" line above means this standard is written only for work on those paths (for example greenfield: building something new).\n")
+		fmt.Fprintf(&b, "- The \"Meant for the paths\" line above means this standard is written only for work on those paths%s.\n", c.pathExample(s.Paths))
 	}
 	b.WriteString(`- When a change is driven by a requirement, name its id (for example in the pull request description).
 

@@ -37,13 +37,14 @@ export function ArchitecturePage({ id, processes, standards, feedback, meta }: {
           {canManageLists(perms) && <a className="btn" href={href({ page: "admin", section: "lists", list: "patterns", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Tools</a>}
         </div>
         {also.length > 0 && <p className="group-part">Also called {also.join(", ")}</p>}
-        <p className="group-part architecture-what">An architecture is a way systems are built. Patterns and standards are tagged with the architectures they are about; a tag never limits where they apply.</p>
+        {/* its own meaning first; what an architecture is, in general, after it as a quiet aside at the same width */}
         {entry.description?.trim()
           ? <p className="lead group-lead">{entry.description}</p>
           : <p className="muted group-lead">No description yet.</p>}
+        <p className="architecture-what">An architecture is a way systems are built. Patterns and standards are tagged with the architectures they are about; a tag never limits where they apply.</p>
       </header>
       <div className="group-body architecture-body">
-        <GroupDocs filters={{ pattern: [id] }} heading="Patterns and standards about systems built this way" searchWords="See them in the search"
+        <GroupDocs filters={{ pattern: [id] }} heading="Standards and patterns about systems built this way"
           empty={writes ? "Nothing is tagged with this architecture yet. A pattern or standard is tagged on its editing screen, under About." : "Nothing is tagged with this architecture yet."}
           processes={processes} standards={standards} feedback={feedback} meta={meta} />
       </div>

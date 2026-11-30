@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
-import { ArrowLeft, ArrowRight, Boxes, Compass, ExternalLink, PencilLine, Plus, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, Compass, PencilLine, Plus, Users } from "lucide-react";
 import type { DocMeta, FeedbackByTarget, Membership, Process, Standard, TargetKind, Team } from "../types";
 import { docCount, useCatalog } from "../lib/catalog";
-import { kindNoun } from "../lib/kinds";
+import { KIND_ORDER, kindNoun } from "../lib/kinds";
 import { belongsHeading, contactsOk, contactView, groupEntry, groupFilter, KIND_WORD, LIST_OF, partOf, tidyContacts } from "../lib/groups";
 import { GROUP, hasMembers, type GroupKind } from "../lib/members";
 import { canChangeDetails, canCreate, canManageMembers, editsAll, groupRank, newDocPlaces, ownsServiceButCannotChange } from "../lib/rights";
@@ -21,7 +21,8 @@ import { ContactFields, type DetailsValue } from "./ContactFields";
 import { ContactList, PartOf, RankMark } from "./GroupParts";
 import { GroupMembers } from "./TeamMembers";
 import { confirmDialog, Modal, notify } from "./ui";
-import { formName, formWords, servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
+import { servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
+import { RequestButton } from "./ServiceBox";
 import "../group.css";
 import "../services.css";
 
@@ -96,18 +97,24 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
           <ContactList entry={entry} name={entry.name} empty={services.length
             ? <>Through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.{mayDetails ? " Use Edit details to add other ways." : ""}</>
             : mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
+          {/* with other ways known too, the services are named as a way as well */}
+          {services.length > 0 && !contactView(entry).none && <p className="contact-services">Or through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.</p>}
         </section>
 
-        {/* a team: the services it performs, only when there are any; leading the page, with the way to
-            ask each, when the team looks after nothing else, else a quiet section beside */}
+        {/* a team: the services it performs, only when there are any, each with the way to ask; the
+            section has the rank of "What this team looks after", and leads the page when the team
+            looks after nothing else */}
         {services.length > 0 && (
           <section className={`group-services ${servicesLead ? "leads" : ""}`.trim()} aria-labelledby="group-services">
-            <h2 id="group-services" className="group-h">Services this team performs</h2>
+            <div>
+              <h2 id="group-services" className="group-h">Services this team performs</h2>
+              <p className="group-count">{services.length} {services.length === 1 ? "service" : "services"}</p>
+            </div>
             <ul className="group-service-list">
               {services.map((s) => (
                 <li key={s.id}>
-                  <a href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>{s.summary && <span className="muted small">{s.summary}</span>}
-                  {servicesLead && <a className="btn small svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={14} aria-hidden="true" /></a>}
+                  <div><a href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>{s.summary && <span className="muted small">{s.summary}</span>}</div>
+                  <RequestButton service={s} size="small" />
                 </li>
               ))}
             </ul>
@@ -123,7 +130,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
           )}
         </section>
 
-        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} processes={processes} standards={standards} feedback={feedback} meta={meta}
+        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
           empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
           tools={news.map((noun) => (
             <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
@@ -143,10 +150,10 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
  * platform or practice and by the page of a pillar, tribe or domain (what its teams own); `filters` null:
  * nothing can belong to it (a pillar, tribe or domain without teams).
  */
-export function GroupDocs({ filters, heading, empty, tools, processes, standards, feedback, meta, searchWords = "Open in the search" }: {
+export function GroupDocs({ filters, heading, empty, tools, processes, standards, feedback, meta, quiet }: {
   filters: Filters | null; heading: string; empty: string; tools?: ReactNode[];
-  /** The words of the button to the search with the same filters. */
-  searchWords?: string;
+  /** Empty, it is one quiet line (a team whose services lead its page), not a section with its own heading. */
+  quiet?: boolean;
   processes: Process[]; standards: Standard[]; feedback?: FeedbackByTarget; meta?: MetaByKind;
 }) {
   const { catalog } = useCatalog();
@@ -156,7 +163,9 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
   const [view, setView] = useListView(me.user?.email);
   const key = JSON.stringify(filters);
   const out = useMemo(() => (filters ? search({ processes, standards, catalog, filters, drafts: true }).results : []), [processes, standards, catalog, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sorted = useMemo(() => sortResults(out, "", meta), [out, meta]);
+  // standards first, then patterns (KIND_ORDER), each by the lists' usual order: one rule for the
+  // page of a team, a platform, a practice, a pillar, a tribe, a domain and an architecture
+  const sorted = useMemo(() => { const byName = sortResults(out, "", meta); return KIND_ORDER.flatMap((k) => byName.filter((r) => r.kind === k)); }, [out, meta]);
   const nP = sorted.filter((r) => r.kind === "process").length;
   const nS = sorted.length - nP;
   const printing = usePrinting();
@@ -164,6 +173,12 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
   const ids = useMemo(() => ({ processIds: processes.map((p) => p.id), standardIds: standards.map((s) => s.id), catalog }), [processes, standards, catalog]);
   const usedBy = (pid: string) => processes.filter((p) => Array.isArray(p.steps) && p.steps.some((s) => s && s.subProcessId === pid)).length;
   const extra = tools ?? [];
+  if (quiet && sorted.length === 0) return (
+    <section className="group-docs quiet" aria-label={heading}>
+      <p className="muted">{empty}</p>
+      {extra.length > 0 && <div className="group-docs-tools">{extra}</div>}
+    </section>
+  );
   return (
     <section className="group-docs" aria-labelledby="group-docs">
       <div className="group-docs-head">
@@ -174,7 +189,7 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
         {(sorted.length > 0 || extra.length > 0) && (
           <div className="group-docs-tools">
             {sorted.length > 0 && <ViewSwitch view={view} onView={setView} />}
-            {sorted.length > 0 && filters && <a className="btn small" href={href({ page: "search", ...filters })}>{searchWords}<ArrowRight size={14} aria-hidden="true" /></a>}
+            {sorted.length > 0 && filters && <a className="btn small" href={href({ page: "search", ...filters })}>Open in the search<ArrowRight size={14} aria-hidden="true" /></a>}
             {extra}
           </div>
         )}

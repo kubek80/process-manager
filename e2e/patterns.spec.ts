@@ -123,8 +123,13 @@ test("a pattern is tagged on the editing screen, shows its architectures in its 
   await expect(page.locator(".card .card-title")).toHaveText(["Onboard a site to Akamai"]);
   await expect(page.locator('[data-filter="pattern"] .filter-dd-value')).toHaveText("Static site behind a CDN");
   // the Standards list has the filter too; no sample standard is tagged, so it has nothing to choose
+  // and is left out, unless an address chooses it: then it stays, with the way to remove it
   await open(page, "/standards");
-  await expect(page.locator('[data-filter="pattern"] .filter-dd-value')).toHaveText("Nothing to choose");
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.locator('[data-filter="pattern"]')).toHaveCount(0);
+  await open(page, "/standards?architecture=api-first");
+  await expect(page.locator('[data-filter="pattern"] .filter-dd-value')).toHaveText("API-first");
+  await expect(page.getByRole("group", { name: "Chosen filters" }).getByRole("button", { name: "Remove filter Architecture: API-first" })).toBeVisible();
 });
 
 test("Admin › Tools has Architectures: other names, a used one that cannot be removed, shown on Tools", async ({ page }) => {

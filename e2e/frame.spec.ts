@@ -332,3 +332,30 @@ for (const width of [1366, 1280]) {
     await expect(page).toHaveURL(/#\/mine$/);
   });
 }
+
+test("the top bar lets the person's name go first, only then folds its places; no width steps the gaps", async ({ page }) => {
+  await signIn(page, DANA); // an admin: the most places
+  let folded = false, named = true;
+  for (const width of [1700, 1600, 1500, 1440, 1400, 1366, 1300, 1280, 1240, 1200, 1160, 1121]) {
+    await page.setViewportSize({ width, height: 400 });
+    await open(page, "/");
+    await expect(page.locator(".topbar .brand-name")).toBeVisible();
+    await page.waitForTimeout(150);
+    const at = `${width}px`;
+    const person = await page.locator(".topbar .user-name").isVisible();
+    const nav = await page.locator("nav.nav").isVisible();
+    // the person's name only beside the places, never with them folded; once gone, it stays gone narrower
+    if (person) expect(nav, at).toBe(true);
+    if (!named) expect(person, at).toBe(false);
+    if (folded) expect(nav, at).toBe(false);
+    named = person; folded = !nav;
+    // the portal's name is whole, and nothing leaves the screen
+    expect(await page.locator(".topbar .brand-name").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), at).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), at).toBeLessThanOrEqual(width);
+    expect(await page.locator(".topbar").evaluate((e) => getComputedStyle(e).columnGap), at).toBe("16px");
+  }
+  // at the widest, everything with the person's name
+  await page.setViewportSize({ width: 1700, height: 400 });
+  await open(page, "/");
+  await expect(page.locator(".topbar .user-name")).toBeVisible();
+});

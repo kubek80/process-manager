@@ -235,7 +235,7 @@ describe("review dates and names", () => {
 describe("what uses an entry of the lists", () => {
   it("is counted in plain words for patterns, standards and both", () => {
     expect(docCount(1, 0)).toBe("1 pattern");
-    expect(docCount(2, 1)).toBe("2 patterns and 1 standard");
+    expect(docCount(2, 1)).toBe("1 standard and 2 patterns"); // standards first (KIND_ORDER)
     expect(docCount(0, 3)).toBe("3 standards");
     expect(docCount(0, 0)).toBe("");
   });

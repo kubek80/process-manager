@@ -225,7 +225,7 @@ test("a pillar, a tribe and a domain have pages: from the reader's list to a pil
   await expect(members.locator(".cluster-team-line")).toHaveText(["Slack #devex"]);
   // what its teams own: the cards of the team's page
   const docs = page.getByRole("region", { name: "What its teams look after" });
-  await expect(docs.locator(".group-count")).toHaveText("2 patterns and 1 standard");
+  await expect(docs.locator(".group-count")).toHaveText("1 standard and 2 patterns");
   await expect(docs.locator(".card .card-title")).toHaveCount(3);
   expect((await docs.locator(".card .card-title").allTextContents()).sort()).toEqual(["Code review", "Publish an internal library", "Request a repository"]);
   await expect(docs.getByRole("link", { name: /Open in the search/ })).toHaveAttribute("href", "#/search?owner=developer-experience-team");
@@ -236,14 +236,14 @@ test("a pillar, a tribe and a domain have pages: from the reader's list to a pil
   const pillars = page.getByRole("region", { name: "Pillars in this tribe" });
   await expect(pillars.locator(".cluster-tribe h3")).toHaveText(["Engineering productivity"]);
   await expect(pillars.locator(".cluster-team a")).toHaveText(["Developer Experience team"]);
-  await expect(page.getByRole("region", { name: "What the teams of its pillars look after" }).locator(".group-count")).toHaveText("2 patterns and 1 standard");
+  await expect(page.getByRole("region", { name: "What the teams of its pillars look after" }).locator(".group-count")).toHaveText("1 standard and 2 patterns");
   // its domain: its tribes with their pillars and how many teams each has
   await page.locator(".group-head .group-part").getByRole("link", { name: "Engineering enablement" }).click();
   await expect(page).toHaveURL(/#\/domain\/engineering-enablement$/);
   const tribes = page.getByRole("region", { name: "Tribes in this domain" });
   await expect(tribes.locator(".cluster-tribe h3")).toHaveText(["Developer tools"]);
   await expect(tribes.locator(".cluster-team")).toHaveText(["Engineering productivity1 team"]);
-  await expect(page.getByRole("region", { name: "What the teams of its tribes look after" }).locator(".group-count")).toHaveText("2 patterns and 1 standard");
+  await expect(page.getByRole("region", { name: "What the teams of its tribes look after" }).locator(".group-count")).toHaveText("1 standard and 2 patterns");
   // a pillar, then a team, whose page leads back to its pillar
   await tribes.getByRole("link", { name: "Engineering productivity" }).click();
   await page.getByRole("region", { name: "Teams in this pillar" }).getByRole("link", { name: "Developer Experience team" }).click();

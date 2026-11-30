@@ -262,10 +262,14 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
   const closestLine = closestShown ? <>No exact match for “{shownQ.trim()}”.{closestOutcome === "found" && closest?.length ? " Closest by meaning:" : ""}</> : undefined;
   // nothing found, but the filters hide what there is: the empty state offers the one "Clear all filters"
   const clearsInEmpty = n === 0 && !plan.busy && !closestShown && otherKind === 0 && chosen.length > 0 && withoutFilters > 0;
+  // nothing among standards and patterns, but services match: the services lead, and the page does
+  // not also say "Nothing found… try another word" beside them
+  const onlyServices = n === 0 && !plan.busy && plan.show !== "none" && closestOutcome !== "waiting" && closestOutcome !== "found"
+    && chosen.length === 0 && otherKind === 0 && !!shownQ.trim() && findServices(catalog, shownQ).length > 0;
 
   return (
     <div className="page search-page">
-      <h1 className="sr-only">Search patterns and standards</h1>
+      <h1 className="sr-only">Search standards, services and patterns</h1>
       <div className="search-head">
         <SearchBox big value={text} onChange={type} onSubmit={submit} autoFocus={!q && !chosen.length} />
         {offered && <SearchModeSwitch mode={mode} onChange={setMode} provider={providerOf(me.search?.provider)} />}
@@ -277,7 +281,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
         <div className="list-head">
           {(!noTools || !!tab) && <TypeTabs value={tab} counts={tabCounts} atLeast={truncated} onChange={(t) => setFilters(withTypeTab(filters, t))} />}
           <ResultsBar page={page} noun={{ one: "result", many: "results" }} panelId="search-filters" open={open} onOpen={setOpen}
-            chosen={chosen.length} size={size} onSize={changeSize} extra={summary} line={closestLine}
+            chosen={chosen.length} size={size} onSize={changeSize} extra={summary} line={onlyServices ? <>No standard or pattern for “{shownQ.trim()}”</> : closestLine}
             sort={sort} onSort={changeSort} searched={!!shownQ.trim()} view={view} onView={setView} bare={noTools} unordered={closestShown}
             pager={<Pager page={page} onPage={goTo} label="Pages of results" compact />} />
           {truncated && <p className="search-truncated">{truncatedText(plan.meaning.length)}</p>}
@@ -348,7 +352,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
                 </>
               )}
             </div>
-          ) : plan.show === "none" || (plan.busy && n === 0) ? null : n === 0 ? (
+          ) : plan.show === "none" || (plan.busy && n === 0) || onlyServices ? null : n === 0 ? (
             <div className="list-empty search-empty">
               <span className="list-empty-icon" aria-hidden="true"><SearchX size={22} /></span>
               <h2>Nothing found</h2>

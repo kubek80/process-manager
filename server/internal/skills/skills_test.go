@@ -68,7 +68,7 @@ func TestProcessSkill(t *testing.T) {
 		"Never perform a step of another participant, and never approve anything.",
 		"## Before you start",
 		"If missing: follow the pattern “Request a repository” (skill `process-request-github-repository`).",
-		"Skill that does this for you: Skill: add a GCP project <https://github.example.com/platform/gcp-project-factory/tree/main/.claude/skills/add-project>",
+		"Skill that does this for you: add a GCP project <https://github.example.com/platform/gcp-project-factory/tree/main/.claude/skills/add-project>",
 		"1. **You** - Decide the project details (task, 15 min)",
 		"   - Build the name as <app>-<env>, e.g. payments-dev.",
 		"2. **You** - Raise the 'New GCP project' request (sub-pattern, in ServiceNow)",
@@ -470,4 +470,34 @@ func TestTwelveRequirements(t *testing.T) {
 	if want, err := os.ReadFile(golden); err != nil || string(want) != out[0].Body {
 		t.Fatalf("the skill differs from %s (PM_UPDATE_GOLDEN=1 writes it):\n%s", golden, out[0].Body)
 	}
+}
+
+// Small faults of the text: a prerequisite without a description keeps its " - " before "If
+// missing"; no step leaves two blank lines; a skill link titled "Skill: …" does not say it twice;
+// the example on the paths line is a path the document names.
+func TestTextHasNoSmallFaults(t *testing.T) {
+	_, c := sampleContext(t)
+	for _, f := range []string{"processes/onboard-api-to-apigee.json", "processes/request-gcp-project.json", "processes/request-github-repository.json"} {
+		out, err := skills.ForProcess(read(t, f), c, nil)
+		if err != nil || len(out) != 1 {
+			t.Fatalf("%s: got %d, %v", f, len(out), err)
+		}
+		body := out[0].Body
+		if strings.Contains(body, "\n\n\n") {
+			t.Errorf("%s: two blank lines in a row", f)
+		}
+		if strings.Contains(body, "Skill that does this for you: Skill:") {
+			t.Errorf("%s: says Skill twice", f)
+		}
+		for _, line := range strings.Split(body, "\n") {
+			if strings.Contains(line, " If missing:") && !strings.Contains(line, " - ") {
+				t.Errorf("%s: a prerequisite runs into its If missing: %q", f, line)
+			}
+		}
+		if strings.Contains(body, "for example greenfield") {
+			t.Errorf("%s: an example path it does not name", f)
+		}
+	}
+	out, _ := skills.ForProcess(read(t, "processes/request-github-repository.json"), c, nil)
+	wantAll(t, out[0].Body, "only for work on those paths (for example Greenfield: something new is built from scratch, with no system to fit into yet).")
 }

@@ -49,11 +49,14 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Services");
   await expect(card(page)).toHaveCount(6);
   await expect(page.locator(".svc-count")).toHaveText("6 services");
-  // each card: its name to its page, its summary, the team as a link and the request form
+  // each card is the app's card: the team as its head line, its name (the whole card) to its page,
+  // its summary, and the request button as a target of its own
   const dns = card(page).filter({ hasText: "DNS record change" });
-  await expect(dns.getByRole("link", { name: "DNS record change", exact: true })).toHaveAttribute("href", "#/service/dns-record-change");
-  await expect(dns.locator(".svc-team")).toHaveText("Performed by DNS team");
-  await expect(dns.getByRole("link", { name: "DNS team" })).toHaveAttribute("href", "#/team/dns-team");
+  await expect(dns).toHaveClass(/\bcard\b/);
+  await expect(dns.locator(".card-cat")).toHaveText("Performed by DNS team");
+  await expect(dns.locator(".card-link")).toHaveAttribute("href", "#/service/dns-record-change");
+  expect(await dns.locator(".card-title").evaluate((e) => getComputedStyle(e).fontSize)).toBe("16px");
+  expect(await dns.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe("none");
   const request = dns.getByRole("link", { name: "Request this service" });
   await expect(request).toHaveAttribute("href", "https://forms.example.com/dns/record-change");
   await expect(request).toHaveAttribute("target", "_blank");
@@ -62,26 +65,39 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(request).toHaveAccessibleName("Request this service: DNS record change, opens in a new tab");
   await expect(card(page).filter({ hasText: "Penetration test" }).getByRole("link", { name: "Book a penetration test" })).toBeVisible();
   // the search, in the address; words of the description count too
-  await page.getByLabel("Search services").fill("dig +short");
+  await page.getByRole("searchbox", { name: "Search services" }).fill("dig +short");
   await expect(card(page)).toHaveCount(1);
   await expect(page).toHaveURL(/#\/services\?q=dig%20%2Bshort$/);
-  await page.getByLabel("Search services").fill("");
-  await page.getByLabel("Performed by").selectOption({ label: "Network team (1)" });
+  await page.getByRole("searchbox", { name: "Search services" }).fill("");
+  await page.getByLabel("Performed by", { exact: true }).selectOption({ label: "Network team (1)" });
   await expect(page).toHaveURL(/#\/services\?team=network-team$/);
   await expect(card(page)).toHaveText([/Firewall rule change/]);
   await page.reload();
   await expect(card(page)).toHaveCount(1);
-  await expect(page.getByLabel("Performed by")).toHaveValue("network-team");
+  await expect(page.getByLabel("Performed by", { exact: true })).toHaveValue("network-team");
+  // the chosen team shows as chosen, with its way to remove it, as on the other lists
+  const chip = page.getByRole("group", { name: "Chosen filters" }).getByRole("button", { name: "Remove filter Performed by: Network team" });
+  await expect(chip).toBeVisible();
+  // nothing found: the app's empty state, with the way to the search
+  await page.getByRole("searchbox", { name: "Search services" }).fill("zebra");
+  await expect(page.locator(".list-empty").getByRole("heading", { name: "Nothing found" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search services" }).fill("");
+  await chip.click();
+  await expect(page).toHaveURL(/#\/services$/);
+  await expect(card(page)).toHaveCount(6);
 
   // the page of a service
   await open(page, "/service/dns-record-change");
   await expect(page).toHaveTitle(/^DNS record change · /);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("DNS record change");
-  await expect(page.locator(".group-kicker")).toHaveText("Service");
-  // who performs it, without where the team belongs (that is on the team's page), then the button on a line of its own
-  await expect(page.locator(".svc-performed")).toHaveText("Performed by DNS team");
-  const performed = await page.locator(".svc-performed").boundingBox(), ask = await page.locator(".svc-ask .btn").boundingBox();
-  expect(ask!.y).toBeGreaterThan(performed!.y + performed!.height - 1);
+  // the head of a pattern's page: the way back, the kind and who performs it in one row
+  const kicker = page.locator(".doc-kicker");
+  await expect(kicker.getByRole("link", { name: "All services" })).toHaveAttribute("href", "#/services");
+  await expect(kicker.locator(".kind-tag.service")).toHaveText("Service");
+  await expect(kicker.locator(".svc-performed")).toHaveText("Performed by DNS team");
+  // then the button on a line of its own, under the summary
+  const lead = await page.locator(".doc-head .lead").boundingBox(), ask = await page.locator(".svc-ask .btn").boundingBox();
+  expect(ask!.y).toBeGreaterThan(lead!.y + lead!.height - 1);
   // the one main button of the view opens the request form in a new tab
   const main = page.locator(".btn.primary");
   await expect(main).toHaveCount(1);
@@ -248,8 +264,11 @@ test("a service in a pattern: chosen on the editing screen, a box on the map and
   const box = page.locator(".drawer .svc-box");
   await expect(box.getByRole("link", { name: "Firewall rule change", exact: true })).toHaveAttribute("href", "#/service/firewall-rule-change");
   // worded as what to do: whom to ask, for what, and where to read what to prepare
-  await expect(box.locator(".svc-box-ask")).toHaveText("Ask the Network team: Firewall rule change");
-  await expect(box.getByRole("link", { name: "Read what to prepare before you ask" })).toHaveAttribute("href", "#/service/firewall-rule-change");
+  // the sub-pattern box's structure in the service's tint: label, name (the one link to its page), whom to ask, the button
+  await expect(box.locator(".svc-box-head > div > span").first()).toHaveText("Service request");
+  await expect(box.locator(".svc-box-ask")).toHaveText("Ask the Network team");
+  await expect(box.getByRole("link")).toHaveCount(2);
+  expect(await box.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await page.evaluate(() => { const d = document.createElement("div"); d.style.background = "var(--step-system-bg)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }));
   await expect(box.getByRole("link", { name: "Request this service" })).toHaveAttribute("href", "https://forms.example.com/network/firewall-rule");
   // the checklist has the same box, once also with the step's panel open beside it
   await open(page, `/p/${id}/list`);
@@ -433,6 +452,9 @@ test("a service's empty description offers the usual headings, not filled in; Pe
   await expect(area).toHaveText("");
   await detail(page).getByRole("button", { name: "Start with the usual headings" }).click();
   await expect(area.getByRole("heading", { level: 3 })).toHaveText(["What you get", "What to prepare", "How long it takes"]);
+  // the count follows at once, and each empty paragraph says quietly what goes there
+  await expect(detail(page).locator(".rich-count")).not.toContainText(/^0 of/);
+  await expect(area.locator("p.is-empty").first()).toHaveAttribute("data-placeholder", "What people get when it is done…");
   await expect(detail(page).getByRole("button", { name: "Start with the usual headings" })).toHaveCount(0);
   await page.locator(".cat-save").getByRole("button", { name: "Discard" }).click();
 });
@@ -459,7 +481,7 @@ test("a team that performs a service and looks after nothing leads its page with
   await open(page, "/admin/services/penetration-test");
   await expect(detail(page).getByRole("heading", { name: "Used by 1 draft" })).toBeVisible();
   const row = detail(page).locator(".cat-usage li", { hasText: "Never published demo" });
-  await expect(row.locator(".cat-not-published")).toHaveText("not published");
+  await expect(row.locator(".cat-not-published")).toHaveText("never published");
   await expect(page.locator(".cat-item.on .cat-uses")).toHaveText("1");
 });
 
@@ -478,7 +500,7 @@ test("a working draft keeps the service it requests: the panel says so before a 
     await expect(detail(page).getByRole("heading", { name: "Used by 1 draft" })).toBeVisible();
     // a row like any other, marked as not published, opening the draft on the editing screen
     const row = detail(page).locator(".cat-usage li", { hasText: "Onboard a site to Akamai" });
-    await expect(row.locator(".cat-not-published")).toHaveText("not published");
+    await expect(row.locator(".cat-not-published")).toHaveText("unpublished changes");
     await expect(row.getByRole("link")).toHaveAttribute("href", "#/p/onboard-site-to-akamai/edit");
     const pad = await row.getByRole("link").evaluate((e) => getComputedStyle(e).paddingLeft);
     expect(parseFloat(pad)).toBeGreaterThanOrEqual(10);

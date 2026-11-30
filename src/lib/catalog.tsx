@@ -59,9 +59,10 @@ export const pathLabel = (c: Pick<Catalog, "paths">, paths?: string[]) =>
 
 /** "1 pattern", "2 patterns and 1 standard", "3 standards"; "" for none. */
 export function docCount(processes: number, standards: number): string {
+  // standards first, as wherever the two stand side by side as a set (KIND_ORDER)
   const parts: string[] = [];
-  if (processes) parts.push(`${processes} pattern${processes === 1 ? "" : "s"}`);
   if (standards) parts.push(`${standards} standard${standards === 1 ? "" : "s"}`);
+  if (processes) parts.push(`${processes} pattern${processes === 1 ? "" : "s"}`);
   return parts.join(" and ");
 }
 

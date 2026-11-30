@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ClipboardCheck, LayoutGrid, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, Users, Wrench, X, ConciergeBell } from "lucide-react";
+import { ArrowLeft, Shapes, BookOpen, ClipboardCheck, LayoutGrid, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, Users, Wrench, X, ConciergeBell } from "lucide-react";
 import { Lightbulb } from "lucide-react";
 import type { Catalog, DocMeta, Feedback, FeedbackByTarget, Me, Process, Standard, TargetKind } from "./types";
 import {
@@ -59,13 +59,23 @@ function NotFound({ noun, recheck }: { noun: "process" | "standard" | GroupKind 
   if (!checked) return <Loading page />;
   const doc = noun === "process" || noun === "standard";
   const word = noun === "process" ? kindNoun(noun) : noun; // a process is a pattern to people
+  // an architecture keeps its page's layout and its way back to every architecture
+  if (noun === "architecture") return (
+    <div className="page group-page cluster-page architecture-page" data-group="architecture">
+      <a className="back" href={href({ page: "catalog", place: "tools", list: "patterns" })}><ArrowLeft size={16} aria-hidden="true" />All architectures</a>
+      <header className="group-head">
+        <div className="group-kicker"><span className="group-kind"><Shapes size={14} aria-hidden="true" />Architecture</span></div>
+        <div className="group-title-row"><h1>Architecture not found</h1></div>
+        <p className="muted group-lead">This architecture does not exist (any more). It may have been removed from the lists.</p>
+      </header>
+    </div>
+  );
   return (
     <div className="page not-found"><h1>{word.slice(0, 1).toUpperCase()}{word.slice(1)} not found</h1>
       <p className="muted">This {word} does not exist (any more). It may have been {doc ? "renamed or deleted" : "removed from the lists"}.</p>
       {doc
         ? <a className="btn" href={href({ page: noun === "process" ? "library" : "standards" })}>Back to all {noun === "process" ? "patterns" : "standards"}</a>
         : noun === "service" ? <a className="btn" href={href({ page: "services" })}>Back to Services</a>
-        : noun === "architecture" ? <a className="btn" href={href({ page: "catalog", place: "tools", list: "patterns" })}>Back to Tools</a>
         : <a className="btn" href={href({ page: "catalog", place: "teams" })}>Back to Teams</a>}</div>
   );
 }
@@ -614,7 +624,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
 
   // the places go into the Menu when they and the portal's whole name do not fit (never cutting the name)
   const bar = useRef<HTMLElement>(null);
-  const barFolded = useBarFolds(bar, [editing, places.map((p) => p.key).join(","), name, waiting]);
+  const barFit = useBarFolds(bar, [editing, places.map((p) => p.key).join(","), name, waiting, me.user?.name]);
 
   // an address of the lists that is not the right one (the wrong place, an unknown list, an older
   // address) is replaced by the right one, in place: never a new entry of the history
@@ -634,7 +644,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     <CatalogContext.Provider value={catalogApi}>
     <FeedbackContext.Provider value={actions}>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); skipToPage(); }}>Skip to the page</a>
-      {!editing && <header ref={bar} className={`topbar ${barFolded ? "nav-folded" : ""}`.trim()}>
+      {!editing && <header ref={bar} className={`topbar ${barFit.folded ? "nav-folded" : ""} ${barFit.person ? "" : "no-person"}`.replace(/\s+/g, " ").trim()}>
         <a className="brand" href="#/" aria-label={name} title={name}>
           <BrandLogo look={look} />
           <span className="brand-name">{name}</span>

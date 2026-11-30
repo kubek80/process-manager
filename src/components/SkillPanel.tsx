@@ -10,9 +10,9 @@ import { canDraft, type Belongs } from "../lib/rights";
 import { href } from "../lib/store";
 import { askForWorkbench, withdrawnWords } from "../lib/skillTips";
 import { kindNoun, kindNouns } from "../lib/kinds";
-import { MarkdownText, SkillText } from "./SkillText";
+import { MarkdownText, SKILL_KIND, SkillPicker, SkillText } from "./SkillText";
 
-export const SKILL_KIND = { skill: { label: "Skill", icon: Sparkles }, "review-agent": { label: "Review agent", icon: Bot } } as const;
+export { SKILL_KIND, SkillPicker } from "./SkillText";
 
 /** What the file is for, in a sentence for whoever reads the Skills tab. */
 export function skillPurpose(kind: keyof typeof SKILL_KIND, sourceKind: TargetKind): string {
@@ -34,7 +34,13 @@ export function extraPlaceholder(kind: keyof typeof SKILL_KIND, sourceKind: Targ
  * head does not repeat the document's title, which the page already shows; `withdrawn` says why
  * it is withdrawn (`withdrawnWords`).
  */
-export function SkillPanel({ id, onChanged, onTab, withdrawn }: { id: string; onChanged?: () => void; onTab?: boolean; withdrawn?: string }) {
+export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }: {
+  id: string; onChanged?: () => void; onTab?: boolean; withdrawn?: string;
+  /** The choice between a standard's skill and its review agent, at the start of the toolbar. */
+  picker?: React.ReactNode;
+  /** "Improve this skill", at the end of the lead. */
+  improve?: React.ReactNode;
+}) {
   const [detail, setDetail] = useState<SkillDetail | null>(null);
   const [version, setVersion] = useState(0); // 0 = latest
   const [content, setContent] = useState("");
@@ -73,33 +79,42 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn }: { id: string; on
 
   return (
     <div className="skill-panel">
-      <header className="skill-head">
-        <span className={`skill-icon ${skill.kind}`}><K.icon size={20} /></span>
-        <div>
-          {onTab ? <h3>{K.label}{!skill.active && " · withdrawn"}</h3> : <><span className="eyebrow">{K.label}{!skill.active && " · withdrawn"}</span><h3>{skill.title}</h3></>}
-          <p className="skill-purpose">{skillPurpose(skill.kind, skill.sourceKind)}</p>
-        </div>
-      </header>
+      {!onTab && (
+        <header className="skill-head">
+          <span className={`skill-icon ${skill.kind}`}><K.icon size={20} /></span>
+          <div>
+            <span className="eyebrow">{K.label}{!skill.active && " · withdrawn"}</span>
+            <h3>{skill.title}</h3>
+          </div>
+        </header>
+      )}
       {!skill.active && <Alert tone="warning" title="Withdrawn">{withdrawn ?? `Its ${noun} is no longer published. Engineers can no longer find or download this skill. The last version is kept for reference.`}</Alert>}
 
-      {/* the one thing an engineer needs: download it and where to save it, unfolded beside the button */}
+      {/* one lead: what it is for, what to do with it and where it goes, beside the view's one main
+          button; a withdrawn skill is only kept for reference, so nothing says to install it */}
       <div className="skill-get">
-        <a className="btn" href={`/api/skills/${skill.id}/download${version ? `?version=${version}` : ""}`} download><Download size={16} />{version ? `Download version ${version}` : "Download"}</a>
-        <p>Save it as <code>{skill.path}</code> in your repository. Your AI coding assistant finds it there by itself; download it again after the {noun} changes.</p>
+        <p className="skill-purpose">{skillPurpose(skill.kind, skill.sourceKind)}{" "}
+          {skill.active
+            ? <>Download it and save it as <code>{skill.path}</code> in your repository: your AI coding assistant finds it there by itself. It is made again each time the {noun} is published.</>
+            : <>The last version is kept for reference.</>}
+          {improve}</p>
+        <a className={`btn ${skill.active ? "primary" : ""}`.trim()} href={`/api/skills/${skill.id}/download${version ? `?version=${version}` : ""}`} download>
+          <Download size={16} />{!skill.active ? (version ? `Download version ${version} for reference` : "Download for reference") : version ? `Download version ${version}` : "Download"}</a>
       </div>
-      <div className="skill-bar">
-        <label className="skill-version">{K.label} version
-          <select value={version} onChange={(e) => show(Number(e.target.value))}>
-            <option value={0}>{skill.version} (latest)</option>
-            {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)}</option>)}
-          </select>
-        </label>
-        {/* which version of the pattern or standard this text was made from */}
-        {shownVersion && <span className="muted small skill-source">made from version {shownVersion.sourceVersion} of the {noun}</span>}
-        <span className="spacer" />
-        <CopyButton label="Copy" text={() => content} />
-      </div>
-      <SkillText text={content} label={`What the ${word} says`} />
+      {/* one toolbar: which file, which version, how it is shown, Copy */}
+      <SkillText text={content} label={`What the ${word} says`}
+        before={<>
+          {picker}
+          <label className="skill-version">{K.label} version
+            <select value={version} onChange={(e) => show(Number(e.target.value))}>
+              <option value={0}>{skill.version} (latest)</option>
+              {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)}</option>)}
+            </select>
+          </label>
+          {/* which version of the pattern or standard this text was made from */}
+          {shownVersion && <span className="muted small skill-source">made from version {shownVersion.sourceVersion} of the {noun}</span>}
+        </>}
+        tools={<><span className="spacer" /><CopyButton label="Copy" text={() => content} /></>} />
 
       {/* a reader who cannot add any is not shown an empty section */}
       {(skill.extra || canEdit) && (
@@ -159,25 +174,10 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   );
   return (
     <div className="skills-tab">
-      <p className="lead small">{kind === "process"
-        ? "Download the skill so that an AI coding assistant follows this pattern for you."
-        : list.length > 1
-        ? "Download the skill so that an AI coding assistant meets this standard while it writes code, or the review agent so that it checks pull requests against it."
-        : "Download the skill so that an AI coding assistant meets this standard while it writes code."} {list.length > 1 ? "Both are" : "It is"} made again each time the {kindNoun(kind)} is published.
-        {improve && improveLink("Improve this skill")}</p>
-      {/* a choice only when there is one to make: a pattern has one file */}
-      {list.length > 1 && <div className="skill-picker" role="tablist" aria-label="Files">
-        {list.map((s) => {
-          const K = SKILL_KIND[s.kind];
-          return (
-            <button key={s.id} role="tab" aria-selected={current?.id === s.id} className={current?.id === s.id ? "on" : ""} onClick={() => setOpen(s.id)}>
-              <K.icon size={16} />{K.label}<span>v{s.version}</span>
-            </button>
-          );
-        })}
-      </div>}
-      {current && <SkillPanel key={current.id} id={current.id} onChanged={load} onTab
-        withdrawn={current.active ? undefined : withdrawnWords(kind, revision as { title?: string; status?: string } | undefined)} />}
+      {current && <SkillPanel key={current.id} id={current.id} onChanged={load} onTab improve={improve ? improveLink("Improve this skill") : undefined}
+        withdrawn={current.active ? undefined : withdrawnWords(kind, revision as { title?: string; status?: string } | undefined)}
+        picker={list.length > 1 ? <SkillPicker files={list} current={current.id} onPick={setOpen} /> : undefined} />}
     </div>
   );
 }
+

@@ -11,11 +11,13 @@ describe("the order of the places", () => {
 });
 
 describe("the top bar", () => {
-  it("folds its places into the Menu when they and the whole name do not fit, never cutting the name", async () => {
-    const { barFolds } = await import("../media");
-    const w = { bar: 1366, padding: 48, gaps: 4 * 16, brand: 40, name: 150, places: 980, rest: 80 };
-    expect(barFolds(w)).toBe(false); // 1362 of 1366
-    expect(barFolds({ ...w, name: 160 })).toBe(true); // the name would have to be cut
-    expect(barFolds({ ...w, bar: 1280 })).toBe(true);
+  it("lets the person's name go first, then folds its places into the Menu, never cutting the portal's name", async () => {
+    const { barLayout } = await import("../media");
+    const w = { bar: 1366, padding: 48, gaps: 4 * 16, brand: 40, name: 150, places: 900, rest: 80, person: 70 };
+    expect(barLayout(w)).toEqual({ person: true, folded: false }); // 1352 of 1366, with 8 to spare
+    expect(barLayout({ ...w, bar: 1355 })).toEqual({ person: false, folded: false }); // it keeps a few pixels free
+    expect(barLayout({ ...w, bar: 1300 })).toEqual({ person: false, folded: false }); // the person's name gives way
+    expect(barLayout({ ...w, bar: 1250 })).toEqual({ person: false, folded: true }); // only then the places fold
+    expect(barLayout({ ...w, name: 260 })).toEqual({ person: false, folded: true }); // the portal's name is never cut instead
   });
 });

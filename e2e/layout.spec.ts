@@ -10,7 +10,7 @@ const ADMIN = ["/p/request-gcp-project/edit", "/p/request-gcp-project/edit/raise
 // the server listens before its index is complete: wait until search by meaning answers
 test.beforeAll(async ({ request }) => { await meaningReady(request); });
 
-const box = (page: import("@playwright/test").Page) => page.getByRole("searchbox", { name: "Search patterns and standards" });
+const box = (page: import("@playwright/test").Page) => page.getByRole("searchbox", { name: "Search standards, services and patterns" });
 const sideways = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const [name, width] of [["a small phone", 360], ["a phone", 390], ["a tablet", 768], ["a small laptop", 1024]] as const) {

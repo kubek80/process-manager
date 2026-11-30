@@ -75,8 +75,11 @@ test("a standard's workbench: the skill and the review agent, a tip in a folded 
   await openEditor(page, "standard", "secure-logging");
   await view(page).getByRole("button", { name: /^The skill/ }).click();
   const picker = page.locator(".workbench .skill-picker");
-  await expect(picker.getByRole("tab")).toHaveText(["Skill", "Review agent"]);
-  await picker.getByRole("tab", { name: "Review agent" }).click();
+  // the shared segmented control, as every "which of these" in the app, in one row with the rest
+  await expect(picker).toHaveClass(/\bseg\b/);
+  await expect(picker.getByRole("button")).toHaveText(["Skill", "Review agent"]);
+  await picker.getByRole("button", { name: "Review agent" }).click();
+  await expect(picker.getByRole("button", { name: "Review agent" })).toHaveAttribute("aria-pressed", "true");
   await expect(skillText(page)).toContainText("Not checked in this review");
   // the state line names the file shown
   await expect(page.locator(".workbench-state")).toHaveText("Same as the published review agent.");
@@ -101,7 +104,12 @@ test("a standard's workbench: the skill and the review agent, a tip in a folded 
   await extra.getByRole("button", { name: "Cancel" }).click();
   // the way to it from beside the tips
   await tips.getByRole("button", { name: "Add extra guidance" }).click();
-  await expect(extra).toBeInViewport();
+  // the first file's box opens, as wide as the column, and comes into view with its buttons
+  const box = extra.getByRole("textbox", { name: "Extra guidance for the skill" });
+  await expect(box).toBeFocused();
+  await expect(box).toBeInViewport();
+  await expect(extra.getByRole("button", { name: "Save to the published skill" })).toBeInViewport();
+  expect((await box.boundingBox())!.width).toBeGreaterThan((await extra.boundingBox())!.width - 40);
 });
 
 test("a member sees the workbench of what they may draft, writes no guidance; a reader gets no link to it", async ({ page }) => {

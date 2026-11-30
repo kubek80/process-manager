@@ -26,7 +26,7 @@ test("Home searches patterns and standards and offers ways in", async ({ page })
   await open(page, "/");
   const home = page.locator(".home-page");
   await expect(home.getByRole("heading", { level: 1 })).toHaveText("Find a standard, a service or a pattern");
-  await expect(home.locator(".search-box.big").getByRole("searchbox", { name: "Search patterns and standards" })).toBeVisible();
+  await expect(home.locator(".search-box.big").getByRole("searchbox", { name: "Search standards, services and patterns" })).toBeVisible();
   await expect(page.locator(".nav").getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
   // all standards, services and patterns, in the order of the top bar, with how many there are
@@ -58,7 +58,7 @@ test("Home searches patterns and standards and offers ways in", async ({ page })
   await home.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/#\/search\?q=gcp$/);
   await expect(count(page)).toHaveText("3 results for “gcp”");
-  await expect(page.getByRole("searchbox", { name: "Search patterns and standards" })).toHaveValue("gcp");
+  await expect(page.getByRole("searchbox", { name: "Search standards, services and patterns" })).toHaveValue("gcp");
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Find a standard, a service or a pattern" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -175,7 +175,7 @@ test("two values of one filter mean either; two filters mean both", async ({ pag
 test("typing searches at once and keeps Back for the page before", async ({ page }) => {
   await open(page, "/standards");
   await open(page, "/search");
-  const box = page.getByRole("searchbox", { name: "Search patterns and standards" });
+  const box = page.getByRole("searchbox", { name: "Search standards, services and patterns" });
   await box.fill("logging");
   await expect(page).toHaveURL(/#\/search\?q=logging$/);
   await expect(results(page).first()).toHaveAttribute("data-id", "secure-logging");
@@ -210,8 +210,8 @@ test("a place found inside a document opens straight at that step or requirement
 
 test("when nothing is found, the filters can be dropped from there", async ({ page }) => {
   await open(page, "/search?q=gcp&platform=azure");
-  const empty = page.locator(".search-empty");
-  await expect(empty.getByRole("heading", { name: "Nothing found" })).toBeVisible();
+  const empty = page.locator(".list-empty.search-empty", { has: page.getByRole("heading", { name: "Nothing found" }) }).first();
+  await expect(empty).toBeVisible();
   await expect(empty).toContainText("Nothing matches “gcp” with these filters. Without them there are 3 results.");
   // one way out, the primary "Clear all filters"; the link beside the chips is not offered twice
   await expect(empty.getByRole("button", { name: /^Without / })).toHaveCount(0);
@@ -310,7 +310,7 @@ for (const width of [390, 360]) {
 
 test("search works with the keyboard alone", async ({ page }) => {
   await open(page, "/");
-  const box = page.getByRole("searchbox", { name: "Search patterns and standards" });
+  const box = page.getByRole("searchbox", { name: "Search standards, services and patterns" });
   await expect(box).toBeFocused(); // ready for typing on a computer
   await page.keyboard.type("akamai");
   await page.keyboard.press("Enter");
@@ -339,8 +339,13 @@ test("services are no results, but a search names those its words find, linked, 
   const aside = page.locator(".search-services");
   await expect(aside).toHaveText("2 services match “firewall”: CDN configuration change and Firewall rule change. A service is work another team does for you when you ask.");
   await expect(aside.getByRole("link", { name: "Firewall rule change" })).toHaveAttribute("href", "#/service/firewall-rule-change");
-  // not a result: nothing found among patterns and standards
-  await expect(page.getByRole("heading", { name: "Nothing found" })).toBeVisible();
+  // not a result: no standard or pattern, and no "Nothing found… try another word" beside the services
+  await expect(page.locator("p.list-count")).toHaveText("No standard or pattern for “firewall”");
+  await expect(page.getByRole("heading", { name: "Nothing found" })).toHaveCount(0);
+  // where neither matches, the empty card, as wide as what it says
+  await open(page, "/search?q=zebra");
+  await expect(page.getByRole("heading", { name: "Nothing found" }).first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.max(...[...document.querySelectorAll(".list-empty.search-empty")].map((e) => e.getBoundingClientRect().width)))).toBeLessThan(900);
   // with results too
   await open(page, "/search?q=dns");
   await expect(page.locator(".card").first()).toBeVisible();

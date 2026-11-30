@@ -527,7 +527,6 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                   <span className="eyebrow">{kind.noun}</span>
                   <h2>{group && !isNew(current.id) ? <a className="group-link" href={href({ page: "group", kind: group, id: current.id })}>{current.name || "Unnamed"}</a>
                     : inner && !isNew(current.id) ? <a className="group-link" href={href({ page: KIND_OF_LIST[key as GroupingList], id: current.id })}>{current.name || "Unnamed"}</a>
-                    : key === "services" && !isNew(current.id) ? <a className="group-link" href={href({ page: "service", id: current.id })}>{current.name || "Unnamed"}</a>
                     : current.name || "Unnamed"}</h2>
                   {key === "services" && !isNew(current.id) && <a className="cat-readers small" href={href({ page: "service", id: current.id })}>See it as readers do<ArrowUpRight size={13} aria-hidden="true" /></a>}
                   {group && !isNew(current.id) && <RankMark rank={groupRank(perms, group, current.id)} className="cat-rank" />}
@@ -645,19 +644,19 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               <div className="cat-usage">
                 <h3>Used by {usedWords || (performs.length ? "no pattern or standard" : "nothing yet")}</h3>
                 <ul>
-                  {/* one kind of row for all: published ones, then drafts marked "not published" (never
-                      published, or unpublished changes), each opening where the person may open it */}
+                  {/* one kind of row for all: published ones, then drafts, marked "never published" or
+                      "unpublished changes" (a published one whose changes are not), each opening where the person may open it */}
                   {[...uses, ...neverPublished].map((u) => (
                     <li key={("requirements" in u.process ? "s/" : "p/") + u.process.id}>
                       <button onClick={() => go("requirements" in u.process ? { page: "standard", id: u.process.id, tab: "doc" } : { page: "process", id: u.process.id, tab: "flow" })}>
-                        <strong>{u.process.title}</strong>{unpublished(u.process) && <span className="cat-not-published">not published</span>}<em>{u.how}</em><ArrowUpRight size={14} aria-hidden="true" />
+                        <strong>{u.process.title}</strong>{unpublished(u.process) && <span className="cat-not-published">never published</span>}<em>{u.how}</em><ArrowUpRight size={14} aria-hidden="true" />
                       </button>
                     </li>
                   ))}
                   {drafted?.open.map((o) => (
                     <li key={`draft/${o.kind}/${o.id}`}>
                       <a href={href({ page: o.kind === "process" ? "edit-process" : "edit-standard", id: o.id })}>
-                        <strong>{o.title}</strong><span className="cat-not-published">not published</span><em>changes in a draft</em><ArrowUpRight size={14} aria-hidden="true" />
+                        <strong>{o.title}</strong><span className="cat-not-published">unpublished changes</span><em>on the editing screen</em><ArrowUpRight size={14} aria-hidden="true" />
                       </a>
                     </li>
                   ))}

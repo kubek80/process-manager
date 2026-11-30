@@ -154,7 +154,7 @@ p.muted.group-lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .cluster-tribe h3 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-strong); }
 .cluster-empty { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); }
 
-/* an architecture's page: only what is tagged with it, in a column as wide as a few cards, so that its
-   buttons stay near what they are about at any width */
-.architecture-page > .group-head, .architecture-page > .architecture-body { max-width: 1000px; }
+/* an architecture's page: only what is tagged with it, the cards the page's width; only text is capped */
+.architecture-page .group-lead { max-width: 640px; }
+.architecture-what { margin: 10px 0 0; max-width: 640px; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 @media (min-width: 1000px) { .group-body.architecture-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "docs"; } }

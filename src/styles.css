@@ -168,12 +168,16 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 .nav { display: flex; flex: none; gap: 2px; margin-left: 8px; }
 .nav-link { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 32px; padding: 0 11px; border-radius: 8px; font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); white-space: nowrap; }
 .nav-link:hover, .nav-link.on { background: var(--surface-2); color: var(--text); }
-/* Narrower screens, in this order: the name of the person goes, then the spacing. When the places and the portal's
-   whole name no longer fit (measured: useBarFolds in src/lib/media.ts, `.nav-folded`), and always below 1120, the
-   places move into the menu (a labelled button and a sheet): the portal's name is never cut to make them fit. The
-   logo always stays. */
-@media (max-width: 1440px) { .user-name { display: none; } .user-btn { padding: 0 3px; } }
-@media (max-width: 1320px) { .topbar { gap: 10px; } .nav-link { padding: 0 8px; } }
+/* Narrower screens, by measure (barLayout / useBarFolds in src/lib/media.ts): first the name of the person goes
+   (`.no-person`); when the places and the portal's whole name still do not fit, and always below 1120, the places move
+   into the menu (a labelled button and a sheet, `.nav-folded`): the portal's name is never cut to make them fit. The
+   spacing does not step. The logo always stays. */
+/* the person's name gives way first, by measure (`.no-person`), kept laid out unseen so that the bar knows when it fits again */
+.user-name { white-space: nowrap; }
+.topbar.no-person .user-name { position: absolute; top: 0; right: 0; visibility: hidden; pointer-events: none; }
+/* below 1120 pixels the places are always behind Menu: the person's name stays away there */
+@media (max-width: 1119px) { .topbar .user-name { display: none; } .topbar .user-btn { padding: 0 3px; } }
+.topbar.no-person .user-btn { padding: 0 3px; }
 .menu-box { display: none; }
 /* folded by measure: the places stay laid out, unseen and out of reach, so that the bar knows when they fit again */
 .topbar.nav-folded > .nav { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
@@ -232,7 +236,7 @@ a.btn { color: var(--action-other, var(--accent)); }
 
 /* ---------- page ---------- */
 .page { max-width: 1360px; margin: 0 auto; padding: 28px 24px 80px; }
-.lead { color: var(--text-2); font-size: var(--fs-lg); line-height: var(--lh-lg); max-width: 68ch; margin-top: 8px; }
+.lead { color: var(--text-2); font-size: var(--fs-lg); line-height: var(--lh-lg); max-width: 68ch; margin-top: 8px; text-wrap: pretty; }
 @media (max-width: 520px) { .page { padding: 20px 14px 72px; } }
 
 /* ---------- library ---------- */
@@ -241,7 +245,8 @@ a.btn { color: var(--action-other, var(--accent)); }
 .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; flex: 1 1 280px; max-width: 420px; background: var(--surface); border: 1px solid var(--control-line); border-radius: 10px; color: var(--text-3); }
 .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.search input { flex: 1; border: 0; outline: 0; background: none; color: var(--text); min-width: 0; }
+/* one ring, on the rounded box: the field inside it draws none of its own (as `.search-box`) */
+.search input, .search input:focus { flex: 1; border: 0; outline: 0; box-shadow: none; background: none; color: var(--text); min-width: 0; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--control-line); background: var(--surface); font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
 .chip span { color: var(--text-3); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
@@ -719,7 +724,8 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .cat-usage strong { font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); }
 .cat-usage em { font-style: normal; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-3); margin-left: auto; }
 .cat-usage svg { color: var(--text-3); flex: none; }
-.cat-danger { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--line); margin-top: auto; }
+/* Remove, and why it cannot be done yet always under it */
+.cat-danger { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 18px; border-top: 1px solid var(--line); margin-top: auto; }
 .cat-new { display: grid; gap: 12px; justify-items: start; }
 .cat-new h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); letter-spacing: -.015em; }
 .cat-new .field { width: 100%; }
@@ -773,7 +779,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .guide-cards > .kind-process > svg { color: var(--kind-process); }
 .guide-cards > .kind-standard > svg { color: var(--kind-standard); }
 .guide-cards > .kind-skill > svg { color: var(--good); }
-.guide-cards > .kind-service > svg { color: var(--text-2); }
+.guide-cards > .kind-service > svg { color: var(--step-system); }
 .guide-cards h3 { font-size: var(--fs-lg); line-height: var(--lh-lg); display: flex; align-items: center; gap: 8px; }
 .guide-cards p { color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 .mode-card ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; font-size: var(--fs-md); line-height: var(--lh-md); }
@@ -925,6 +931,9 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .req-statement { font-size: var(--fs-lg); line-height: var(--lh-lg); max-width: 72ch; }
 .req-why, .req-block { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); max-width: 72ch; }
 .req-why b, .req-block > b { display: inline-block; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); margin-right: 8px; }
+/* Why: its text wraps under its own first word, not under the label */
+.req-why { display: flex; align-items: baseline; }
+.req-why b { flex: none; }
 .req-block ul, .req-review ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; }
 .req-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
 .req-examples figure { margin: 0; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; min-width: 0; }
@@ -938,22 +947,21 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .req-only { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .req-toggle { display: inline-flex; align-items: center; gap: 4px; font-weight: var(--fw-medium); color: var(--accent); margin-left: auto; }
 .req-review { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: var(--fs-md); line-height: var(--lh-md); display: grid; gap: 8px; }
-/* wide: the text of a requirement at a reading measure on the left, its examples (or, without
-   examples, how to comply) beside it; the name above and the foot below span both. The last row
+/* wide: the text of a requirement at a reading measure on the left, its examples beside it (how to
+   comply always stays in the left column, under why; without examples it is one column); the name above and the foot below span both. The last row
    before the foot takes up whatever the right column needs beyond the left one. */
 @media (min-width: 1100px) {
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) {
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr auto auto; gap: 0 32px;
   }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > * { grid-column: 1; margin-top: 10px; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-head { grid-column: 1 / -1; grid-row: 1; margin-top: 0; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-statement { grid-row: 2; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-why { grid-row: 3; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-block { grid-row: 4; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-examples { grid-column: 2; grid-row: 2 / 6; align-self: start; grid-template-columns: minmax(0, 1fr); }
-  .standard-page:not(.with-drawer) .req:not(:has(> .req-examples)):has(> .req-block) > .req-block { grid-column: 2; grid-row: 2 / 6; align-self: start; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-foot { grid-column: 1 / -1; grid-row: 6; margin-top: 12px; }
-  .standard-page:not(.with-drawer) .req:is(:has(> .req-examples), :has(> .req-block)) > .req-review { grid-column: 1 / -1; grid-row: 7; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > * { grid-column: 1; margin-top: 10px; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-head { grid-column: 1 / -1; grid-row: 1; margin-top: 0; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-statement { grid-row: 2; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-why { grid-row: 3; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-block { grid-row: 4; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-examples { grid-column: 2; grid-row: 2 / 6; align-self: start; grid-template-columns: minmax(0, 1fr); }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-foot { grid-column: 1 / -1; grid-row: 6; margin-top: 12px; }
+  .standard-page:not(.with-drawer) .req:has(> .req-examples) > .req-review { grid-column: 1 / -1; grid-row: 7; }
 }
 .req-drawer .drawer-head { border-top-color: var(--line-strong); align-items: center; }
 .req-drawer-level { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
@@ -961,24 +969,22 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .drawer .rows .row textarea { flex: 1; }
 
 /* ---------- skills ---------- */
-.skills-tab { max-width: 1000px; display: grid; gap: 14px; }
+.skill-picker { justify-self: start; }
+/* the Skills tab uses the page's width; only running text is capped */
+.skills-tab { display: grid; gap: 14px; min-width: 0; }
 .lead.small { font-size: var(--fs-md); line-height: var(--lh-md); margin: 0; max-width: 80ch; }
-.skill-picker { display: inline-flex; padding: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 11px; gap: 2px; justify-self: start; }
-.skill-picker button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 8px; font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
-.skill-picker button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
-.skill-picker span { font-weight: var(--fw-medium); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .skill-panel { display: grid; gap: 14px; min-width: 0; }
 .skill-head { display: flex; align-items: center; gap: 14px; }
 .skill-head h3 { font-size: var(--fs-h3); letter-spacing: -.01em; line-height: var(--lh-h3); }
 .skill-head .eyebrow { display: block; margin-bottom: 1px; }
-.skill-purpose { margin-top: 2px; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); max-width: 80ch; }
 .skill-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--good-bg); color: var(--good); }
 .skill-icon.review-agent { background: var(--accent-soft); color: var(--accent); }
 .skill-icon.small { width: 32px; height: 32px; border-radius: 9px; }
 .skill-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* Download with where to save it, side by side: the one thing an engineer needs */
-.skill-get { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
-.skill-get > p { margin: 0; flex: 1 1 320px; min-width: 0; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); overflow-wrap: anywhere; }
+.skill-get { display: flex; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap; }
+.skill-get > p { margin: 0; flex: 1 1 420px; max-width: 80ch; min-width: 0; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); overflow-wrap: anywhere; }
+.skill-get > .btn { flex: none; }
 .skill-get code { color: var(--text); }
 .skill-withdrawn-count, .skill-not-listed { margin: 0; padding: 8px 12px; }
 .skill-version { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
@@ -1008,13 +1014,28 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .markdown table { border-collapse: collapse; font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .markdown th, .markdown td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .markdown th { font-weight: var(--fw-strong); background: var(--surface-2); }
-.md-front { padding: 10px 12px; border-radius: 10px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.md-front-title { margin: 0 0 4px; font-weight: var(--fw-strong); color: var(--text-2); }
+/* "What the assistant reads first": a quiet band across the top of the skill's box, not a box of its own;
+   its sentence at body size and reading length */
+.md-front { color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.md-front-title { margin: 0 0 6px; font-weight: var(--fw-strong); color: var(--text-2); max-width: 80ch; }
 .md-front-why { font-weight: var(--fw-regular); }
-.md-front dl { margin: 0; display: grid; gap: 2px; }
-.md-front dl > div { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 10px; }
+.md-front dl { margin: 0; display: grid; gap: 4px; }
+.md-front dl > div { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 80ch); gap: 12px; align-items: baseline; }
 .md-front dt { font-weight: var(--fw-medium); }
-.md-front dd { margin: 0; color: var(--text); }
+.md-front dd { margin: 0; color: var(--text); font-size: var(--fs-md); line-height: var(--lh-md); }
+.skill-formatted .md-front { margin: -16px -18px 4px; padding: 12px 18px; background: var(--quiet); border-bottom: 1px solid var(--quiet-line); border-radius: 12px 12px 0 0; }
+/* the formatted skill, typeset: the skill's title one step below the screen's headings, a section (##)
+   with a rule and more space above than below, a requirement (###) at body size; steps apart, a step's
+   description set apart from its title line; running text at a reading length, code and tables wider */
+.skill-formatted .markdown { gap: 10px; }
+.skill-formatted .markdown > :not(pre, .md-table, .md-front) { max-width: 76ch; }
+.skill-formatted .markdown h4.md-h { font-size: var(--fs-h4); line-height: var(--lh-h4); margin-top: 4px; }
+.skill-formatted .markdown h5.md-h { font-size: var(--fs-lg); line-height: var(--lh-lg); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); max-width: none; }
+.skill-formatted .markdown h6.md-h { font-size: var(--fs-md); line-height: var(--lh-md); margin-top: 8px; }
+.skill-formatted .markdown > ol { gap: 12px; }
+.skill-formatted .markdown li > p { margin: 0; }
+.skill-formatted .markdown li > p + p { margin-top: 4px; color: var(--text-2); }
+.skill-formatted .markdown li > p + ul, .skill-formatted .markdown li > p + ol { margin-top: 6px; }
 .skill-extra { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
 .skill-extra h4 { display: flex; align-items: center; gap: 7px; font-size: var(--fs-md); line-height: var(--lh-md); flex-wrap: wrap; }
 .skill-extra h4 .muted { font-weight: var(--fw-regular); font-size: var(--fs-sm); line-height: var(--lh-sm); }
@@ -1262,6 +1283,11 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
 @media (min-width: 861px) {
   .cat-split { align-items: stretch; }
   .cat-list ul { max-height: max(360px, calc(100dvh - 210px)); }
+  /* and it stays in view, under the bar of Save, while a long entry is read or edited beside it
+     (the box clips its corners without becoming a scroller, so the list can stick) */
+  .cat-split { overflow: clip; }
+  .cat-list { position: sticky; top: 112px; align-self: start; min-height: 520px; }
+  .cat-list ul { max-height: max(360px, calc(100dvh - 260px)); }
 }
 
 /* Admin › Teams / Tools / Services: the fields of an entry as one group (disabled together while viewing as somebody else) */

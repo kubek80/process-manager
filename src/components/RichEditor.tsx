@@ -14,9 +14,10 @@ import Code from "@tiptap/extension-code";
 import CodeBlock from "@tiptap/extension-code-block";
 import HardBreak from "@tiptap/extension-hard-break";
 import Link from "@tiptap/extension-link";
-import { Dropcursor, Gapcursor, UndoRedo } from "@tiptap/extensions";
+import { Dropcursor, Gapcursor, Placeholder, UndoRedo } from "@tiptap/extensions";
 import { Bold as BoldIcon, Code as CodeIcon, Heading3, Heading4, Italic as ItalicIcon, Link2, List, ListOrdered, Quote, Redo2, SquareCode, Undo2 } from "lucide-react";
 import { cleanRichHtml, validHref } from "../lib/richText";
+import { headingPrompt } from "../lib/services";
 import "../services.css";
 
 /**
@@ -69,6 +70,17 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
     extensions: [
       Document, Paragraph, Text, Bold, Italic, Heading.configure({ levels: [3, 4] }), BulletList, OrderedList, ListItem, ListKeymap,
       Blockquote, Code, CodeBlock, HardBreak, Dropcursor, Gapcursor, UndoRedo,
+      // an empty paragraph under one of the usual headings says quietly what goes there
+      Placeholder.configure({
+        showOnlyCurrent: false, showOnlyWhenEditable: true,
+        placeholder: ({ editor: e, node, pos }) => {
+          // asked while a new content is being applied, the editor's state can still be the earlier
+          // one: only a paragraph that is really at `pos` there is answered (the next pass is right)
+          if (node.type.name !== "paragraph" || pos > e.state.doc.content.size || e.state.doc.nodeAt(pos) !== node) return "";
+          const at = e.state.doc.resolve(pos), before = at.index() > 0 ? at.parent.child(at.index() - 1) : null;
+          return before?.type.name === "heading" ? headingPrompt(before.textContent) : "";
+        },
+      }),
       Link.configure({ openOnClick: false, autolink: true, linkOnPaste: true, protocols: ["mailto"], defaultProtocol: "https", isAllowedUri: (url) => validHref(url), HTMLAttributes: { target: null, rel: null, class: null } }),
     ].map((e) => withoutCtrlAlt(e as AnyExtension)),
     content: value,
@@ -91,7 +103,9 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
     editor.commands.setContent(value || "", { emitUpdate: false });
     const now = editor.state;
     editor.view.updateState(EditorState.create({ doc: now.doc, plugins: now.plugins, selection: now.selection }));
+    setShown((n) => n + 1); // the count under the box follows at once
   }, [editor, value]);
+  const [, setShown] = useState(0);
   // viewing as somebody else: the text shows, nothing can be typed
   useEffect(() => { editor?.setEditable(!disabled, false); }, [editor, disabled]);
   // what the editor shows as on (bold, a heading…) only while it, or its toolbar, has the keyboard

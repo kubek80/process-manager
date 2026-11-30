@@ -17,7 +17,7 @@ const card = (page: Page, id: string) => page.locator(`.search-page li.card[data
 const count = (page: Page) => page.locator("p.list-count");
 const modes = (page: Page) => page.getByRole("radiogroup", { name: "Search by" });
 const choice = (page: Page, name: "Words" | "Meaning" | "Both") => modes(page).getByRole("radio", { name, exact: true });
-const box = (page: Page) => page.getByRole("searchbox", { name: "Search patterns and standards" });
+const box = (page: Page) => page.getByRole("searchbox", { name: "Search standards, services and patterns" });
 const state = (page: Page) => page.locator(".search-state");
 const settled = (page: Page) => expect(page.locator("section.list-results")).not.toHaveAttribute("aria-busy", "true");
 

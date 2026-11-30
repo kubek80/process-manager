@@ -160,18 +160,14 @@ test("an application option with no results is offered, can be chosen, and gives
   await expect(cards(page).first()).toBeVisible();
 });
 
-test("a filter with nothing to choose says why instead of offering dead options", async ({ page }) => {
+test("a filter with nothing to choose is left out, as on every list that uses the shared filters", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/patterns");
   await page.getByRole("searchbox", { name: "Search patterns" }).fill("Browse demo");
   await expect(cards(page)).toHaveCount(N);
   const panel = page.getByRole("complementary", { name: "Filters" });
-  const rigour = panel.getByRole("button", { name: "Rigour: Nothing to choose", exact: true });
-  await expect(rigour).toBeVisible();
-  await expect(panel.locator('.filter-dd[data-filter="rigour"]')).toHaveClass(/\bnothing\b/);
-  await rigour.click();
-  await expect(panel.locator('.filter-dd[data-filter="rigour"] .filter-none')).toHaveText(/says how binding it is\.$/);
-  await expect(panel.locator('.filter-dd[data-filter="rigour"]').getByRole("checkbox")).toHaveCount(0);
+  await expect(panel.locator(".filter-dd").first()).toBeVisible();
+  await expect(panel.locator('.filter-dd[data-filter="rigour"]')).toHaveCount(0);
 });
 
 test("count, Sort by, Items per page and the pager on one line; a second size control at the end", async ({ page }) => {

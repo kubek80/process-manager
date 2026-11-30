@@ -73,6 +73,8 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
               </button>
             ))}
           </div>
+          {/* directly under the counts, where the eye is, also when nothing matches */}
+          {outside && <p className="muted small skill-not-listed">“{current.title}”, open on the right, is not among {q.trim() ? `the results for “${q.trim()}”` : "the skills of this kind"}.</p>}
           <ul>
             {shown.map((s) => {
               const K = SKILL_KIND[s.kind];
@@ -88,7 +90,6 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
             })}
             {shown.length === 0 && <li className="cat-empty">{skills.length ? "No skill matches." : "No skills yet."}</li>}
           </ul>
-          {outside && <p className="muted small skill-not-listed">“{current.title}”, open on the right, is not among {q.trim() ? `the results for “${q.trim()}”` : "the skills of this kind"}.</p>}
           {/* the counts above include the withdrawn ones; said, so that the numbers add up */}
           {matching.some((s) => !s.active) && <p className="muted small skill-withdrawn-count">{withdrawnCount(matching.filter((s) => !s.active).length)}</p>}
         </section>

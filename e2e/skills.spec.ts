@@ -7,18 +7,20 @@ const APIGEE = "onboard-api-to-apigee";
 test("everyone can read and download the skill of a pattern", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/p/request-gcp-project/skills");
-  // the action first: what to download it for, and that publishing makes it again
-  await expect(page.locator(".skills-tab > .lead")).toHaveText("Download the skill so that an AI coding assistant follows this pattern for you. It is made again each time the pattern is published.");
-  // one file: no tab to choose it; its head does not repeat the page's title
-  await expect(page.locator(".skills-tab .skill-picker")).toHaveCount(0);
-  await expect(page.locator(".skill-head h3")).toHaveText("Skill");
-  await expect(page.locator(".skill-purpose")).toHaveText("Lets an AI coding assistant walk a person through this pattern: it does their steps and says who does the others.");
-  // where it goes, unfolded beside Download
+  // one lead: what it is for, what to do and where it goes, beside the view's one main button
   const get = page.locator(".skill-get");
-  await expect(get.getByRole("link", { name: "Download" })).toBeVisible();
+  await expect(get.locator(".skill-purpose")).toHaveText("Lets an AI coding assistant walk a person through this pattern: it does their steps and says who does the others. Download it and save it as .claude/skills/process-request-gcp-project/SKILL.md in your repository: your AI coding assistant finds it there by itself. It is made again each time the pattern is published.");
+  await expect(get.getByRole("link", { name: "Download" })).toHaveClass(/\bprimary\b/);
+  await expect(page.locator(".btn.primary")).toHaveCount(1);
   await expect(get.locator("code")).toHaveText(".claude/skills/process-request-gcp-project/SKILL.md");
-  await expect(get).toContainText("Save it as .claude/skills/process-request-gcp-project/SKILL.md in your repository.");
-  await expect(page.getByLabel("Skill version")).toBeVisible();
+  // one file: no choice of file and no head repeating the page's title; one toolbar row
+  await expect(page.locator(".skills-tab .skill-picker")).toHaveCount(0);
+  await expect(page.locator(".skill-head")).toHaveCount(0);
+  await expect(page.locator(".skill-text-bar").getByLabel("Skill version")).toBeVisible();
+  await expect(page.locator(".skill-text-bar").getByRole("button", { name: "Copy" })).toBeVisible();
+  // the tab uses the page's width
+  const row = (await page.locator(".doc-head").boundingBox())!, box = (await page.locator(".skill-content").boundingBox())!;
+  expect(Math.abs(row.x + row.width - (box.x + box.width))).toBeLessThan(4);
   // nobody may add guidance and there is none: no empty section about it
   await expect(page.locator(".skill-extra")).toHaveCount(0);
   // it opens formatted: the front matter as a quiet block in words, then the text as Markdown shows it
@@ -94,7 +96,7 @@ test("the registry lists every skill and review agent; extra guidance survives r
   await items.first().click();
 
   const panel = page.locator(".skill-panel");
-  await expect(panel.locator(".skill-purpose")).toHaveText("Lets an AI assistant check a pull request against this standard and point out what does not meet it.");
+  await expect(panel.locator(".skill-purpose")).toContainText("Lets an AI assistant check a pull request against this standard and point out what does not meet it.");
   await expect(panel.locator(".skill-get code")).toHaveText(".claude/agents/review-infrastructure-as-code.md");
   await expect(panel.getByLabel("What the review agent says")).toBeVisible();
   await expect(panel.locator(".skill-content h6", { hasText: "IAC-03" })).toHaveText("IAC-03 · Pin versions · MUST · report as blocker");
@@ -162,13 +164,22 @@ test("Admin › Skills: the skill in the address stays open while the search fil
   const panel = page.locator(".skill-panel");
   await expect(panel.locator(".skill-head h3")).toHaveText("Pattern: Request a GCP project");
   await page.getByPlaceholder("Search skills").fill("logging");
+  // one focus ring, on the rounded box; the field inside draws none of its own
+  expect(await page.getByPlaceholder("Search skills").evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none");
+  expect(await page.locator(".cat-list-bar .search").evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe("none");
   // still the GCP skill, as the address says; the list says it is not among the results
   await expect(panel.locator(".skill-head h3")).toHaveText("Pattern: Request a GCP project");
   await expect(page).toHaveURL(/#\/admin\/skills\/process-request-gcp-project$/);
   await expect(page.locator(".skill-not-listed")).toHaveText("“Pattern: Request a GCP project”, open on the right, is not among the results for “logging”.");
-  // the counts are of what matches
+  // the counts are of what matches; the line sits right under them
   const kinds = page.getByRole("group", { name: "Kind" });
   await expect(kinds.locator(".seg-n")).toHaveText(["2", "1", "1"]);
+  const counts = (await kinds.boundingBox())!, line = (await page.locator(".skill-not-listed").boundingBox())!;
+  expect(line.y - (counts.y + counts.height)).toBeLessThan(24);
+  // also when nothing matches at all
+  await page.getByPlaceholder("Search skills").fill("zzzz");
+  await expect(page.locator(".skill-not-listed")).toContainText("is not among the results for “zzzz”");
+  await page.getByPlaceholder("Search skills").fill("logging");
   // choosing a result opens it and puts it in the address
   await page.locator(".cat-item", { hasText: "Review: Secure logging" }).click();
   await expect(page).toHaveURL(/#\/admin\/skills\/review-secure-logging$/);

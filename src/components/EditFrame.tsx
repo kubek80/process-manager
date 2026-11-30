@@ -183,6 +183,12 @@ export const VISITED_SHOWN = 2400;
  */
 export function showVisited(el: HTMLElement) {
   const field = el.closest<HTMLElement>(".field, .req-rows, .rows-block, fieldset") ?? el;
+  // the item's head stays whole above the field (which step or requirement it is), when both fit
+  const column = el.closest<HTMLElement>(".edit-fields"), head = column?.querySelector<HTMLElement>(".fields-head");
+  if (column && head) {
+    const c = column.getBoundingClientRect(), h = head.getBoundingClientRect(), f = field.getBoundingClientRect();
+    if (h.top < c.top + 12 && f.bottom - h.top <= c.height - 20) column.scrollTop -= c.top - h.top + 12;
+  }
   field.classList.remove("visited-field");
   void field.offsetWidth; // start the animation again when the same field is visited twice
   field.classList.add("visited-field");

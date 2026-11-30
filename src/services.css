@@ -1,36 +1,37 @@
 /* Services: the place (#/services), the page of one (#/service/:id), the box of a service step,
    the rich text of a description (RichText) and its editor in Admin › Services (RichEditor).
-   Tokens only; the mark of a service is quiet (no colour of processes, standards or states). */
+   Tokens only. A service has one look of its own wherever it appears: the colour of the
+   "Service request" kind of step (`--step-system`, `--step-system-bg`), never grey and never a state. */
 
-/* ---------- the place ---------- */
-.svc-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
-.svc-bar .search { flex: 1 1 280px; max-width: 520px; }
-.svc-bar select { flex: 0 1 280px; width: auto; min-width: 0; max-width: 100%; }
+/* the service's kind label: a tag as a pattern's and a standard's are, in the service's tint */
+.kind-tag.service { border-radius: 6px; background: var(--step-system-bg); color: var(--step-system); }
+
+/* ---------- the place: the search and the choice of team as on the other lists, the app's cards ---------- */
+.svc-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 18px; }
+.svc-bar .search-box { flex: 1 1 360px; max-width: none; margin: 0; }
+.svc-team-filter { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
+.svc-team-filter select { width: auto; min-width: 0; max-width: 100%; height: 40px; }
+.services-page .filter-chosen { margin-top: 10px; }
 .svc-count { margin: 12px 0 8px; }
-/* at most as wide as a line of reading: the button stays near the words it belongs to */
-.svc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 920px; }
-.svc-card { display: flex; align-items: center; gap: 12px 20px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
-.svc-card-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
-.svc-card h2 { margin: 0; font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: var(--fw-strong); overflow-wrap: anywhere; }
-.svc-card h2 a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-.svc-card h2 a:hover { color: var(--accent); text-decoration-color: currentColor; }
-.svc-summary { margin: 0; color: var(--text-2); max-width: 72ch; overflow-wrap: anywhere; }
-.svc-team { margin: 0; color: var(--text-3); font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.svc-card .svc-request { flex: none; }
+/* two columns of cards when the page is wide enough for them to read well */
+.svc-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.svc-card { padding-bottom: 14px; }
+.svc-card .card-cat { color: var(--text-2); }
+.svc-card .card-summary { max-width: 72ch; }
+.svc-card-foot { display: flex; margin-top: 6px; }
+/* the request button is a target of its own above the card's link */
+.svc-card .svc-request { position: relative; z-index: 1; }
 .svc-request svg { flex: none; }
-@media (max-width: 640px) {
-  .svc-card { flex-direction: column; align-items: stretch; padding: 14px; }
-  .svc-card .svc-request { justify-content: center; }
-}
 .svc-empty { margin-top: 20px; padding: 18px 20px; background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r); }
 .svc-empty p { margin: 0; }
 .svc-empty p + p { margin-top: 6px; }
-.svc-none { margin-top: 12px; }
+.svc-none { margin-top: 4px; }
 
-/* ---------- the page of a service ---------- */
-.service-kind { color: var(--text-3); }
-.svc-performed { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); margin-top: 2px; }
-.svc-ask { margin-top: 10px; }
+/* ---------- the page of a service: a pattern's page head ---------- */
+.svc-head .doc-owner .fact { color: var(--text-2); }
+.svc-ask { margin-top: 14px; }
+/* the owners' line at the summary's reading length */
+.svc-changed-by { margin: 8px 0 0; max-width: 72ch; }
 .svc-body { display: grid; gap: 28px; margin-top: 28px; }
 @media (min-width: 1000px) { .svc-body { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 24px 40px; align-items: start; } }
 .svc-description, .svc-used { display: grid; gap: 12px; min-width: 0; }
@@ -40,31 +41,37 @@
 .svc-uses ul a { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .svc-retired { color: var(--text-3); font-style: normal; font-weight: var(--fw-regular); }
 
-/* ---------- a team's services (the team's page) ---------- */
+/* ---------- a team's services (the team's page): the rank of "What this team looks after" ---------- */
 @media (min-width: 1000px) {
   .group-body:has(.group-services) { grid-template-rows: auto auto 1fr; grid-template-areas: "docs reach" "docs services" "docs people"; }
   .group-body .group-services { grid-area: services; }
   /* a team that looks after nothing else leads with its services, in the wide column */
   .group-body:has(.group-services.leads) { grid-template-rows: auto auto 1fr; grid-template-areas: "services reach" "services people" "docs people"; }
 }
-/* the same box as "How to reach them" beside it */
-.group-services { display: grid; gap: 12px; min-width: 0; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
-@media (max-width: 599px) { .group-services { padding: 16px; } }
+.group-services { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.group-services:not(.leads) { padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+@media (max-width: 599px) { .group-services:not(.leads) { padding: 16px; } }
 @media print { .group-services { border: 0; padding: 0; margin-bottom: 14px; } }
-.group-service-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.group-service-list li { display: grid; gap: 2px; }
+.group-services .group-count { margin: 2px 0 0; }
+.group-service-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.group-service-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+.group-service-list li > div { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
 .group-services.leads { order: -1; }
-.group-services.leads .group-service-list { gap: 14px; }
-.group-services.leads .svc-request { justify-self: start; margin-top: 6px; }
+.group-services.leads .group-service-list li { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-1); }
+.group-docs.quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.group-docs.quiet > p { margin: 0; }
+.contact-services { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
 
-/* ---------- the box of a service step (its panel, the checklist, print) ---------- */
-.svc-box { display: grid; gap: 8px; justify-items: start; border: 1px solid var(--line-strong); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
-.svc-box-head { display: flex; align-items: flex-start; gap: 10px; }
-.svc-box-head > svg { color: var(--c, var(--step-system)); flex: none; margin-top: 2px; }
-.svc-box-ask { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.svc-box-prepare { font-weight: var(--fw-medium); }
-.svc-box-name { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
-.svc-box-summary { margin: 0; color: var(--text-2); }
+/* ---------- the box of a service step (its panel, the checklist, print): the sub-pattern box's structure in the service's tint ---------- */
+.svc-box { border: 1px solid color-mix(in srgb, var(--step-system) 28%, transparent); background: var(--step-system-bg); border-radius: 12px; padding: 10px 12px; }
+.svc-box-head { display: flex; align-items: center; gap: 10px; }
+.svc-box-head > svg { color: var(--step-system); flex: none; }
+.svc-box-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.svc-box-name { color: var(--text); overflow-wrap: anywhere; }
+.svc-box-name:hover { color: var(--accent); }
+.svc-box-ask { color: var(--text-2); overflow-wrap: anywhere; }
+.svc-box .svc-request { flex: none; }
+@media (max-width: 520px) { .svc-box-head { flex-wrap: wrap; } }
 .svc-box.missing { display: flex; align-items: center; gap: 10px; }
 .svc-box.missing p { margin: 0; }
 
@@ -109,3 +116,6 @@
 /* a group of the toolbar wraps as one, never a button apart from its group */
 .rich-group { display: inline-flex; flex-wrap: nowrap; gap: 2px; }
 .rich-blocked { margin: 0; padding: 4px 8px; }
+
+/* the quiet prompt of an empty paragraph under one of the usual headings (Placeholder, RichEditor) */
+.rich-edit-area p.is-empty[data-placeholder]:not([data-placeholder=""])::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--text-3); }

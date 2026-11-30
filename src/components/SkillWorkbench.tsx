@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Bot, Check, FileText, Lightbulb, Pencil, Sparkles } from "lucide-react";
-import type { Catalog, Process, SkillPreview, SkillPreviewFile, Standard, TargetKind } from "../types";
+import { Bot, Check, ChevronRight, FileText, Lightbulb, Pencil } from "lucide-react";
+import type { SkillPreview, SkillPreviewFile, TargetKind } from "../types";
 import { ApiError, previewSkill, putSkillExtra } from "../lib/store";
 import { kindNoun } from "../lib/kinds";
 import { groupTips, TIP_GROUPS_SHOWN, type SkillTip, type TipGroupShown } from "../lib/skillTips";
-import { publishLines } from "../lib/editing";
 import { useChangeBlocked } from "../lib/session";
-import { MarkdownText, SkillText } from "./SkillText";
+import { MarkdownText, SkillPicker, SkillText } from "./SkillText";
 import { CopyButton, scrollBehavior } from "./ui";
 
 /** How long after the last change the preview is asked for again. */
@@ -19,7 +18,7 @@ export const PREVIEW_PAUSE = 700;
  * and the extra guidance of each file. Nothing here is saved with the document: the preview stores
  * nothing.
  */
-export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalog }: {
+export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
   kind: TargetKind;
   /** The document as edited now. */
   doc: { id: string } & Record<string, unknown>;
@@ -27,9 +26,8 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalo
   state: "draft" | "published" | "retired";
   tips: SkillTip[];
   goTo: (path: string) => void;
-  /** The version readers see now, for "What changed" when the skill differs from the published one. */
-  published?: Process | Standard;
-  catalog?: Catalog;
+  /** What readers will see differently, in the Publish dialog's own sentences (`publishList`): "What changed" when the skill differs. */
+  changes?: string[];
 }) {
   const noun = kindNoun(kind);
   const [preview, setPreview] = useState<SkillPreview | null>(null);
@@ -64,9 +62,11 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalo
   const word = (f?: SkillPreviewFile) => (f?.kind === "review-agent" ? "review agent" : "skill");
   const groups = groupTips(tips);
   const shown = allTips ? groups : groups.slice(0, TIP_GROUPS_SHOWN);
-  const changed = state === "published" && file?.published && !file.same && published ? publishLines(kind, published, doc as unknown as Process | Standard, catalog) : [];
+  const changed = state === "published" && file?.published && !file.same ? changes ?? [] : [];
   const canWrite = state === "published" && !!preview?.canEditExtra && files.some((f) => f.published);
-  const toExtra = () => document.getElementById("wb-extra")?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  // to the extra guidance: the first file's box opens, and it and its buttons come into view
+  const [wantExtra, setWantExtra] = useState(0);
+  const toExtra = () => setWantExtra((n) => n + 1);
   return (
     <div className="workbench">
       <p className="workbench-lead">{kind === "standard"
@@ -84,12 +84,12 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalo
               {shown.some((g) => g.agent) && <h3 className="workbench-tips-agent"><Bot size={14} aria-hidden="true" />For the review agent</h3>}
               {shown.filter((g) => g.agent).map((g) => <TipGroupView key={g.group} g={g} goTo={goTo} />)}
               {groups.length > TIP_GROUPS_SHOWN && (
-                <button type="button" className="btn small ghost workbench-more" aria-expanded={allTips} onClick={() => setAllTips(!allTips)}>
+                <button type="button" className="btn small workbench-more" aria-expanded={allTips} onClick={() => setAllTips(!allTips)}>
                   {allTips ? "Show fewer" : `Show all ${tips.length} tips`}</button>
               )}
             </>
           )}
-        {canWrite && <p className="workbench-to-extra">Something the assistant should know that no field holds? <button type="button" className="link-btn" onClick={toExtra}>Add extra guidance</button></p>}
+        {canWrite && <p className="workbench-to-extra">Something the assistant should know that no field holds? <button type="button" className="btn small" onClick={toExtra}><FileText size={14} aria-hidden="true" />Add extra guidance</button></p>}
       </section>
 
       <section className="workbench-skill" aria-labelledby="wb-skill">
@@ -103,7 +103,7 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalo
         </p>
         {!updating && changed.length > 0 && (
           <details className="workbench-changes">
-            <summary>What changed</summary>
+            <summary><ChevronRight size={14} aria-hidden="true" className="disclosure-chevron" />What changed</summary>
             <ul>{changed.map((c, i) => <li key={i}>{c}</li>)}</ul>
           </details>
         )}
@@ -112,15 +112,8 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalo
             {problem.retry && <> <button type="button" className="btn small" onClick={() => setRefresh((n) => n + 1)}>Try again</button></>}</p>
         )}
         {preview && files.length === 0 && <p className="workbench-none">{preview.reason}</p>}
-        {files.length > 1 && (
-          <div className="skill-picker" role="tablist" aria-label="Files">
-            {files.map((f) => {
-              const Icon = f.kind === "review-agent" ? Bot : Sparkles;
-              return <button key={f.id} type="button" role="tab" aria-selected={file?.id === f.id} className={file?.id === f.id ? "on" : ""} onClick={() => setOpen(f.id)}><Icon size={16} />{f.kind === "review-agent" ? "Review agent" : "Skill"}</button>;
-            })}
-          </div>
-        )}
         {file && <SkillText key={file.id} text={file.content} label={`The ${word(file)} as it would be made now`}
+          before={files.length > 1 ? <SkillPicker files={files} current={file.id} onPick={setOpen} /> : undefined}
           tools={<CopyButton label="Copy" text={() => file.content} />} />}
       </section>
 
@@ -134,7 +127,7 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, published, catalo
             : `Advice for the AI assistant that has no field in the ${noun}. It belongs to the published ${files.length > 1 ? "file" : "skill"}, not to the ${noun}, so it is added as soon as you save it, without Publish.`}</p>
           {state !== "draft" && files.map((f) => (
             <ExtraGuidance key={f.id} fileId={f.id} word={word(f)} own={files.length > 1} extra={f.extra} published={f.published} retired={state === "retired"}
-              canEdit={!!preview?.canEditExtra} placeholder={kind === "process" ? "e.g. Ask for the cost centre before step 1." : f.kind === "review-agent" ? "e.g. Do not report files under gen/: they are generated." : "e.g. Generated files under gen/ are exempt."}
+              canEdit={!!preview?.canEditExtra} open={f.id === files.find((x) => x.published)?.id ? wantExtra : 0} placeholder={kind === "process" ? "e.g. Ask for the cost centre before step 1." : f.kind === "review-agent" ? "e.g. Do not report files under gen/: they are generated." : "e.g. Generated files under gen/ are exempt."}
               onSaved={() => setRefresh((n) => n + 1)} />
           ))}
         </section>
@@ -160,10 +153,26 @@ function TipGroupView({ g, goTo }: { g: TipGroupShown; goTo: (path: string) => v
  * The extra guidance of one file, named after it ("Extra guidance for the review agent" when the
  * standard has both): written here by whoever may write it, saved to that published file at once.
  */
-function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, placeholder, onSaved }: {
+function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, placeholder, onSaved, open }: {
   fileId: string; word: string; own: boolean; extra: string; published: boolean; retired: boolean; canEdit: boolean; placeholder: string; onSaved: () => void;
+  /** Counts the requests to open it ("Add extra guidance" beside the tips): each opens it and brings its box and buttons into view. */
+  open?: number;
 }) {
   const [editing, setEditing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const scroll = useRef(false);
+  useEffect(() => {
+    if (!open || !published || retired || !canEdit) return;
+    scroll.current = true;
+    setEditing(true);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // once the box is shown: it and its buttons come into view, and it takes the keyboard
+  useEffect(() => {
+    if (!editing || !scroll.current) return;
+    scroll.current = false;
+    box.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
+    box.current?.querySelector("textarea")?.focus({ preventScroll: true });
+  }, [editing]);
   const [value, setValue] = useState(extra);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -174,7 +183,7 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
     try { await putSkillExtra(fileId, value); setEditing(false); onSaved(); } catch (e) { setError(`${(e as Error).message} What you typed is still here.`); } finally { setSaving(false); }
   };
   return (
-    <div className="workbench-extra-file" role="group" aria-label={name}>
+    <div ref={box} className="workbench-extra-file" role="group" aria-label={name}>
       {own && <h3>{name}</h3>}
       {!published && !retired && <p className="muted">Can be added once the {word} is published.</p>}
       {editing ? (

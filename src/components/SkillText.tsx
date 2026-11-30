@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { Bot, Sparkles } from "lucide-react";
 import { Loading } from "./ui";
 import { usePrinting } from "../lib/media";
 
@@ -23,13 +24,14 @@ export function MarkdownText({ text, base = 4, frontMatter = false }: { text: st
  * then the text) or Source (the whole file exactly as downloaded). The choice is the person's own
  * default in this browser, never in the address.
  */
-export function SkillText({ text, label, base = 4, tools }: { text: string; label: string; base?: number; tools?: React.ReactNode }) {
+export function SkillText({ text, label, base = 4, tools, before }: { text: string; label: string; base?: number; tools?: React.ReactNode; before?: React.ReactNode }) {
   const [view, setView] = useState<SkillView>(rememberedSkillView);
   const printing = usePrinting(); // a skill prints as formatted text, whatever is shown
   const choose = (v: SkillView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode: it lasts for this page */ } };
   return (
     <div className="skill-text">
       <div className="skill-text-bar">
+        {before}
         <div className="seg skill-view" role="group" aria-label="Show the skill">
           {(["formatted", "source"] as const).map((v) => (
             <button key={v} type="button" className={`seg-item ${view === v ? "on" : ""}`} aria-pressed={view === v} onClick={() => choose(v)}>{v === "formatted" ? "Formatted" : "Source"}</button>
@@ -40,6 +42,29 @@ export function SkillText({ text, label, base = 4, tools }: { text: string; labe
       {view === "source" && !printing
         ? <pre className="skill-content" tabIndex={0} aria-label={label}>{text}</pre>
         : <div className="skill-content skill-formatted" tabIndex={0} role="region" aria-label={label}><MarkdownText text={text} base={base} frontMatter /></div>}
+    </div>
+  );
+}
+
+/** The two kinds of generated file, with their words and pictures. */
+export const SKILL_KIND = { skill: { label: "Skill", icon: Sparkles }, "review-agent": { label: "Review agent", icon: Bot } } as const;
+
+/**
+ * Which of a standard's two files is shown: the shared segmented control (`.seg`), as every other
+ * "which of these am I looking at" in the app (What readers will see | The skill, Formatted |
+ * Source), each with its icon and version.
+ */
+export function SkillPicker({ files, current, onPick }: { files: { id: string; kind: keyof typeof SKILL_KIND; version?: number }[]; current?: string; onPick: (id: string) => void }) {
+  return (
+    <div className="seg skill-picker" role="group" aria-label="Which file">
+      {files.map((f) => {
+        const K = SKILL_KIND[f.kind];
+        return (
+          <button key={f.id} type="button" className={`seg-item ${current === f.id ? "on" : ""}`} aria-pressed={current === f.id} onClick={() => onPick(f.id)}>
+            <K.icon size={15} aria-hidden="true" />{K.label}{f.version !== undefined && <span className="seg-n">v{f.version}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

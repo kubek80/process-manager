@@ -178,9 +178,9 @@ test("changing a requirement gives the skill and the review agent a new version 
   // both generated items follow, each with a new version; the old one is kept
   await page.getByRole("tab", { name: "Skills" }).click();
   const picker = page.locator(".skill-picker");
-  await expect(picker.getByRole("tab", { name: /Skill/ }).first()).toContainText(`v${before.skill.version + 1}`);
+  await expect(picker.getByRole("button", { name: /Skill/ }).first()).toContainText(`v${before.skill.version + 1}`);
   await expect(page.locator(".skill-content")).toContainText("Use structlog for Python.");
-  await picker.getByRole("tab", { name: /Review agent/ }).click();
+  await picker.getByRole("button", { name: /Review agent/ }).click();
   await expect(page.locator(".skill-content")).toContainText("logging.info with an f-string");
   await expect(page.locator(".skill-content")).toContainText(`This is version ${before.skill.version + 1} of the generated text.`);
   await expect(page.locator(".skill-source")).toContainText("of the standard"); // which version of the standard it was made from
@@ -293,7 +293,7 @@ test("create a standard from a policy text with AI; it is a draft without skills
   await expect(editState(page)).toHaveAttribute("aria-label", /^Published\./);
   await page.locator(".edit-bar").getByRole("button", { name: "Back to reading" }).click();
   await page.getByRole("tab", { name: "Skills" }).click();
-  await expect(page.locator(".skill-picker").getByRole("tab")).toHaveCount(2); // a skill and a review agent
+  await expect(page.locator(".skill-picker").getByRole("button")).toHaveCount(2); // a skill and a review agent
   await expect(page.locator(".skill-content h4")).toHaveText("Standard: Dependency updates");
   await expect(page.locator(".skill-get code")).toHaveText(".claude/skills/standard-dependency-updates/SKILL.md");
 

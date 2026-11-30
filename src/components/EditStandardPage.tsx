@@ -3,7 +3,7 @@ import { ChevronDown, ListChecks, ListPlus, PenLine, Plus, ScrollText } from "lu
 import type { DocMeta, Feedback, Process, Standard } from "../types";
 import { stepLabel, stepTarget } from "../lib/stepping";
 import { addRequirement, appendRequirement, deleteRequirement, EXAMPLE, moveRequirementTo, shortName, tidyStandard, today, updateRequirement } from "../lib/edit";
-import { issueTarget, issuesByPlace, issuesFor, noteMove, selectionKey, STANDARD_SECTIONS, standardOutline, withoutEarlySuggestions, type Selection, type StandardSection } from "../lib/editing";
+import { issueTarget, issuesByPlace, issuesFor, noteMove, publishList, selectionKey, STANDARD_SECTIONS, standardOutline, withoutEarlySuggestions, type Selection, type StandardSection } from "../lib/editing";
 import { isDrawableStandard, standardSchema, validateStandard } from "../lib/validate";
 import { useSelectedItem } from "../lib/selection";
 import { canDraft } from "../lib/rights";
@@ -245,7 +245,7 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
             if (dir === 1 && i >= 0 && i < ids.length - 1) put(ids[i + 2] ?? null);
           }} /> : null}
         workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `standard/${standard.id}`,
-          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} published={standard} catalog={catalog} /> } : undefined}
+          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} state={standard.status === "draft" ? "draft" : standard.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} changes={publishList("standard", standard, s.d.clean, catalog).map((l) => l.text)} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

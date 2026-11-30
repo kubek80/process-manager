@@ -3,7 +3,7 @@ import { Check, ChevronDown, Clock3, ListChecks, ListPlus, PenLine, Plus, Send, 
 import type { DocMeta, Feedback, Process, Standard, Step } from "../types";
 import { stepLabel, stepTarget } from "../lib/stepping";
 import { appendStep, deleteStep, EXAMPLE, flowMoveBlocked, insertStep, movedHead, moveStepInFlow, newDecisionNotice, nudgeStep, renameStepId, restructureNotice, shortName, slugify, tidy, today, updateStep } from "../lib/edit";
-import { issueTarget, issuesByPlace, noteMove, issuesFor, PROCESS_SECTIONS, processOutline, selectionKey, withoutEarlySuggestions, type ProcessSection, type Selection } from "../lib/editing";
+import { issueTarget, issuesByPlace, noteMove, publishList, issuesFor, PROCESS_SECTIONS, processOutline, selectionKey, withoutEarlySuggestions, type ProcessSection, type Selection } from "../lib/editing";
 import { isDrawableProcess, processSchema, validateProcess } from "../lib/validate";
 import { useSelectedItem } from "../lib/selection";
 import { canDraft, canPublish, type Belongs } from "../lib/rights";
@@ -246,7 +246,7 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
           onEnter={focusFields}
           moveBlocked={(id) => flowMoveBlocked(draft, id)} />}
         workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst, doc: `process/${process.id}`,
-          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} published={process} catalog={catalog} /> } : undefined}
+          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} state={process.status === "draft" ? "draft" : process.status === "deprecated" ? "retired" : "published"} tips={tips} goTo={goTo} changes={publishList("process", process, s.d.clean, catalog).map((l) => l.text)} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

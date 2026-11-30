@@ -128,9 +128,9 @@ export const frame: CodeCategory = {
     },
     {
       path: "src/lib/media.ts",
-      role: "Media queries read in code, printing, the printed last line, re-measuring text once fonts arrive, and whether the top bar's places go into the Menu (`barFolds`, `useBarFolds`).",
+      role: "Media queries read in code, printing, the printed last line, re-measuring text once fonts arrive, and how the top bar fits: the person's name, then the places into the Menu (`barLayout`, `useBarFolds`).",
       requirements: [
-        { text: "The places go into the Menu when they and the portal's whole name do not fit; the name is never cut for them.", at: "return w.brand + w.name + w.places + w.rest + w.gaps + w.padding > w.bar + 0.5;" },
+        { text: "The person's name beside their avatar gives way first; only when the places and the portal's whole name still do not fit do the places go into the Menu; the portal's name is never cut for them.", at: "if (base <= room) return { person: false, folded: false };" },
         { text: "The print version is drawn with `flushSync` inside `beforeprint`; an ordinary state update would come after the browser laid out the paper, and the screen version would be printed.", at: "const on = () => flushSync(() => setPrinting(true));" },
         { text: "Only a phone arriving at the map without a step is moved to the checklist; a link to a step on the map keeps the map.", at: "return phone && tab === \"flow\" && !item ? \"list\" : null;" },
       ],

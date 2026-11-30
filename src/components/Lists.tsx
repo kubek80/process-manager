@@ -54,7 +54,7 @@ export function chosenSummary(options: Option[]): string {
   return on.length ? on.map((o) => o.label).join(", ") : "Any";
 }
 
-const SEARCH_PLACEHOLDER = "Search patterns and standards, e.g. GCP project or logging";
+const SEARCH_PLACEHOLDER = "Search standards, services and patterns, e.g. logging or GCP project";
 /** On a phone the box is narrow: a placeholder that fits whole (the heading above says what is searched). */
 const SHORT_PLACEHOLDER = "e.g. GCP project or logging";
 /** Where the box is too narrow for the long placeholder. */
@@ -78,7 +78,7 @@ function useNarrow(): boolean {
  * The one search box, full width at the top: on Home and the results page it searches when
  * Enter or Search is pressed; on the lists (`live`) the results follow the typing.
  */
-export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, placeholder = SEARCH_PLACEHOLDER, shortPlaceholder = SHORT_PLACEHOLDER, label = "Search patterns and standards" }: {
+export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, placeholder = SEARCH_PLACEHOLDER, shortPlaceholder = SHORT_PLACEHOLDER, label = "Search standards, services and patterns" }: {
   value: string; onChange: (v: string) => void; onSubmit?: () => void; big?: boolean; autoFocus?: boolean;
   /** Searches as you type: no Search button. */
   live?: boolean;
@@ -268,8 +268,9 @@ export function FilterPanel({ id, open, keys, labels, options, onToggle, flags, 
   const appChosen = PROFILE_KEYS.some((k) => !!profile[k]);
   const [appOpen, setAppOpen] = useRemembered("pm:filters:application", appChosen);
   const appId = useId();
-  // with nothing found, a filter that has nothing to choose is left out (one that is chosen stays)
-  const shownKeys = keys.filter((k) => options[k].length > 0 && (total > 0 || options[k].some((o) => o.chosen)));
+  // a filter with nothing to choose is left out, also with nothing found; one that is chosen (also
+  // from an address) always stays, with its way to remove it
+  const shownKeys = keys.filter((k) => options[k].length > 0 && (options[k].some((o) => o.chosen) || (total > 0 && !nothingToChoose(options[k]))));
   const shownFlags = flags.filter((f) => total > 0 || f.on);
   // the level in the words of what is listed: Mandatory for processes, Must for standards
   const named = (k: FilterKey): Option[] => (k === "rigour" ? options[k].map((o) => (isRigour(o.value) ? { ...o, label: rigourOptionLabel(o.value, subject) } : o)) : options[k]);

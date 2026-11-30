@@ -114,7 +114,7 @@ test("a reader sees a platform's page: how to reach it, who is behind it, what b
 
   // what belongs to it: the cards of the lists, counted, and the same filter in the search
   await expect(docs(page).getByRole("heading", { level: 2 })).toHaveText("What belongs to this platform");
-  await expect(docs(page).locator(".group-count")).toHaveText("1 pattern and 1 standard");
+  await expect(docs(page).locator(".group-count")).toHaveText("1 standard and 1 pattern");
   await expect(docs(page).locator(".card")).toHaveCount(2);
   await expect(docs(page).getByRole("button", { name: /^New (pattern|standard)$/ })).toHaveCount(0);
   await docs(page).getByRole("link", { name: "Open in the search" }).click();
@@ -210,9 +210,8 @@ test("a group that does not exist, and an empty team", async ({ page }) => {
   await expect(reach(page)).toContainText("Through its service: DNS record change.");
   await expect(people(page)).toHaveText("No owner yet. Use the ways to reach them above.");
   await expect(members(page)).toHaveCount(0); // a team has no members
-  await expect(docs(page).getByRole("heading", { level: 2 })).toHaveText("What this team looks after");
-  await expect(docs(page).locator(".group-count")).toHaveText("Nothing yet");
-  await expect(docs(page)).toContainText("This team does not look after any pattern or standard yet.");
+  // it performs a service: that leads the page, and what it looks after (nothing) is one quiet line
+  await expect(page.locator(".group-docs.quiet")).toHaveText("This team does not look after any pattern or standard yet.");
   await expect(docs(page).getByRole("link", { name: "Open in the search" })).toHaveCount(0);
 
   // whoever may change its details is told how to add them
@@ -239,7 +238,7 @@ test("a draft on a group's page only for whoever may see it; Show all after twel
       await open(page, `/platform/${GC}`);
       await expect(docs(page).locator(".card").first()).toBeVisible();
       await expect(docs(page).locator(".card", { hasText: "A Google Cloud draft on its page" }), who).toHaveCount(sees ? 1 : 0);
-      await expect(docs(page).locator(".group-count"), who).toHaveText(sees ? "2 patterns and 1 standard" : "1 pattern and 1 standard");
+      await expect(docs(page).locator(".group-count"), who).toHaveText(sees ? "1 standard and 2 patterns" : "1 standard and 1 pattern");
     }
   } finally {
     await signIn(page, ALEX);

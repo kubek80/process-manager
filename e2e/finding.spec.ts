@@ -289,7 +289,7 @@ test("typed but not searched: a button offers the closest by meaning", async ({ 
   await meaningReady(request);
   await signIn(page, SAM);
   await open(page, "/search");
-  await page.getByRole("searchbox", { name: "Search patterns and standards" }).fill("zebra");
+  await page.getByRole("searchbox", { name: "Search standards, services and patterns" }).fill("zebra");
   await expect(page.locator("p.list-count")).toHaveText("No results for “zebra”");
   const other = page.locator(".search-try-other").getByRole("button", { name: "Show the closest by meaning" });
   await other.click();
@@ -389,8 +389,8 @@ test("on a phone the search fields have short examples as placeholders", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, SAM);
   for (const [path, label, text] of [
-    ["/", "Search patterns and standards", "e.g. GCP project or logging"],
-    ["/search", "Search patterns and standards", "e.g. GCP project or logging"],
+    ["/", "Search standards, services and patterns", "e.g. GCP project or logging"],
+    ["/search", "Search standards, services and patterns", "e.g. GCP project or logging"],
     ["/patterns", "Search patterns", "e.g. GCP, repository, Akamai"],
     ["/standards", "Search standards", "e.g. logging, SEC-LOG-01"],
   ] as const) {

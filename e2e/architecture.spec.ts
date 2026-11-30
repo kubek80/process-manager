@@ -13,7 +13,9 @@ test("an architecture's page: its words, what is tagged with it, and the ways to
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("API-first");
   await expect(page.locator(".group-kind")).toHaveText("Architecture");
   await expect(page.locator(".group-part").first()).toHaveText("Also called contract-first, API-led");
-  // what an architecture is: a tag, never a limit
+  // its own meaning first, then what an architecture is: a tag, never a limit
+  const lead = (await page.locator(".group-lead").boundingBox())!, aside = (await page.locator(".architecture-what").boundingBox())!;
+  expect(aside.y).toBeGreaterThan(lead.y);
   await expect(page.locator(".architecture-what")).toHaveText("An architecture is a way systems are built. Patterns and standards are tagged with the architectures they are about; a tag never limits where they apply.");
   await expect(page.locator(".group-docs .card-title")).toHaveText(["Onboard an API to Apigee"]);
   await expect(page.locator(".group-count")).toHaveText("1 pattern");
@@ -22,7 +24,7 @@ test("an architecture's page: its words, what is tagged with it, and the ways to
   await expect(page.locator("main")).not.toContainText(/meant only|only for/i);
   // one button to the search, filtered by it
   await expect(page.getByRole("link", { name: /tagged with it/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "See them in the search" }).click();
+  await page.getByRole("link", { name: "Open in the search" }).click();
   await expect(page).toHaveURL(/#\/search\?architecture=api-first$/);
   // the way back leads to every architecture, on the readers' side
   await open(page, "/architecture/api-first");
@@ -36,7 +38,7 @@ test("an architecture's page: its words, what is tagged with it, and the ways to
   await expect(page).toHaveURL(/#\/architecture\/event-driven$/);
   // nothing is tagged with it: no link at all, and a reader is not told how to tag (they cannot)
   await expect(page.locator(".group-empty")).toHaveText("Nothing is tagged with this architecture yet.");
-  await expect(page.getByRole("link", { name: "See them in the search" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in the search" })).toHaveCount(0);
 });
 
 test("an architecture's page: corrected addresses, an unknown one, and Edit for a lists manager", async ({ page }) => {
@@ -50,5 +52,6 @@ test("an architecture's page: corrected addresses, an unknown one, and Edit for 
   await expect(page).toHaveURL(/#\/admin\/tools\/architectures\/serverless$/);
   await open(page, "/architecture/no-such-thing");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Architecture not found");
-  await expect(page.getByRole("link", { name: "Back to Tools" })).toBeVisible();
+  // in the page's own layout, with the way back to every architecture
+  await expect(page.getByRole("link", { name: "All architectures" })).toHaveAttribute("href", "#/tools/architectures");
 });

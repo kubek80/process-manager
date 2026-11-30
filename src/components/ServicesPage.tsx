@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, Search } from "lucide-react";
-import type { Process } from "../types";
+import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, SearchX, Users } from "lucide-react";
+import type { Process, Service } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { canManageLists, ownsServiceButCannotChange } from "../lib/rights";
 import { usePerms } from "../lib/session";
@@ -9,13 +9,20 @@ import { go, href, type ServicesView } from "../lib/store";
 import { GroupLink } from "./GroupParts";
 import { RichText } from "./RichText";
 import { itemWords } from "../lib/diff";
+import { ChosenFilters, SearchBox } from "./Lists";
+import { RequestButton } from "./ServiceBox";
+import { Fact } from "./marks";
+import "../lists.css";
+import "../detail.css";
+import "../search.css";
 import "../group.css";
 import "../services.css";
 
 /** The quiet mark of a service: a word and a picture of its own, never the colours of processes or standards. */
 export function ServiceMark() {
-  return <span className="group-kind service-kind"><ConciergeBell size={14} aria-hidden="true" />Service</span>;
+  return <span className="kind-tag service"><ConciergeBell size={13} aria-hidden="true" />Service</span>;
 }
+
 
 /**
  * The place Services: every service, found by its name, summary, team or description, and by the
@@ -36,6 +43,7 @@ export function ServicesPage({ q, team }: ServicesView) {
   const teams = serviceTeams(catalog);
   const shown = findServices(catalog, text, known ? undefined : team);
   const manager = canManageLists(perms);
+  const chosenTeam = !known && team ? teams.find((t) => t.id === team) : undefined;
   return (
     <div className="page services-page">
       <div className="head-row">
@@ -51,34 +59,41 @@ export function ServicesPage({ q, team }: ServicesView) {
         </div>
       ) : (
         <>
+          {/* the search and the choice of team as on the other lists: the wide search box, the
+              chosen team as a chip with its way to remove it */}
           <div className="svc-bar">
-            <div className="search"><Search size={15} aria-hidden="true" />
-              <input value={text} onChange={(e) => { setText(e.target.value); set({ q: e.target.value, team }); }} placeholder="Search services: DNS, firewall, test…" aria-label="Search services" />
-            </div>
-            {/* a choice of team once more than one team performs services */}
+            <SearchBox live value={text} onChange={(v) => { setText(v); set({ q: v, team }); }} label="Search services"
+              placeholder="Search services: DNS, firewall, test…" shortPlaceholder="e.g. DNS, firewall, test" />
             {teams.length > 1 && (
-              <select aria-label="Performed by" value={team ?? ""} onChange={(e) => set({ q: text, team: e.target.value || undefined })}>
-                <option value="">Any team</option>
-                {teams.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.count})</option>)}
-              </select>
+              <label className="svc-team-filter"><span>Performed by</span>
+                <select aria-label="Performed by" value={known ? "" : team ?? ""} onChange={(e) => set({ q: text, team: e.target.value || undefined })}>
+                  <option value="">Any team</option>
+                  {teams.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.count})</option>)}
+                </select>
+              </label>
             )}
           </div>
+          {chosenTeam && <ChosenFilters chosen={[{ key: "team", name: "Performed by", value: chosenTeam.name, remove: () => set({ q: text, team: undefined }) }]} onClear={() => set({ q: text })} clearAll={false} />}
           <p className="svc-count muted" role="status">{shown.length === all.length ? `${all.length} service${all.length === 1 ? "" : "s"}` : `${shown.length} of ${all.length} services`}</p>
           {shown.length === 0
-            ? <p className="muted svc-none">{text.trim() ? <>No service matches “{text.trim()}”.</> : "No service matches."} Try fewer words{team ? ", or any team" : ""}{text.trim() && <>, or look for it in <a href={href({ page: "search", q: text.trim() })}>patterns and standards</a></>}.</p>
+            ? (
+              <div className="list-empty search-empty svc-none">
+                <span className="list-empty-icon" aria-hidden="true"><SearchX size={22} /></span>
+                <h2>Nothing found</h2>
+                <p className="muted">{text.trim() ? <>No service matches “{text.trim()}”{chosenTeam ? <> among those of {chosenTeam.name}</> : null}.</> : <>No service matches.</>} Try fewer words{chosenTeam ? ", or any team" : ""}{text.trim() && <>, or look for it in <a href={href({ page: "search", q: text.trim() })}>standards and patterns</a></>}.</p>
+              </div>
+            )
             : (
-              <ul className="svc-list">
+              <ol className="cards svc-cards">
                 {shown.map((s) => (
-                  <li key={s.id} className="svc-card" data-id={s.id}>
-                    <div className="svc-card-text">
-                      <h2><a href={href({ page: "service", id: s.id })}>{s.name}</a></h2>
-                      {s.summary && <p className="svc-summary">{s.summary}</p>}
-                      <p className="svc-team">Performed by <GroupLink kind="team" id={s.team}>{catalog.teams.find((t) => t.id === s.team)?.name ?? s.team}</GroupLink></p>
-                    </div>
-                    <a className="btn svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={14} aria-hidden="true" /></a>
+                  <li key={s.id} className="card svc-card" data-id={s.id}>
+                    <div className="card-top"><span className="card-eyebrow"><span className="card-cat">Performed by {catalog.teams.find((t) => t.id === s.team)?.name ?? s.team}</span></span></div>
+                    <h2 className="card-title"><a className="card-link" href={href({ page: "service", id: s.id })}>{s.name}</a></h2>
+                    {s.summary && <p className="card-summary">{s.summary}</p>}
+                    <div className="svc-card-foot"><RequestButton service={s} size="small" /></div>
                   </li>
                 ))}
-              </ul>
+              </ol>
             )}
         </>
       )}
@@ -97,21 +112,23 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
   const team = catalog.teams.find((t) => t.id === s.team);
   const uses = serviceUses(processes, id);
   return (
-    <div className="page group-page service-page">
-      <a className="back" href={href({ page: "services" })}><ArrowLeft size={16} aria-hidden="true" />Services</a>
-      <header className="group-head">
-        <div className="group-kicker"><ServiceMark /></div>
-        <div className="group-title-row">
-          <h1>{s.name}</h1>
-          {canManageLists(perms) && <a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a>}
+    <div className="page service-page">
+      {/* the head of a pattern's page: the way back, the kind and who performs it in one row; the
+          name and what it is; then the way to ask on a line of its own, always in the same place */}
+      <header className="doc-head svc-head">
+        <div className="doc-kicker">
+          <a className="back" href={href({ page: "services" })}><ArrowLeft size={16} aria-hidden="true" />All services</a>
+          <ServiceMark />
+          <span className="doc-owner svc-performed"><Fact icon={Users}>Performed by {team ? <GroupLink kind="team" id={team.id}>{team.name}</GroupLink> : s.team}</Fact></span>
         </div>
-        {s.summary?.trim() ? <p className="lead group-lead">{s.summary}</p> : null}
-        {/* who does it, then the way to ask on a line of its own, always in the same place; where the
-            team belongs is on the team's page */}
-        <p className="svc-team svc-performed">Performed by {team ? <GroupLink kind="team" id={team.id}>{team.name}</GroupLink> : s.team}</p>
-        <div className="svc-ask">
-          <a className="btn primary svc-request" href={s.form} target="_blank" rel="noopener noreferrer" aria-label={formName(s)}>{formWords(s)}<ExternalLink size={15} aria-hidden="true" /></a>
+        <div className="doc-head-row">
+          <div className="doc-head-text">
+            <h1>{s.name}</h1>
+            {s.summary?.trim() ? <p className="lead">{s.summary}</p> : null}
+          </div>
+          {canManageLists(perms) && <div className="head-actions"><a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a></div>}
         </div>
+        <div className="svc-ask"><RequestButton service={s} size="primary" /></div>
         {ownsServiceButCannotChange(perms, s.team) && <p className="muted small svc-changed-by">{SERVICE_CHANGED_BY}</p>}
       </header>
 

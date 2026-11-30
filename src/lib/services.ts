@@ -94,3 +94,12 @@ export const askWho = (team: string): string => (/\bteam$/i.test(team.trim()) &&
 
 /** The headings an empty description of a service is offered to start with (Admin › Services): those every sample service uses. */
 export const USUAL_HEADINGS = "<h3>What you get</h3><p></p><h3>What to prepare</h3><p></p><h3>How long it takes</h3><p></p>";
+
+/** What goes under one of the usual headings, as the quiet prompt of its empty paragraph in the editor; "" under any other. */
+export function headingPrompt(heading: string): string {
+  return ({
+    "what you get": "What people get when it is done…",
+    "what to prepare": "What people need to have ready before they ask…",
+    "how long it takes": "How long it usually takes…",
+  } as Record<string, string>)[heading.trim().toLowerCase()] ?? "";
+}

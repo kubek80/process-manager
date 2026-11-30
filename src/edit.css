@@ -1,3 +1,5 @@
+/* Rules that refine a shared part on the same element (a step's arrows on `.icon-btn`) name both classes, so
+   that they win whatever order the stylesheets arrive in (the bundler may load this file before styles.css). */
 /* ---------- the editing screen of a process or a standard ----------
    A screen of its own: a dark editing bar instead of the top bar, then outline | fields | what
    readers will see: one chooses, edits next to where one chose, and sees the result after it.
@@ -175,7 +177,7 @@
 /* the outline as a narrow rail (a laptop: the map gets the width): section icons, step numbers
    and kind icons, the names as tooltips; one button narrows and widens it */
 .outline-head { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
-.outline-toggle { width: 30px; height: 30px; color: var(--text-3); }
+.outline-toggle, .icon-btn.outline-toggle { width: 30px; height: 30px; color: var(--text-3); }
 .outline-toggle:hover { color: var(--text); }
 .outline-sec-icon, .outline-short { display: none; }
 @media (min-width: 1280px) { .edit-screen.outline-rail .edit-body { grid-template-columns: 64px 400px minmax(0, 1fr); } }
@@ -214,7 +216,7 @@
 /* what readers will see, always editable: the column after the fields */
 /* never wider than its column: a long line inside wraps or is cut, the column never scrolls sideways;
    it starts at the left, right after the fields (no empty band between them) */
-.edit-preview { max-width: 1100px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.edit-preview, .standard-doc.edit-preview { max-width: 1100px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .preview-label { display: block; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); }
 .preview-head { display: grid; gap: 3px; padding: 8px 12px; border-radius: 12px; border: 1px dashed transparent; width: 100%; text-align: left; }
 .preview-head h2 { font-size: var(--fs-h3); letter-spacing: -.015em; line-height: var(--lh-h3); }
@@ -308,7 +310,7 @@
 .step-arrows { position: absolute; top: -4px; right: -6px; display: inline-flex; gap: 2px; }
 .fields-title > div { min-width: 0; }
 .fields-title:has(.step-arrows) .step-kicker { min-height: 20px; padding-right: 54px; }
-.step-arrow { width: 28px; height: 24px; border-radius: 6px; color: var(--text-3); }
+.step-arrow, .icon-btn.step-arrow { width: 28px; height: 24px; border-radius: 6px; color: var(--text-3); }
 .step-arrow:hover:not(.off) { color: var(--text); background: var(--surface-2); }
 .step-arrow.off { opacity: .35; cursor: default; }
 .fields-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
@@ -349,7 +351,7 @@
 .who-new-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .actor-name { flex: 1; min-width: 0; }
 .actor-foot { display: flex; align-items: center; justify-content: space-between; padding-left: 30px; }
-.quiet-danger { color: var(--text-3); }
+.quiet-danger, .btn.quiet-danger { color: var(--text-3); }
 .quiet-danger:hover:not(:disabled) { color: var(--bad); }
 .res-edit > input { width: 100%; }
 .res-edit .res-kind { flex: 0 1 220px; min-width: 0; }
@@ -360,20 +362,20 @@
 .edit-fields .rows .row textarea:not(.mono) { min-height: 38px; }
 .name-new { display: flex; gap: 6px; align-items: center; padding: 10px 0 2px; }
 .name-new input { flex: 1; min-width: 0; }
-.add-chip { border-style: dashed; color: var(--accent); }
+.add-chip, .chip.add-chip { border-style: dashed; color: var(--accent); }
 .add-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 .add-chip svg { flex: none; }
-.ins-rows { list-style: none; margin: 0; padding: 0; justify-items: stretch; }
+.ins-rows, .rows.ins-rows { list-style: none; margin: 0; padding: 0; justify-items: stretch; }
 .ins-rows textarea, .edit-fields textarea.grow { field-sizing: content; min-height: 38px; resize: none; }
 .add-row { justify-self: start; margin-top: 6px; }
-.path-rows { list-style: none; margin: 0; padding: 0; justify-items: stretch; }
+.path-rows, .rows.path-rows { list-style: none; margin: 0; padding: 0; justify-items: stretch; }
 .path-then { flex: none; width: 22px; text-align: center; color: var(--text-3); font-weight: var(--fw-strong); }
 .path-row select { flex: 1; min-width: 0; }
 .path-row.back select { border-color: color-mix(in srgb, var(--warn) 55%, var(--line-strong)); }
 .path-adds { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
 /* an answer of a decision: its name above where it goes, both the full width */
 .path-rows.answers { gap: 10px; }
-.answer-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.answer-row, .back.answer-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 6px; }
 .answer-row > .row-n { padding-top: 9px; }
 .answer-fields { display: grid; gap: 4px; min-width: 0; }
 .answer-fields .next-label { width: 100%; font-weight: var(--fw-medium); }
@@ -578,8 +580,10 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 /* the third column's two views: what readers will see, and the skill workbench (SkillWorkbench.tsx) */
 .edit-middle > .middle-view { margin: 0 0 10px; align-self: flex-start; }
 .edit-middle.on-skill { background: var(--surface); }
-.workbench { display: grid; gap: 16px; max-width: 920px; min-width: 0; }
-.workbench h2 { display: flex; align-items: center; gap: 7px; font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: var(--fw-strong); margin: 0; }
+.workbench { display: grid; gap: 16px; min-width: 0; }
+/* running text at a reading length; the skill's box, rules and text boxes take the column */
+.workbench-lead, .workbench-tips-lead, .tip-group > p, .workbench-to-extra, .workbench-extra > p, .workbench-extra-file > p { max-width: 80ch; }
+.workbench h2 { display: flex; align-items: center; gap: 7px; font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-strong); margin: 0; }
 .workbench-lead { margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 .workbench-tips { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
 .workbench-tips h2 svg { color: var(--accent); }
@@ -591,24 +595,29 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 .workbench-tip { max-width: 100%; text-align: left; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--control-line); background: var(--surface); color: var(--accent); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workbench-tip:hover { border-color: var(--accent); }
 .workbench-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.workbench-tips-agent { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); color: var(--text-2); }
+/* the review agent's heading ranks above the sentences it heads */
+.workbench-tips-agent { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); color: var(--text); }
+.workbench-tips-agent svg { color: var(--text-2); }
 .workbench-more { justify-self: start; }
-.workbench-to-extra { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.workbench-to-extra button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: var(--fw-medium); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.workbench-to-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); max-width: none; }
 .workbench-changes { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-2); }
-.workbench-changes summary { cursor: pointer; color: var(--accent); font-weight: var(--fw-medium); width: max-content; }
+.workbench-changes summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--accent); font-weight: var(--fw-medium); width: max-content; list-style: none; }
+.workbench-changes summary::-webkit-details-marker { display: none; }
+.workbench-changes .disclosure-chevron { transition: transform .12s; }
+.workbench-changes[open] .disclosure-chevron { transform: rotate(90deg); }
 .workbench-changes ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+/* "Extra guidance" ranks with "The skill"; the files' headings under it; rules and text boxes as wide as the column */
+.skill-extra.workbench-extra { justify-items: stretch; }
 .workbench-extra-file { display: grid; gap: 8px; justify-items: start; }
-.workbench-extra-file + .workbench-extra-file { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.workbench-extra-file h3 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-strong); }
-.workbench-extra-file textarea, .workbench-extra-file .skill-extra-text { justify-self: stretch; }
+.workbench-extra-file + .workbench-extra-file { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.workbench-extra-file h3 { margin: 0; font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
+.workbench-extra-file textarea, .workbench-extra-file .skill-extra-text { justify-self: stretch; width: 100%; }
 .workbench-none { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 .workbench-none svg { color: var(--good); }
 .workbench-skill { display: grid; gap: 8px; min-width: 0; }
 .workbench-state { margin: 0; min-height: var(--lh-sm); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .workbench-problem { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text); font-size: var(--fs-md); line-height: var(--lh-md); }
 .workbench .skill-content { max-height: none; }
-.workbench-extra h2 { font-size: var(--fs-md); line-height: var(--lh-md); }
 /* the switch stands beside the name in the head of what readers will see: it takes no line of its own */
 .preview-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .preview-top > .preview-head { flex: 1 1 auto; min-width: 0; }
