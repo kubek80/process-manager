@@ -739,7 +739,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 <div className="cat-danger">
                   {/* named by what it removes; unavailable it stays reachable, its reason the line beside it */}
                   <button className="btn danger" {...unavailable(viewOnly || (!twin && (uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0)) && "x", removeWhy).props}
-                    aria-label={`Remove ${current.name || `this ${kind.noun}`}`}
+                    aria-label={current.name ? `Remove this ${kind.noun}: ${current.name}` : undefined}
                     onClick={() => { if (!viewOnly && (twin || !(uses.length > 0 || draftCount > 0 || stillMembers > 0 || grouped.length > 0 || performs.length > 0))) remove(current); }}>
                     <Trash2 size={15} />Remove this {kind.noun}
                   </button>

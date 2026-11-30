@@ -23,7 +23,7 @@ test("the workbench of a pattern follows an edit, says it differs from the publi
   // what a skill is, who gets it and that Publish hands it out
   await expect(page.locator(".workbench-lead")).toHaveText("A skill is a file engineers download from this pattern’s Skills tab, so that their AI coding assistant follows the pattern for them. Below is the skill as it would be made from what is on this screen now. Engineers get it when you publish.");
   await expect(page.locator(".workbench-state")).toHaveText("Same as the published skill.");
-  await expect(skillText(page).locator("h4")).toHaveText("Pattern: Request a GCP project");
+  await expect(skillText(page).locator(".md-h1")).toHaveText("Pattern: Request a GCP project");
 
   // an edit: the preview follows a moment later, made by the server, and differs now
   await fields(page).locator("[data-field=summary]").fill("Get a Google Cloud project for your team in a few days, with a budget and owners set.");

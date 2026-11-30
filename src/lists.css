@@ -9,7 +9,7 @@
 .list-layout.no-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "body"; }
 .list-head { grid-area: head; min-width: 0; }
 .filter-panel { grid-area: panel; }
-.list-results { grid-area: body; min-width: 0; scroll-margin-top: 72px; }
+.list-results { grid-area: body; min-width: 0; scroll-margin-top: 8px; }
 .list-results:focus { outline: none; }
 
 /* ---------- the filter panel ---------- */

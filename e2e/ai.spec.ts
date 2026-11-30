@@ -130,7 +130,7 @@ test("a blank pattern starts as a draft whose example text must be replaced befo
   await expect(page.locator(".eb-status.warn")).toHaveText("3 to fix");
   await expect(page.locator(".eb-status.bad")).toHaveCount(0);
   const publishButton = page.locator(".edit-bar").getByRole("button", { name: "Publish…" });
-  await expect(publishButton).toHaveAttribute("title", "First replace the 3 example texts with your own words (under “3 to fix”).");
+  await expect(publishButton).toHaveAccessibleDescription("First replace the 3 example texts with your own words (under “3 to fix”).");
   await page.locator(".eb-status.warn").click();
   await expect(page.getByRole("dialog", { name: "What is to fix" })).toContainText("example");
   await page.keyboard.press("Escape");

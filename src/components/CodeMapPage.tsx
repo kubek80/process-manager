@@ -638,7 +638,9 @@ function ReadBar({ placed, wrap, setWrap, next, c }: { placed: Placement; wrap: 
   // the next comment is the first below the bar, the previous one the last above it
   const go = (dir: 1 | -1) => {
     const y = line(), tops = els().map((e) => e?.getBoundingClientRect().top ?? 0);
-    const to = dir === 1 ? tops.findIndex((t) => t > y + 8) : tops.map((t, i) => (t < y - 8 ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
+    // never the comment the counter already names, also while the page is still gliding to it
+    const below = tops.findIndex((t) => t > y + 8);
+    const to = dir === 1 ? (below < 0 ? -1 : Math.max(below, cur)) : tops.map((t, i) => (t < y - 8 && i < cur - 1 ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
     if (to >= 0) land(els()[to]);
   };
   return (

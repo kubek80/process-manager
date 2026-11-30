@@ -81,9 +81,11 @@ export function GuidePage() {
   useEffect(() => {
     const on = () => {
       let cur = SECTIONS[0][0];
+      // a section is where you are once its start has reached the bars that stay on screen
+      const under = Math.max(140, (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 40);
       for (const [id] of SECTIONS) {
         const el = document.getElementById(`guide-${id}`);
-        if (el && el.getBoundingClientRect().top < 140) cur = id;
+        if (el && el.getBoundingClientRect().top < under) cur = id;
       }
       setActive(cur);
     };

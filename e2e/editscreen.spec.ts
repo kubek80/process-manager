@@ -635,7 +635,8 @@ test("at 1366 x 768 the editing map fills its column with all four lanes; Fit is
   await expect(m.locator(".lane-label")).toHaveCount(4);
   for (const lane of await m.locator(".lane-label").all()) await expect(lane).toBeInViewport();
   // lane names wrap between words: the whole name is there, for screen readers too
-  await expect(m.locator(".lane-head strong").nth(2)).toHaveAttribute("aria-label", "Cloud Platform team");
+  // the lane's name is real text for screen readers, with its count
+  await expect(m.locator(".lane-head .sr-only").nth(2)).toHaveText(/^Cloud Platform team, \d+ steps?$/);
   await expect(m.locator(".lane-head strong").nth(2)).toHaveText(/^Cloud Platform team$/);
 
   const zoom = m.locator(".zoom-val");
@@ -675,7 +676,7 @@ test("the checker: choosing an entry puts the cursor in the field and marks it u
   await expect(what).toHaveClass(/\bneeds-fix\b/);
   // the problem is shown on the field itself: red, said to assistive technology, and on a line under it
   await expect(what).toHaveClass(/\bhas-problem\b/);
-  await expect(what).toHaveAttribute("aria-description", "Write what happens in this step in a few more words.");
+  await expect(what).toHaveAccessibleDescription(/Write what happens in this step in a few more words\./);
   await expect(fields(page).locator("[data-problem]")).toHaveAttribute("data-problem", "Write what happens in this step in a few more words.");
   // still a problem after more typing: still marked
   await what.press("End");
@@ -717,7 +718,7 @@ test("Delete step waits a moment after a step is selected, says so, then deletes
   await expect(button).toHaveAccessibleDescription("Available in a moment.");
   await expect(button).not.toHaveClass(/\bwaiting\b/);
   await expect(button).not.toHaveAttribute("aria-disabled", "true");
-  await expect(button).toHaveAttribute("title", "Delete step");
+  await expect(button).not.toHaveAttribute("aria-describedby");
   await button.click();
   await expect(map(page).locator(".block")).toHaveCount(5);
   await expect.poll(() => outlineTitles(page)).not.toContain("Add the release workflow");

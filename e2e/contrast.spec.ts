@@ -92,7 +92,7 @@ for (const theme of ["light", "dark"] as const) {
     await open(page, "/admin/services/dns-record-change");
     await page.getByRole("textbox", { name: /^Name/ }).fill("");
     const save = page.locator(".cat-save").getByRole("button", { name: "Save changes" });
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveAttribute("aria-disabled", "true");
     const c = await ownContrast(save);
     expect(c.opacity).toBe(1);
     expect(c.ratio).toBeGreaterThanOrEqual(3);

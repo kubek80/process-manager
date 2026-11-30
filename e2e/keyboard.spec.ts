@@ -76,3 +76,25 @@ for (const size of [{ width: 683, height: 384 }, { width: 1366, height: 768 }, {
     expect(problems).toEqual([]);
   });
 }
+
+test("a control inside a stuck bar is in view where it is: the page does not move to show it below the bars", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, SAM);
+  await open(page, "/guide");
+  const button = page.locator(".guide-contents-bar button.guide-contents-btn");
+  const sheet = page.getByRole("dialog", { name: "Contents" });
+  await button.click();
+  await sheet.locator(".guide-toc-group button").nth(5).click();
+  await expect(sheet).toHaveCount(0);
+  // come to rest after the jump
+  await expect.poll(async () => {
+    const a = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(400);
+    return a === (await page.evaluate(() => scrollY)) && a > 1000;
+  }, { timeout: 10_000 }).toBe(true);
+  const before = await page.evaluate(() => scrollY);
+  // a press brings it into view first, as the browser does for whatever is pressed or reached
+  await button.click();
+  await expect(sheet).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+});

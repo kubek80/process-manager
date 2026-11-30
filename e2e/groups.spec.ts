@@ -208,7 +208,8 @@ test("a group that does not exist, and an empty team", async ({ page }) => {
   await expect(page.locator(".group-kind")).toHaveText("Team");
   await expect(page.getByText("No description yet.")).toBeVisible();
   await expect(reach(page)).toContainText("Through its service: DNS record change.");
-  await expect(people(page)).toHaveText("No owner yet. Use the ways to reach them above.");
+  // the region's heading is for screen readers; the line after it is what everyone reads
+  await expect(people(page)).toHaveText(/^People\s*No owner yet\. Use the ways to reach them above\.$/);
   await expect(members(page)).toHaveCount(0); // a team has no members
   // it performs a service: that leads the page, and what it looks after (nothing) is one quiet line
   await expect(page.locator(".group-docs.quiet")).toHaveText("This team does not look after any pattern or standard yet.");
@@ -251,10 +252,10 @@ test("printing the page and reading it on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, `/platform/${GC}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Google Cloud");
-  // one column, in the order of the page, and nothing wider than the screen
+  // one column, in the order of the page (what it looks after, how to reach it, its people), and nothing wider than the screen
   const top = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!.y;
+  expect(await top(docs(page))).toBeLessThan(await top(reach(page)));
   expect(await top(reach(page))).toBeLessThan(await top(people(page)));
-  expect(await top(people(page))).toBeLessThan(await top(docs(page)));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   // the details dialog keeps Save in view on a phone
   await page.getByRole("button", { name: "Edit details" }).click();

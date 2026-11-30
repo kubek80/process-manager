@@ -79,8 +79,8 @@ test("unpublished changes: saved as a draft only editors see, published with a n
   await expect(page.locator(".topbar")).toHaveCount(0); // a screen of its own
   await expect(editState(page)).toHaveAttribute("aria-label", "Published. Version 1. Saved.");
   await expect(bar(page).locator(".state-pill")).toHaveText("Published");
-  await expect(bar(page).getByRole("button", { name: "Save draft" })).toBeDisabled();
-  await expect(bar(page).getByRole("button", { name: "Save draft" })).toHaveAttribute("title", "Nothing to save: all changes are saved.");
+  await expect(bar(page).getByRole("button", { name: "Save draft" })).toHaveAttribute("aria-disabled", "true");
+  await expect(bar(page).getByRole("button", { name: "Save draft" })).toHaveAccessibleDescription("Nothing to save: all changes are saved.");
 
   await outline(page, /^1 /);
   await fields(page).getByLabel(/^What happens/).fill("Ask for the quokka repository");
@@ -186,7 +186,7 @@ test("an unfinished draft can be saved, but not published: the reason is given a
   // publishing is not: it looks unavailable, its tooltip says why, and pressing it gives the reason at the top of the list
   const publishButton = bar(page).getByRole("button", { name: "Publish…" });
   await expect(publishButton).toHaveClass(/\bunavailable\b/);
-  await expect(publishButton).toHaveAttribute("title", /^First fix the \d+ things? listed under “\d+ to fix”\.$/);
+  await expect(publishButton).toHaveAccessibleDescription(/^First fix the \d+ things? listed under “\d+ to fix”\.$/);
   await outline(page, "About");
   await publishButton.click();
   await expect(page.getByRole("dialog", { name: "Publish your changes" })).toHaveCount(0);

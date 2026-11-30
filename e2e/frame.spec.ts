@@ -299,7 +299,7 @@ test("Admin › Tools: removing an entry says so with Undo, which puts it back w
   await page.keyboard.press("Enter");
   const entry = page.locator(".cat-item", { hasText: "Undo demo category" });
   await expect(entry).toBeVisible();
-  await page.getByRole("button", { name: "Remove this category" }).click();
+  await page.locator(".cat-danger .btn.danger", { hasText: "Remove this category" }).click();
   await expect(entry).toHaveCount(0);
   const toast = page.locator(".toast", { hasText: "Undo demo category removed" });
   await expect(toast).toContainText("It is gone for everyone once the lists are saved.");

@@ -158,7 +158,7 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await expect(page.locator(".cat-kinds-groups")).toHaveCount(0);
   await expect(detail(page).locator('[data-field="name"]')).toHaveValue("DNS record change");
   await expect(detail(page).getByRole("heading", { name: "Used by 1 pattern" })).toBeVisible();
-  await expect(detail(page).getByRole("button", { name: "Remove this service" })).toBeDisabled();
+  await expect(detail(page).locator(".cat-danger .btn.danger", { hasText: "Remove this service" })).toHaveAttribute("aria-disabled", "true");
   // its other names, right under its name
   await expect(detail(page).locator('[data-field="alsoCalled"]')).toHaveValue("DNS change");
 
@@ -524,7 +524,7 @@ test("a working draft keeps the service it requests: the panel says so before a 
     expect(parseFloat(pad)).toBeGreaterThanOrEqual(10);
     // the count in the list counts it too
     await expect(page.locator(".cat-item.on .cat-uses")).toHaveText("1");
-    await expect(detail(page).getByRole("button", { name: "Remove this service" })).toBeDisabled();
+    await expect(detail(page).locator(".cat-danger .btn.danger", { hasText: "Remove this service" })).toHaveAttribute("aria-disabled", "true");
     // a save that removes it anyway is refused, naming it by its name
     const res = await changeLists(request, (c) => { c.services = c.services.filter((s: { id: string }) => s.id !== "firewall-rule-change"); });
     expect(res.status()).toBe(400);
@@ -538,7 +538,7 @@ test("a working draft keeps the service it requests: the panel says so before a 
 test("a refused save of the lists takes back its \"removed\" message", async ({ page, request }) => {
   await signIn(page, ALEX);
   await open(page, "/admin/services/cloud-project-support");
-  await detail(page).getByRole("button", { name: "Remove this service" }).click();
+  await detail(page).locator(".cat-danger .btn.danger", { hasText: "Remove this service" }).click();
   await expect(page.locator(".toast", { hasText: "Cloud project support removed" })).toBeVisible();
   // meanwhile a pattern starts requesting it
   await login(request);

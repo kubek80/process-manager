@@ -94,13 +94,15 @@ test("Admin: a new entry's Name, the usual headings, Remove named by what it rem
   // the editor's prompts are no text of the description: three empty paragraphs
   expect(await page.locator(".rich-edit-area p").evaluateAll((ps) => ps.map((p) => p.textContent))).toEqual(["", "", ""]);
   // Remove says what it removes; afterwards the keyboard is on the entry shown, never on another Remove
-  const remove = page.getByRole("button", { name: "Remove Badge request" });
+  const remove = page.getByRole("button", { name: "Remove this service: Badge request" });
   await remove.focus();
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await active(page)).current).toBe("true");
   expect((await active(page)).name).not.toMatch(/^Remove/);
   await expect(heard(page)).toHaveText(/Badge request removed/);
-  // Save changes keeps the keyboard (it says Saved)
+  // Save changes keeps the keyboard (it says Saved); the change is made to the DNS record change
+  await page.locator(".cat-item", { hasText: "DNS record change" }).click();
+  await expect(page.locator(".cat-item[aria-current=true]")).toContainText("DNS record change");
   const save = page.locator(".cat-save").getByRole("button", { name: "Save changes" });
   await page.getByRole("textbox", { name: "Summary" }).fill("A changed summary of the DNS record change.");
   await save.focus();
@@ -212,7 +214,7 @@ test("a control that cannot be used stays reachable, with its reason as its desc
   }
   await signIn(page, ALEX);
   await open(page, "/admin/services/dns-record-change");
-  const remove = page.getByRole("button", { name: "Remove DNS record change" });
+  const remove = page.getByRole("button", { name: "Remove this service: DNS record change" });
   await expect(remove).toHaveAttribute("aria-disabled", "true");
   await expect(remove).toHaveAccessibleDescription(/used by|Still/i);
   // the chosen entry of the list is the current one; its name is its name, the number in words

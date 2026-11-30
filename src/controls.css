@@ -3,7 +3,7 @@
    Admin > Theming reach them. Filled surfaces use --accent-fill (with --accent-ink on top);
    --accent stays the colour of text, links and outlines. */
 
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: var(--fs-sm); line-height: var(--lh-sm); }
 
 /* ---------- the kind: "PROCESS" round, "STANDARD" square ---------- */
 .kind-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 9px 0 7px; font-size: var(--fs-sm); font-weight: var(--fw-strong); letter-spacing: .06em; text-transform: uppercase; line-height: var(--lh-sm); white-space: nowrap; }

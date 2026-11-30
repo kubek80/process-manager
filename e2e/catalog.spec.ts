@@ -26,7 +26,7 @@ test("an entry that is in use cannot be removed; an unused one can", async ({ pa
   const before = await readCatalog(page);
   await open(page, "/admin/teams");
   await page.locator(".cat-item", { hasText: "Cloud Platform team" }).click();
-  await expect(page.getByRole("button", { name: "Remove this team" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this team" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("Still used by");
   await expect(page.locator(".cat-usage")).toContainText("Request a GCP project");
   // standards before patterns; the rows of a team say how each uses it, as they differ
@@ -38,15 +38,15 @@ test("an entry that is in use cannot be removed; an unused one can", async ({ pa
   // a team that performs a service is in use too, until the service goes (or gets another team)
   await page.locator(".cat-item", { hasText: "Network team" }).click();
   await expect(page.locator(".cat-usage").getByRole("heading")).toHaveText(["Used by no pattern or standard", "Performs 1 service"]);
-  await expect(page.getByRole("button", { name: "Remove this team" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this team" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("Still performs 1 service (under Services). Give it another team first, then it can be removed.");
   await page.locator(".admin-nav").getByRole("link", { name: "Services" }).click();
   await page.locator(".cat-item", { hasText: "Firewall rule change" }).click();
-  await page.getByRole("button", { name: "Remove this service" }).click();
+  await page.locator(".cat-danger .btn.danger", { hasText: "Remove this service" }).click();
   await page.locator(".admin-nav").getByRole("link", { name: "Teams" }).click();
   await page.locator(".cat-item", { hasText: "Network team" }).click();
   await expect(page.locator(".cat-usage")).toContainText("nothing yet");
-  await page.getByRole("button", { name: "Remove this team" }).click();
+  await page.locator(".cat-danger .btn.danger", { hasText: "Remove this team" }).click();
   await expect(page.locator(".cat-item", { hasText: "Network team" })).toHaveCount(0);
   await save(page);
   const saved = await readCatalog(page);

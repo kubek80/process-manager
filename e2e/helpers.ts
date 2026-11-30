@@ -137,7 +137,7 @@ export async function saveDraft(page: Page) {
   await page.locator(".edit-bar").getByRole("button", { name: "Save draft" }).click();
   await expect(editState(page)).not.toHaveAttribute("aria-label", /Not saved yet/i);
   await expect(page.locator(".edit-bar .eb-saved")).toHaveText(/^(Draft saved \d\d:\d\d|Saved( \d\d:\d\d)?)$/);
-  await expect(page.locator(".edit-bar").getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await expect(page.locator(".edit-bar").getByRole("button", { name: "Save draft" })).toHaveAttribute("aria-disabled", "true");
 }
 
 /** "Publish…" -> (an optional note) -> "Publish", and wait until the editing bar says it is published. */

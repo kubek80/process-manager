@@ -298,7 +298,7 @@ test("Admin › Teams: contact fields are saved with the lists, an emptied one l
 
     // Google Cloud has an owner and a member: the button says why it cannot go
     await page.locator(".cat-item", { hasText: "Google Cloud" }).click();
-    await expect(detail.getByRole("button", { name: "Remove this platform" })).toBeDisabled();
+    await expect(detail.locator(".cat-danger .btn.danger", { hasText: "Remove this platform" })).toHaveAttribute("aria-disabled", "true");
     await expect(page.locator(".cat-danger")).toContainText("Still used by 1 standard and 1 pattern, and 2 people are still its owners or members. Change those first and take their roles, then it can be removed.");
   } finally {
     const cat = await (await page.request.get("/api/catalog")).json();

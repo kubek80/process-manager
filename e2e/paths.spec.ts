@@ -57,7 +57,7 @@ test("Admin › Tools has Paths among where rules apply: a path with a picture a
   await expect(detail.locator(".symbol-caption")).toHaveText("Chosen: A paved road: the ready-made way");
   await picker.getByRole("button", { name: "A bridge: moving across" }).hover();
   await expect(detail.locator(".symbol-caption")).toHaveText("A bridge: moving across");
-  await expect(page.getByRole("button", { name: "Remove this path" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this path" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("Still used by 4 patterns. Change those first, then it can be removed.");
   await expect(page.locator(".cat-usage")).toContainText("Request a GCP project");
   // every row is "for this path": the heading says it once, no row repeats it
@@ -91,7 +91,7 @@ test("Admin › Tools has Paths among where rules apply: a path with a picture a
   await also.fill("golden path");
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
   await expect(issues).toContainText("The paths “Paved path” and “Lift and shift” are both also called “golden path”: keep it on one of them.");
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
   await also.fill("Brownfield");
   await expect(issues).toContainText("The path “Lift and shift” is also called “Brownfield”, which is the name of the path “Brownfield”: take it off “Lift and shift”.");
   await expect(also).toHaveAttribute("aria-invalid", "true");

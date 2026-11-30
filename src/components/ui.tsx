@@ -43,7 +43,8 @@ export function scrollToStart(el: HTMLElement) {
     still = y === last ? still + 1 : 0;
     last = y;
     if (!stopped && still >= 2) {
-      const want = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      // where the start lands: under the bars that stay on screen (the page's scroll padding) plus the element's own margin
+      const want = (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
       const off = Math.abs(el.getBoundingClientRect().top - want) > 8;
       const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 2;
       if (off && !atEnd && corrections < 2) { corrections++; still = 0; el.scrollIntoView({ behavior: "auto", block: "start" }); return; }

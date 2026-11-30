@@ -141,7 +141,7 @@ test("Admin › Tools has Architectures: other names, a used one that cannot be 
   await item(page, "API-first").click();
   await expect(detail.locator(".eyebrow")).toHaveText("architecture");
   await expect(detail.locator('[data-field="alsoCalled"]')).toHaveValue("contract-first, API-led");
-  await expect(page.getByRole("button", { name: "Remove this architecture" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this architecture" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("Still used by 1 pattern. Change those first, then it can be removed.");
   await expect(page.locator(".cat-usage")).toContainText("Onboard an API to Apigee");
   // every row is tagged with it: the heading says it once, no row repeats it
@@ -167,7 +167,7 @@ test("Admin › Tools has Architectures: other names, a used one that cannot be 
   await also.fill("microservices");
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
   await expect(issues).toContainText("The architecture “Cell-based” is also called “microservices”, which is the name of the architecture “Microservices”: take it off “Cell-based”.");
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
   await also.fill("cells, cellular");
   await detail.locator('[data-field="description"]').fill("The system is split into independent copies, each serving part of the users.");
   await page.getByRole("button", { name: "Save changes" }).click();

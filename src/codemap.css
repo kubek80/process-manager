@@ -34,7 +34,7 @@ code.cm-path { background: none; border: 0; padding: 0; color: var(--text-2); }
 .cm-crumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-3); padding-top: 8px; margin-bottom: -14px; }
 .cm-crumbs a { color: var(--text-2); }
 .cm-crumbs a:hover { color: var(--accent); }
-.cm-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 84px; min-width: 0; }
+.cm-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 8px; min-width: 0; }
 .cm-part:focus { outline: none; }
 .cm-part > h2 { font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: -.01em; padding-top: 14px; border-top: 1px solid var(--line); }
 .cm-jump { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -79,7 +79,7 @@ code.cm-path { background: none; border: 0; padding: 0; color: var(--text-2); }
 
 /* charts, tables, examples */
 .cm-example h3 { font-size: var(--fs-lg); line-height: var(--lh-lg); }
-.cm-table, .cm-example { display: grid; gap: 10px; min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); scroll-margin-top: 84px; }
+.cm-table, .cm-example { display: grid; gap: 10px; min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); scroll-margin-top: 8px; }
 .cm-table:focus { outline: none; }
 .cm-table:focus-visible { outline: 2px solid var(--accent); }
 .cm-table h3 { display: flex; gap: 8px; align-items: center; font-size: var(--fs-lg); line-height: var(--lh-lg); }
@@ -171,8 +171,8 @@ code.cm-path { background: none; border: 0; padding: 0; color: var(--text-2); }
 }
 
 /* a place that was jumped to: below the top bar (and the reading bar of a file), marked a moment */
-.cm-reqs > li, .cm-table, .cm-example, .cm-chart, .cm-file { scroll-margin-top: 72px; }
-.cm-file-page .cm-reqs > li, .cm-file-page .cm-inline { scroll-margin-top: 124px; }
+.cm-reqs > li, .cm-table, .cm-example, .cm-chart, .cm-file { scroll-margin-top: 8px; }
+.cm-file-page .cm-reqs > li, .cm-file-page .cm-inline { scroll-margin-top: 8px; }
 .cm-reqs > li:focus, .cm-file:focus, .cm-chart:focus, .cm-example:focus { outline: none; }
 .cm-flash .cm-comment, .cm-inline.cm-flash > p, .cm-table.cm-flash, .cm-example.cm-flash, .cm-file.cm-flash, .cm-chart.cm-flash { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
 .cm-file.cm-flash { border-radius: 8px; }
@@ -193,7 +193,7 @@ code.cm-path { background: none; border: 0; padding: 0; color: var(--text-2); }
 .cm-overview > .cm-nosource { max-width: 760px; }
 
 /* charts: drawn by ProcessPicture (picture.css); here only where a jump lands */
-.cm-chart { scroll-margin-top: 72px; }
+.cm-chart { scroll-margin-top: 8px; }
 
 /* the index of the tables and the files of a part */
 .cm-part-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }

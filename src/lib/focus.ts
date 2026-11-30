@@ -113,7 +113,7 @@ export function focusNewPage(address: string) {
 }
 
 /** What sticks across the page's width, to the top or the bottom of the window. */
-const STUCK = ".topbar, .tabs-row, .cat-toolbar.with-save, .cm-readbar, .guide-contents-bar, .theme-save, .viewas-band, [data-stuck]";
+export const STUCK = ".topbar, .tabs-row, .cat-toolbar.with-save, .cm-readbar, .guide-contents-bar, .theme-save, .viewas-band, [data-stuck]";
 /** The heights of what is stuck to the top and the bottom of the window, for the page's scroll padding. */
 function stuckBars() {
   const root = document.documentElement;

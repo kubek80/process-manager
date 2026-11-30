@@ -465,7 +465,7 @@ a.btn { color: var(--action-other, var(--accent)); }
 .switch input:checked + .switch-ui::after { transform: translateX(14px); }
 .switch input:focus-visible + .switch-ui { outline: 2px solid var(--accent); outline-offset: 2px; }
 .steps { list-style: none; margin: 0; padding: 0; }
-.step { display: grid; grid-template-columns: 44px 1fr; scroll-margin-top: 140px; }
+.step { display: grid; grid-template-columns: 44px 1fr; scroll-margin-top: 8px; }
 .step-rail { position: relative; display: flex; justify-content: center; }
 .step-rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
 .step:first-child .step-rail::before { top: 22px; } .step:last-child .step-rail::before { bottom: calc(100% - 22px); }
@@ -770,14 +770,13 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 /* below 900 px the contents are a sticky button that opens the same list as a sheet, and each section ends with "Back to top" */
 .guide-contents-bar, .guide-top { display: none; }
 @media (max-width: 900px) {
-  .guide { grid-template-columns: 1fr; gap: 0; }
+  .guide { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .guide > .guide-toc { display: none; }
   .guide-contents-bar { display: block; position: sticky; top: 56px; z-index: 5; margin: -8px 0 12px; padding: 8px 0; background: var(--bg); }
   .guide-contents-btn { width: 100%; height: 44px; justify-content: flex-start; min-width: 0; }
   .guide-contents-btn > svg { flex: none; color: var(--text-2); }
   .guide-contents-here { min-width: 0; margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--line); color: var(--text-3); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; }
   .guide-top { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); }
-  .guide .guide-section { scroll-margin-top: 124px; }
 }
 .guide-toc-sheet { display: flex; flex-direction: column; gap: 18px; position: static; max-height: none; overflow: visible; }
 .guide-toc-sheet button { min-height: 44px; display: flex; align-items: center; font-size: var(--fs-lg); line-height: var(--lh-lg); }
@@ -792,7 +791,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 }
 .guide-hero h1 { font-size: var(--fs-display); line-height: var(--lh-display); }
 .guide-hero .lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
-.guide-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; scroll-margin-top: 80px; }
+.guide-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; scroll-margin-top: 8px; }
 .guide-fig { min-width: 0; }
 .guide-section > h2 { font-size: var(--fs-h2); letter-spacing: -.02em; line-height: var(--lh-h2); }
 .guide-section > p { max-width: 68ch; font-size: var(--fs-lg); line-height: var(--lh-lg); color: var(--text-2); }
@@ -942,7 +941,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 @media (hover: hover) { .link-list.row a:hover { border-color: var(--kind-standard); } }
 .req-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 2px; }
 .reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.req { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow-1); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; scroll-margin-top: 140px; min-width: 0; }
+.req { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow-1); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; scroll-margin-top: 8px; min-width: 0; }
 .req.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ocean-35); }
 .req.na { display: flex; align-items: center; gap: 10px; padding: 9px 18px; background: transparent; border-style: dashed; box-shadow: none; color: var(--text-3); }
 .req.na .req-title { font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-3); }
@@ -1346,6 +1345,8 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
 /* focus is never under a stuck bar: the page keeps what takes the keyboard clear of what is stuck to the top
    and the bottom of the window (--stuck-top / --stuck-bottom, measured by src/lib/focus.ts) */
 html { scroll-padding-top: calc(var(--stuck-top, 56px) + 8px); scroll-padding-bottom: calc(var(--stuck-bottom, 0px) + 8px); }
+/* a stuck bar is never moved out from under itself: what is in it is not scrolled to below the bars (the same list as STUCK in focus.ts) */
+:is(.topbar, .tabs-row, .cat-toolbar.with-save, .cm-readbar, .guide-contents-bar, .theme-save, .viewas-band, [data-stuck]), :is(.topbar, .tabs-row, .cat-toolbar.with-save, .cm-readbar, .guide-contents-bar, .theme-save, .viewas-band, [data-stuck]) * { scroll-margin-top: calc(-1 * var(--stuck-top, 56px)); scroll-margin-bottom: calc(-1 * var(--stuck-bottom, 0px)); }
 .skip-link { position: fixed; z-index: 60; top: 8px; left: 8px; padding: 10px 16px; border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: var(--fw-strong); font-size: var(--fs-md); line-height: var(--lh-md); border: 1px solid var(--line-strong); opacity: 0; pointer-events: none; transform: translateY(calc(-100% - 16px)); }
 .skip-link:focus { opacity: 1; pointer-events: auto; transform: none; box-shadow: var(--shadow-3); outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .skip-link { transition: transform .12s ease-out; } }

@@ -452,8 +452,8 @@ test("the colours of buttons and states reach the app, in light and dark; “Bac
     await section(page).getByRole("button", { name: `${label}: back to the default` }).click();
     await expect(section(page).getByRole("button", { name: `${label}: back to the default` })).toHaveCount(0);
   }
-  await expect(section(page).getByRole("group", { name: /^Main buttons / })).toContainText("Follows the brand");
-  await expect(section(page).getByRole("group", { name: /^Other buttons / })).toContainText("Neutral");
+  await expect(section(page).getByRole("group", { name: /^Main buttons( |$)/ })).toContainText("Follows the brand");
+  await expect(section(page).getByRole("group", { name: /^Other buttons( |$)/ })).toContainText("Neutral");
   await saveForEveryone(page);
   expect((await stored(page.request)).look).toEqual({});
   const v = await visitor(browser, ALEX, { own: "light" });
@@ -464,7 +464,7 @@ test("the colours of buttons and states reach the app, in light and dark; “Bac
 
 test("warnings: main buttons like success; a careless look counts its warnings and asks once on Save", async ({ page }) => {
   await openTheming(page);
-  const field = (label: string) => section(page).getByRole("group", { name: new RegExp(`^${label} `) });
+  const field = (label: string) => section(page).getByRole("group", { name: new RegExp(`^${label}( |$)`) });
   const code = (label: string) => field(label).getByRole("textbox", { name: /as a code/ });
   await code("Success").fill("#1a7f37");
   await code("Main buttons").fill("#1a7f37");
@@ -627,7 +627,7 @@ test("the default look is the designer's: Ocean, Sky, Midnight, the kinds, the s
   const palette = section(page).getByRole("list", { name: "The designer's palette" }).getByRole("listitem");
   await expect(palette).toHaveText([/^Ocean\s*#1971ed/, /^Sky\s*#66c5ff/, /^Snow\s*#ffffff/, /^Midnight\s*#0e0d26/, /^Land\s*#00b35f/, /^Earth\s*#ff6720/, /^Berry\s*#913199/, /^Sun\s*#f3ea5d/, /^Grain\s*#e6cda8/]);
   for (const [label, name] of [["Brand colour", "Ocean"], ["Second colour", "Sky"], ["Ink", "Midnight"], ["Highlight", "Sun"], ["Quiet surface", "Grain"], ["Standards", "Berry"], ["Success", "Land"], ["Warning", "Earth"]]) {
-    await expect(section(page).getByRole("group", { name: new RegExp(`^${label} `) }), label).toContainText(`Default: ${name}`);
+    await expect(section(page).getByRole("group", { name: new RegExp(`^${label}( |$)`) }), label).toContainText(`Default: ${name}`);
   }
 });
 
@@ -652,14 +652,14 @@ test("the tints are 10, 35, 75 and 100 % of Ocean and Sky, over Snow in light an
   // Theming shows the steps of each, for the brand and the second colour
   await openTheming(page);
   for (const label of ["Brand colour", "Second colour"]) {
-    await expect(section(page).getByRole("group", { name: new RegExp(`^${label} `) }).locator(".color-tint")).toHaveText(["10 %", "35 %", "75 %", "100 %"]);
+    await expect(section(page).getByRole("group", { name: new RegExp(`^${label}( |$)`) }).locator(".color-tint")).toHaveText(["10 %", "35 %", "75 %", "100 %"]);
   }
 });
 
 test("Theming changes the second colour, the ink, the highlight and the quiet surface: warned, saved, seen by another person, put back", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await openTheming(page);
-  const field = (label: string) => section(page).getByRole("group", { name: new RegExp(`^${label} `) });
+  const field = (label: string) => section(page).getByRole("group", { name: new RegExp(`^${label}( |$)`) });
   const code = (label: string) => field(label).getByRole("textbox", { name: /as a code/ });
   // the warnings for the new parts
   await code("Second colour").fill("#f3ea5d");

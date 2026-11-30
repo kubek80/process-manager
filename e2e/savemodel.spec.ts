@@ -100,7 +100,7 @@ test("two people on a never-published draft: the newer draft is told about, kept
   await bar(page).getByRole("button", { name: "Save draft" }).click();
   await page.getByRole("dialog", { name: "Somebody else saved the draft first" }).getByRole("button", { name: "Save mine over theirs" }).click();
   await expect(page.getByRole("dialog", { name: "Somebody else saved the draft first" })).toHaveCount(0);
-  await expect(bar(page).getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await expect(bar(page).getByRole("button", { name: "Save draft" })).toHaveAttribute("aria-disabled", "true");
   await expect.poll(() => firstStepNow(page, id)).toBe("Alex's careful wording");
   // still a draft readers do not see
   expect((await readProcess(page, id))!.status).toBe("draft");

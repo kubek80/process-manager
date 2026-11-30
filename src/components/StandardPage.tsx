@@ -175,7 +175,7 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
       <div className="tabs-row">
         <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["doc", "Requirements", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count"><span className="sr-only">, open: </span>{openCount(feedback)}</span>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, open:</span><span className="tab-count">{openCount(feedback)}</span></>}</button>
           ))}
         </div>
         {actionsOnTabs && status !== "draft" && <DocActions kind="standard" id={standard.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}

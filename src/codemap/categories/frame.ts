@@ -130,11 +130,11 @@ export const frame: CodeCategory = {
       path: "src/lib/focus.ts",
       role: "Where the keyboard is, for the whole app, installed once in main.tsx: never under a stuck bar (the page's scroll padding follows the measured bars, and a focused element cut by a strip or the window is brought into view), never lost (a control drawn again or gone hands the keyboard to itself drawn again, a fallback it names, or the first control around it; `focusSoon` for actions that know better; `focusNear` for a dialog whose opener is gone), and a new page's h1 (or, coming back, what had it).",
       requirements: [
-        { text: "`--stuck-top` / `--stuck-bottom` are the real heights of what sticks across the page (the top bar, the tabs, Admin's save bar, Theming's bar); `html { scroll-padding }` in styles.css keeps whatever takes focus clear of them. `e2e/keyboard.spec.ts` checks it forwards and backwards on the main screens at 200 %, a laptop and a phone.", at: "const STUCK = " },
+        { text: "`--stuck-top` / `--stuck-bottom` are the real heights of what sticks across the page (the top bar, the tabs, Admin's save bar, Theming's bar); `html { scroll-padding }` in styles.css keeps whatever takes focus clear of them, and the rule beside it keeps what is inside a stuck bar from being scrolled out from under the bar itself (the same list, held equal by `stuck.test.ts`); an element's own `scroll-margin-top` is only breathing room. `e2e/keyboard.spec.ts` checks it forwards and backwards on the main screens at 200 %, a laptop and a phone.", at: "export const STUCK = " },
         { text: "When the element with the keyboard is taken off the page by what it did, the keyboard goes to the same control drawn again (`data-focus-key`, else role and name), else a fallback the place names (`data-focus-fallback`), else the first control around it; never left on the page itself.", at: "if (was.isConnected && !(was as HTMLButtonElement).disabled) return;" },
         { text: "A new page (not the same page changed in place) puts the keyboard on its h1, without scrolling; coming back with Back or Forward, on what had it when the person left.", at: "export function focusNewPage(address: string) {" },
       ],
-      tests: ["e2e/keyboard.spec.ts", "e2e/assistive.spec.ts"],
+      tests: ["src/lib/__tests__/stuck.test.ts", "e2e/keyboard.spec.ts", "e2e/assistive.spec.ts"],
     },
     {
       path: "src/lib/announce.ts",

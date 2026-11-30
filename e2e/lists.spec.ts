@@ -82,7 +82,7 @@ test("an admin adds a platform, a practice and a category, uses them, and can re
       await openTab(page, list);
       await item(page, name).click();
       await expect(page.locator(".cat-usage")).toContainText("Lists demo");
-      await expect(page.getByRole("button", { name: `Remove this ${noun}` })).toBeDisabled();
+      await expect(page.locator(".cat-danger .btn.danger", { hasText: `Remove this ${noun}` })).toHaveAttribute("aria-disabled", "true");
       await expect(page.locator(".cat-danger")).toContainText("Still used by");
     }
     // and the server says the same to somebody who tries anyway
@@ -100,7 +100,7 @@ test("an admin adds a platform, a practice and a category, uses them, and can re
       await openTab(page, list);
       await item(page, name).click();
       await expect(page.locator(".cat-usage")).toContainText("nothing yet");
-      await page.getByRole("button", { name: `Remove this ${noun}` }).click();
+      await page.locator(".cat-danger .btn.danger", { hasText: `Remove this ${noun}` }).click();
       await expect(item(page, name)).toHaveCount(0);
     }
     await save(page);
@@ -242,7 +242,7 @@ test("About: an editor says what a pattern belongs to and its rigour; readers se
     await expect(modal.getByRole("heading", { name: /What it belongs to/ })).toBeVisible();
     await unfold(page, "What it belongs to"); // folded, with a one-line summary of what is set
     const binding = modal.getByRole("group", { name: "Rigour" });
-    await expect(modal.locator(".field", { has: page.getByRole("group", { name: "Rigour" }) }).locator(".field-label")).toHaveText(/^Rigourhow binding it is/);
+    await expect(modal.locator(".field", { has: page.getByRole("group", { name: "Rigour" }) }).locator(".field-label")).toHaveText(/^Rigour how binding it is/);
     await expect(binding.getByRole("button")).toHaveText(["Not stated", "Mandatory", "Recommended", "Optional"]);
     await expect(binding.getByRole("button", { name: "Not stated" })).toHaveAttribute("aria-pressed", "true");
     await modal.getByLabel(/^Category/).selectOption({ label: "Network" });
@@ -347,7 +347,7 @@ test("a platform that still has members cannot be removed until they are gone", 
 
   // nothing belongs to it, but somebody does: it is not safe to remove
   await expect(page.locator(".cat-usage")).toContainText("nothing yet");
-  await expect(page.getByRole("button", { name: "Remove this platform" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this platform" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("1 person is still one of its owners or members. Take their roles first, then it can be removed.");
   // the server refuses it too, in words
   const lists = await readCatalog(page);
@@ -362,7 +362,7 @@ test("a platform that still has members cannot be removed until they are gone", 
   await openTab(page, "Platforms");
   await item(page, "Mainframe").click();
   await expect(members.locator("li", { hasText: "Sam Consumer" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Remove this platform" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this platform" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("1 person is still one of its owners or members");
 
   await signIn(page, DANA);
@@ -373,7 +373,7 @@ test("a platform that still has members cannot be removed until they are gone", 
   await members.getByRole("button", { name: `Remove ${SAM} as Platform member` }).click();
   await page.getByRole("dialog", { name: "Remove this member?" }).getByRole("button", { name: "Remove", exact: true }).click();
   await expect(members.locator("li", { hasText: "Sam Consumer" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Remove this platform" }).click();
+  await page.locator(".cat-danger .btn.danger", { hasText: "Remove this platform" }).click();
   await save(page);
   expect((await readCatalog(page)).platforms.map((p: { id: string }) => p.id)).not.toContain("mainframe");
 });
@@ -411,7 +411,7 @@ for (const [width, theme] of [[1440, "light"], [390, "dark"]] as const) {
 /** What is focused right now, as the lists' problems leave it. */
 const focused = (page: Page) => page.evaluate(() => {
   const el = document.activeElement as HTMLElement | null;
-  return { id: el?.id ?? "", field: el?.dataset.field ?? "", invalid: el?.getAttribute("aria-invalid") ?? "", says: el?.getAttribute("aria-description") ?? "" };
+  return { id: el?.id ?? "", field: el?.dataset.field ?? "", invalid: el?.getAttribute("aria-invalid") ?? "", says: (el?.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((d) => d?.closest("#field-problems")).map((d) => d?.textContent ?? "").join(" ").trim() };
 });
 
 /** A field without its length limit (as text pasted from elsewhere, or lists imported), then filled. */
@@ -460,8 +460,8 @@ for (const who of [DANA, ALEX]) {
     // in words: never a path or a position in a list
     for (const s of said) expect(s).not.toMatch(/\/(teams|tools|categories|contacts)\/|\[\d+\]|\/\d+\//);
     // nothing can be saved meanwhile
-    await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("title", "Fix the problems first");
+    await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("button", { name: "Save changes" })).toHaveAccessibleDescription("Fix the problems first");
 
     // each one leads to its list, its entry and its field, which says the same
     await openTab(page, "Languages");

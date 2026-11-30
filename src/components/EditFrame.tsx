@@ -429,7 +429,7 @@ export function Outline({ entries, selected, onSelect, issues, feedback, onAdd, 
                 tabIndex={on || (!entries.some((x) => x.key === selected) && k === 0) ? 0 : -1}
                 onKeyDown={(ev) => { if (e.item) keyMove(ev, e.item); if (!ev.defaultPrevented) roam(ev, e); }}
                 title={e.who ? `${e.number}. ${e.label} - ${e.who}${e.type ? `, ${STEP_META[e.type].label}` : ""}` : e.depth === 1 ? `${e.number ? `${e.number} ` : ""}${e.label}` : e.label}
-                aria-label={`${e.number && e.depth === 1 ? `${e.number} ` : ""}${e.label}${e.type ? `, ${STEP_META[e.type].label}` : ""}${e.who ? `, by ${e.who}` : ""}${mark ? `, ${mark}` : ""}${flags ? `, ${flags} open feedback` : ""}`}>
+                aria-label={`${e.number && e.depth === 1 ? `${e.number} ` : ""}${e.label}${e.who ? `, by ${e.who}` : ""}${mark ? `, ${mark}` : ""}${flags ? `, ${flags} open feedback` : ""}${e.type ? `, ${STEP_META[e.type].label}` : ""}`}>
                 {e.depth === 0 && SECTION_ICON[e.section] && <SectionIcon icon={SECTION_ICON[e.section]} />}
                 {e.depth === 1 && (e.type ? <span className="outline-kind" aria-hidden="true"><TypeIcon type={e.type} size={20} /></span> : <span className="outline-n">{e.number}</span>)}
                 {/* on the rail: the step number, or the position of the requirement */}

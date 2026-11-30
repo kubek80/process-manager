@@ -90,18 +90,18 @@ test("a domain, a tribe in it, a pillar in the tribe and a team in the pillar: m
   await item(page, "Checkout demo").click();
   await expect(detail(page).locator(".cat-inner h3")).toHaveText("1 team in this pillar");
   await expect(detail(page).locator(".cat-inner li")).toHaveText(["Fulfilment team"]);
-  await expect(page.getByRole("button", { name: "Remove this pillar" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this pillar" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".cat-danger")).toContainText("Still the pillar of 1 team. Take it out of it first, then it can be removed.");
   await tab(page, "Tribes").click();
   await item(page, "Payments demo").click();
   await expect(detail(page).locator(".cat-inner li")).toHaveText(["Checkout demo"]);
-  await expect(page.getByRole("button", { name: "Remove this tribe" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this tribe" })).toHaveAttribute("aria-disabled", "true");
   await detail(page).locator(".cat-inner").getByRole("button", { name: "Checkout demo" }).click();
   await expect(tab(page, "Pillars")).toHaveAttribute("aria-selected", "true");
   await tab(page, "Domains").click();
   await item(page, "Customer demo").click();
   await expect(detail(page).locator(".cat-inner li")).toHaveText(["Payments demo"]);
-  await expect(page.getByRole("button", { name: "Remove this domain" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this domain" })).toHaveAttribute("aria-disabled", "true");
   // the server refuses all three, naming who is still in it
   // the server names each by its name, as the page does
   for (const [list, id, name, who] of [["pillars", PILLAR, "Checkout demo", "the team “Fulfilment team”"], ["tribes", TRIBE, "Payments demo", "the pillar “Checkout demo”"], ["domains", DOMAIN, "Customer demo", "the tribe “Payments demo”"]]) {
@@ -145,7 +145,7 @@ test("a pillar or tribe the lists do not have is said by name; taking the teams 
   await open(page, "/admin/teams");
   await tab(page, "Pillars").click();
   await item(page, "Engineering productivity").click();
-  await expect(page.getByRole("button", { name: "Remove this pillar" })).toBeDisabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this pillar" })).toHaveAttribute("aria-disabled", "true");
   // its one team taken out of it, in the page: then it can be removed (nothing is saved)
   await tab(page, "Teams").click();
   await item(page, "Developer Experience team").click();
@@ -153,7 +153,7 @@ test("a pillar or tribe the lists do not have is said by name; taking the teams 
   await tab(page, "Pillars").click();
   await item(page, "Engineering productivity").click();
   await expect(detail(page).locator(".cat-inner h3")).toHaveText("No teams in this pillar yet");
-  await expect(page.getByRole("button", { name: "Remove this pillar" })).toBeEnabled();
+  await expect(page.locator(".cat-danger .btn.danger", { hasText: "Remove this pillar" })).not.toHaveAttribute("aria-disabled", "true");
   await page.getByRole("button", { name: "Discard" }).click();
 
   // lists imported with a mistake: refused by name
