@@ -976,11 +976,40 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .skill-version { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
 .skill-version select { width: auto; height: 34px; }
 .skill-content { margin: 0; padding: 16px 18px; max-height: 520px; overflow: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font: var(--fs-sm)/var(--lh-sm) ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* a skill as formatted text (Markdown, src/components/Markdown.tsx) and the Formatted | Source switch */
+.skill-text { display: grid; gap: 8px; min-width: 0; }
+.skill-text-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.skill-content.skill-formatted { font-family: var(--font-family); font-size: var(--fs-md); line-height: var(--lh-md); white-space: normal; background: var(--surface); }
+.markdown { display: grid; gap: 10px; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.markdown > * { margin: 0; }
+.markdown .md-h { color: var(--text); font-weight: var(--fw-strong); margin-top: 6px; }
+.markdown h4.md-h { font-size: var(--fs-h4); line-height: var(--lh-h4); }
+.markdown h5.md-h, .markdown h6.md-h { font-size: var(--fs-lg); line-height: var(--lh-lg); }
+.markdown ul, .markdown ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.markdown li > ul, .markdown li > ol { margin-top: 4px; }
+.markdown code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: var(--fs-sm); line-height: var(--lh-sm); padding: 1px 5px; border-radius: 5px; background: var(--surface-2); }
+.markdown pre { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); overflow: auto; white-space: pre; }
+.markdown pre code { padding: 0; background: none; }
+.markdown blockquote { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--line-strong); color: var(--text-2); }
+.markdown hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
+.markdown a { color: var(--accent); }
+.markdown .md-link-words { text-decoration: underline dotted; text-underline-offset: 2px; }
+.markdown .md-image { color: var(--text-2); }
+.markdown .md-table { overflow-x: auto; }
+.markdown table { border-collapse: collapse; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.markdown th, .markdown td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+.markdown th { font-weight: var(--fw-strong); background: var(--surface-2); }
+.md-front { padding: 10px 12px; border-radius: 10px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.md-front-title { margin: 0 0 4px; font-weight: var(--fw-strong); color: var(--text-2); }
+.md-front dl { margin: 0; display: grid; gap: 2px; }
+.md-front dl > div { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 10px; }
+.md-front dt { font-weight: var(--fw-medium); }
+.md-front dd { margin: 0; color: var(--text); }
 .skill-extra { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
 .skill-extra h4 { display: flex; align-items: center; gap: 7px; font-size: var(--fs-md); line-height: var(--lh-md); flex-wrap: wrap; }
 .skill-extra h4 .muted { font-weight: var(--fw-regular); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .skill-extra textarea { width: 100%; }
-.skill-extra-text { white-space: pre-wrap; font-size: var(--fs-md); line-height: var(--lh-md); padding: 10px 12px; border-radius: 10px; background: var(--surface-2); width: 100%; }
+.skill-extra-text { white-space: normal; font-size: var(--fs-md); line-height: var(--lh-md); padding: 10px 12px; border-radius: 10px; background: var(--surface-2); width: 100%; }
 .skills-empty { display: flex; gap: 12px; align-items: flex-start; padding: 20px; border-radius: 14px; border: 1px dashed var(--line-strong); color: var(--text-2); max-width: 640px; }
 .skills-empty svg { color: var(--text-3); flex: none; }
 .skill-kinds { margin: 8px 12px 0; align-self: flex-start; }

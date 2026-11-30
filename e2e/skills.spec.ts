@@ -14,13 +14,27 @@ test("everyone can read and download the skill of a pattern", async ({ page }) =
   await expect(where.locator("code")).toBeHidden();
   await where.getByText("Where to put it").click();
   await expect(where.locator("code")).toHaveText(".claude/skills/process-request-gcp-project/SKILL.md");
-  // the preview leaves out the front matter, which only the assistant reads; the download keeps it
+  // it opens formatted: the front matter as a quiet block in words, then the text as Markdown shows it
   const content = page.getByLabel("What the skill says");
-  await expect(content).toHaveClass(/\bskill-content\b/);
-  await expect(content).not.toContainText("name: process-request-gcp-project");
+  await expect(content).toHaveClass(/\bskill-formatted\b/);
+  const front = content.getByRole("complementary", { name: "What the assistant reads first" });
+  await expect(front).toContainText("Nameprocess-request-gcp-project");
+  await expect(front).toContainText("When to use itFollow the company pattern “Request a GCP project” on behalf of a person");
   await expect(content).toContainText("Never perform a step of another participant, and never approve anything.");
-  await expect(content).toContainText("1. **You** - Decide the project details");
-  await expect(content).toContainText("Infrastructure as code (skill `standard-infrastructure-as-code`)");
+  await expect(content.locator("ol > li").first()).toContainText("You - Decide the project details");
+  await expect(content.locator("ol > li strong").first()).toHaveText("You");
+  await expect(content.locator("code", { hasText: "standard-infrastructure-as-code" })).toBeVisible();
+  await expect(content.locator("h4")).toHaveText("Pattern: Request a GCP project");
+  // Source: the whole file exactly as downloaded; the choice is remembered as the person's own
+  await page.getByRole("group", { name: "Show the skill" }).getByRole("button", { name: "Source" }).click();
+  const source = page.getByLabel("What the skill says");
+  await expect(source).toContainText("---\nname: process-request-gcp-project\n");
+  await expect(source).toContainText("1. **You** - Decide the project details");
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Show the skill" }).getByRole("button", { name: "Source" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("pm:skill-view"))).toBe("source");
+  expect(page.url()).not.toContain("source");
+  await page.getByRole("group", { name: "Show the skill" }).getByRole("button", { name: "Formatted" }).click();
   await expect(page.getByRole("button", { name: /Add guidance/ })).toHaveCount(0); // not for a consumer
 
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
@@ -77,14 +91,14 @@ test("the registry lists every skill and review agent; extra guidance survives r
   await panel.locator("details.skill-where summary").click();
   await expect(panel.locator("details.skill-where code")).toHaveText(".claude/agents/review-infrastructure-as-code.md");
   await expect(panel.getByLabel("What the review agent says")).toBeVisible();
-  await expect(panel.locator(".skill-content")).toContainText("### IAC-03 · Pin versions · MUST · report as blocker");
-  await expect(panel.locator(".skill-content")).toContainText("## Not checked in this review");
+  await expect(panel.locator(".skill-content h6", { hasText: "IAC-03" })).toHaveText("IAC-03 · Pin versions · MUST · report as blocker");
+  await expect(panel.locator(".skill-content h5", { hasText: "Not checked" })).toHaveText("Not checked in this review");
   const before = (await readSkill(page, "review-infrastructure-as-code")).skill.version;
 
   await panel.getByRole("button", { name: "Add guidance" }).click();
   await panel.locator(".skill-extra textarea").fill("Modules under examples/ are exempt from IAC-04.");
   await panel.getByRole("button", { name: "Save and regenerate" }).click();
-  await expect(panel.locator(".skill-content")).toContainText("## Additional guidance");
+  await expect(panel.locator(".skill-content h5", { hasText: "Additional guidance" })).toBeVisible();
   await expect(panel.locator(".skill-content")).toContainText("Modules under examples/ are exempt from IAC-04.");
   await expect(items.first().locator(".cat-uses")).toHaveText(`v${before + 1}`);
 

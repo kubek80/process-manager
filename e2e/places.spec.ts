@@ -17,7 +17,7 @@ test("Teams and Tools are two places of the top bar, each with its own heading, 
   await signIn(page, SAM);
   await open(page, "/");
   const bar = page.locator("nav.nav");
-  await expect(bar.getByRole("link")).toHaveText(["Home", "Patterns", "Standards", "Services", "Requests", "Teams", "Tools", "Guide"]);
+  await expect(bar.getByRole("link")).toHaveText(["Home", "Standards", "Services", "Patterns", "Requests", "Teams", "Tools", "Guide"]);
   await navigate(page, "Teams");
   await expect(page).toHaveURL(/#\/teams$/);
   await expect(page).toHaveTitle(/^Teams · /);

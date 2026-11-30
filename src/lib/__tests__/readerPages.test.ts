@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrivalTab, printedLine } from "../media";
-import { skillPreview, skillPurpose } from "../../components/SkillPanel";
+import { skillPurpose } from "../../components/SkillPanel";
+import { splitFrontMatter } from "../markdown";
 
 describe("the tab a pattern opens on", () => {
   it("opens the checklist on a phone when the map would be shown without a step", () => {
@@ -25,16 +26,16 @@ describe("the last line of a printed page", () => {
   });
 });
 
-describe("the preview of a skill", () => {
+describe("the front matter of a skill", () => {
   const file = "---\nname: process-request-gcp-project\ndescription: \"Follow the pattern\"\n---\n\n# Pattern: Request a GCP project\n\nText.\n";
-  it("leaves out the front matter (Copy and Download keep the whole file)", () => {
-    expect(skillPreview(file)).toBe("# Pattern: Request a GCP project\n\nText.\n");
+  it("is read apart from the text (Copy, Download and Source keep the whole file)", () => {
+    expect(splitFrontMatter(file).body).toBe("# Pattern: Request a GCP project\n\nText.\n");
   });
   it("keeps a text without front matter as it is, also with a rule further down", () => {
-    expect(skillPreview("# Title\n\n---\n\nMore")).toBe("# Title\n\n---\n\nMore");
+    expect(splitFrontMatter("# Title\n\n---\n\nMore").body).toBe("# Title\n\n---\n\nMore");
   });
   it("understands Windows line ends", () => {
-    expect(skillPreview("---\r\nname: x\r\n---\r\n# T")).toBe("# T");
+    expect(splitFrontMatter("---\r\nname: x\r\n---\r\n# T").body).toBe("# T");
   });
   it("says in a sentence what each kind of file is for", () => {
     expect(skillPurpose("skill", "process")).toMatch(/AI coding assistant/);

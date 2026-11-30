@@ -229,7 +229,10 @@ export function WhereFacts({ doc, links }: { doc: Governed; links?: boolean }) {
       {!!doc.environments?.length && <Fact icon={Server} label="Environments">{environmentLabel(catalog, doc.environments)}</Fact>}
       {!!doc.languages?.length && <Fact icon={Code2} label="Languages">{languageLabel(catalog, doc.languages)}</Fact>}
       {tags.length > 0 && (
-        <Fact icon={Shapes} label={patternFactName(tags.length)} title={`${patternFactName(tags.length)}: ${tags.map(patternTitle).join("; ")}`}>{patternLabel(catalog, doc.patterns)}</Fact>
+        <Fact icon={Shapes} label={patternFactName(tags.length)} title={`${patternFactName(tags.length)}: ${tags.map(patternTitle).join("; ")}`}>
+          {/* on the reader's page each leads to the architecture's page */}
+          {links ? tags.map((t, i) => <span key={t.id}>{i > 0 && ", "}<a className="group-link" href={href({ page: "architecture", id: t.id })}>{t.name}</a></span>) : patternLabel(catalog, doc.patterns)}
+        </Fact>
       )}
     </>
   );

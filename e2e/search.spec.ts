@@ -87,14 +87,14 @@ test("each filter narrows the results, and the number next to an option is what 
   await expect(count(page)).toHaveText("10 results");
   // the kind is chosen with the tabs above the results, each with what it gives; the address says it
   const tabs = page.getByRole("radiogroup", { name: "Show" });
-  for (const [i, name] of ["All, 10 results", "Patterns, 7 results", "Standards, 3 results"].entries()) await expect(tabs.getByRole("radio").nth(i)).toHaveAccessibleName(name);
+  for (const [i, name] of ["All, 10 results", "Standards, 3 results", "Patterns, 7 results"].entries()) await expect(tabs.getByRole("radio").nth(i)).toHaveAccessibleName(name);
   await expect(tabs.getByRole("radio", { name: /^All,/ })).toHaveAttribute("aria-checked", "true");
   await tabs.getByRole("radio", { name: /^Standards,/ }).click();
   await expect(results(page)).toHaveCount(3);
   await expect(page).toHaveURL(/[?&]type=standard(&|$)/);
   await expect(tabs.locator(".type-tab.on")).toHaveAttribute("data-type", "standard");
   await expect(count(page)).toHaveText("3 results");
-  await tabs.getByRole("radio", { name: /^Standards,/ }).press("ArrowLeft"); // the arrow keys move the choice
+  await tabs.getByRole("radio", { name: /^Standards,/ }).press("ArrowRight"); // the arrow keys move the choice
   await expect(tabs.getByRole("radio", { name: /^Patterns,/ })).toBeFocused();
   await expect(results(page)).toHaveCount(7);
   await expect(page).toHaveURL(/[?&]type=pattern(&|$)/);

@@ -101,7 +101,7 @@ export function StatisticsSection() {
         <section className="admin-card" aria-labelledby="stat-docs">
           <h2 id="stat-docs">Per pattern and standard <span>{rows.length}</span></h2>
           <div className="seg stat-seg" role="group" aria-label="Kind">
-            {(["all", "process", "standard"] as const).map((k) => (
+            {(["all", "standard", "process"] as const).map((k) => (
               <button key={k} className={`seg-item ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
                 {k === "all" ? "All" : k === "process" ? "Patterns" : "Standards"}<span className="seg-n">{stats.rows.filter((r) => k === "all" || r.kind === k).length}</span>
               </button>

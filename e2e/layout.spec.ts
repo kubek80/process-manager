@@ -64,7 +64,7 @@ for (const width of [390, 360]) {
         await expect(menu).toHaveAttribute("aria-expanded", "true");
         const sheet = page.getByRole("navigation", { name: "Main" });
         await expect(sheet).toBeVisible();
-        const places = ["Home", "Patterns", "Standards", "Services", "Requests", /^My responsibilities/, "Teams", "Tools", "Guide", ...(who === DANA ? ["Admin"] : [])];
+        const places = ["Home", "Standards", "Services", "Patterns", "Requests", /^My responsibilities/, "Teams", "Tools", "Guide", ...(who === DANA ? ["Admin"] : [])];
         for (const place of places) {
           const link = sheet.getByRole("link", { name: place });
           await expect(link, `${who} at ${width}px: ${place}`).toBeInViewport({ ratio: 1 });

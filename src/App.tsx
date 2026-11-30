@@ -40,6 +40,7 @@ const HomePage = lazy(() => import("./components/HomePage").then((m) => ({ defau
 const SearchPage = lazy(() => import("./components/SearchPage").then((m) => ({ default: m.SearchPage })));
 const GroupPage = lazy(() => import("./components/GroupPage").then((m) => ({ default: m.GroupPage })));
 const ClusterPage = lazy(() => import("./components/ClusterPage").then((m) => ({ default: m.ClusterPage })));
+const ArchitecturePage = lazy(() => import("./components/ArchitecturePage").then((m) => ({ default: m.ArchitecturePage })));
 const ServicesPage = lazy(() => import("./components/ServicesPage").then((m) => ({ default: m.ServicesPage })));
 const ServicePage = lazy(() => import("./components/ServicesPage").then((m) => ({ default: m.ServicePage })));
 const RequestsPage = lazy(() => import("./components/RequestsPage").then((m) => ({ default: m.RequestsPage })));
@@ -51,7 +52,7 @@ const AiDialog = lazy(() => import("./components/AiDialog").then((m) => ({ defau
  * A page for something that is not there (deleted, or never existed). The lists in memory may be
  * older than the address - somebody may have created it since - so the server is asked once first.
  */
-function NotFound({ noun, recheck }: { noun: "process" | "standard" | GroupKind | "pillar" | "tribe" | "domain" | "service"; recheck?: () => Promise<unknown> }) {
+function NotFound({ noun, recheck }: { noun: "process" | "standard" | GroupKind | "pillar" | "tribe" | "domain" | "service" | "architecture"; recheck?: () => Promise<unknown> }) {
   const [checked, setChecked] = useState(!recheck);
   useEffect(() => { if (recheck) void recheck().catch(() => {}).finally(() => setChecked(true)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!checked) return <Loading page />;
@@ -63,6 +64,7 @@ function NotFound({ noun, recheck }: { noun: "process" | "standard" | GroupKind 
       {doc
         ? <a className="btn" href={href({ page: noun === "process" ? "library" : "standards" })}>Back to all {noun === "process" ? "patterns" : "standards"}</a>
         : noun === "service" ? <a className="btn" href={href({ page: "services" })}>Back to Services</a>
+        : noun === "architecture" ? <a className="btn" href={href({ page: "catalog", place: "tools", list: "patterns" })}>Back to Tools</a>
         : <a className="btn" href={href({ page: "catalog", place: "teams" })}>Back to Teams</a>}</div>
   );
 }
@@ -604,7 +606,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     ...(mine.length > 0 ? [{ key: "mine", pages: ["mine"], href: href({ page: "mine" }), label: "My responsibilities", title: minePl.title, icon: ClipboardCheck, count: waiting,
       name: waiting ? `My responsibilities, ${waiting} waiting` : "My responsibilities" }] : []),
     { key: "teams", pages: ["catalog:teams", "group", "pillar", "tribe", "domain"], href: href({ page: "catalog", place: "teams" }), label: "Teams", title: "Teams: who owns what and how to reach them", icon: Users },
-    { key: "tools", pages: ["catalog:tools"], href: href({ page: "catalog", place: "tools" }), label: "Tools", title: "Tools: what things are built with and where rules apply", icon: Wrench },
+    { key: "tools", pages: ["catalog:tools", "architecture"], href: href({ page: "catalog", place: "tools" }), label: "Tools", title: "Tools: what things are built with and where rules apply", icon: Wrench },
     { key: "guide", pages: ["guide"], href: href({ page: "guide" }), label: "Guide", title: "Guide", icon: BookOpen },
     ...(canOpenAdmin(perms) ? [{ key: "admin", pages: ["admin"], href: href({ page: "admin", section: perms.admin ? "access" : "lists" }), label: "Admin", title: "Admin", icon: Settings2 }] : []),
   ]);
@@ -615,7 +617,8 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     correctAddressInPlace();
   }, [route]);
   const group = route.page === "group" ? groupEntry(catalog, route.kind, route.id)
-    : route.page === "pillar" || route.page === "tribe" || route.page === "domain" ? clusterEntry(catalog, route.page, route.id) : undefined;
+    : route.page === "pillar" || route.page === "tribe" || route.page === "domain" ? clusterEntry(catalog, route.page, route.id)
+    : route.page === "architecture" ? (catalog.patterns ?? []).find((p) => p.id === route.id) : undefined;
   const service = route.page === "service" ? (catalog.services ?? []).find((s) => s.id === route.id) : undefined;
   const title = pageTitle(route, { process: process?.title, standard: standard?.title, group: group?.name, service: service?.name, loading: !processes }, name);
   useEffect(() => { document.title = title; }, [title]);
@@ -662,6 +665,9 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       {processes && (route.page === "pillar" || route.page === "tribe" || route.page === "domain") && (group
         ? <ClusterPage key={`${route.page}/${route.id}`} kind={route.page} id={route.id} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
         : <NotFound key={`c/${route.page}/${route.id}`} noun={route.page} recheck={refreshAll} />)}
+      {processes && route.page === "architecture" && ((catalog.patterns ?? []).some((p) => p.id === route.id)
+        ? <ArchitecturePage key={route.id} id={route.id} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
+        : <NotFound key={`a/${route.id}`} noun="architecture" recheck={refreshAll} />)}
       {processes && route.page === "services" && <ServicesPage q={route.q} team={route.team} />}
       {processes && route.page === "service" && (service
         ? <ServicePage key={route.id} id={route.id} processes={all} />

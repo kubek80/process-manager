@@ -211,13 +211,32 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       path: "src/components/EditFrame.tsx",
       role: "The frame of the editing screen: the editing bar (state, Undo, Redo, Save draft, Publish…, More), then outline, fields panel and preview in that order, the checker's list and the Publish dialog.",
       requirements: [
+        { text: "The third column has two views, what readers will see and the skill workbench, switched by a `.seg` above it; which one is open is the screen's own state, never in the address. A tip of the workbench goes to its field the way the checker's list does (`focusIssueField`), without marking it as a problem; `Visiting` opens its group and shows its optional field (`visitedKey`). Test: `e2e/workbench.spec.ts`.", at: "const goTo = (path: string) => {" },
         { text: "Stepping to the item before or after leaves the field first (what leaving it does, such as giving a new step its address, happens), then keeps the keyboard in the same field of the next item once it is selected.", at: "if (inFields) a?.blur();" },
         { text: "The editing screen's messages and the checker's list are placed over the fields column through CSS variables on the page, removed when the screen is left or the fields are not shown: messages on every other page keep their place.", at: "const clear = () => names.forEach((n) => root.style.removeProperty(n));" },
-        { text: "The preview (`main.edit-middle`) comes after the fields in the page, as on the screen: Tab and screen readers meet outline, fields, preview, and \"Skip to the page\" (`skipToPage` in `App.tsx`) still lands on the preview, the editing screen's own main region.", at: '<main className="edit-middle" aria-label="What readers will see">{middle}</main>' },
+        { text: "The preview (`main.edit-middle`) comes after the fields in the page, as on the screen: Tab and screen readers meet outline, fields, preview, and \"Skip to the page\" (`skipToPage` in `App.tsx`) still lands on the preview, the editing screen's own main region.", at: '<main className={`edit-middle ${showSkill ? "on-skill" : ""}`} aria-label={showSkill ? "The skill" : "What readers will see"}>' },
         { text: "A press within `DELETE_PAUSE` of the delete button appearing is ignored: after a delete the next item's button is under the same pointer, and a double click would delete it too.", at: "onClick={() => { if (deleteReady(shown.current, performance.now())) onDelete(); }}" },
         { text: "The Publish dialog does nothing while publishing is blocked (`blocked` is the reason, shown on its button).", at: "if (blocked || busy) return;" },
       ],
       tests: ["e2e/editor.spec.ts", "e2e/editscreen.spec.ts", "e2e/unnamed.spec.ts", "e2e/layout.spec.ts"],
+    },
+    {
+      path: "src/components/SkillWorkbench.tsx",
+      role: "The skill workbench of the editing screen: the skill (and a standard's review agent) as the server's generator would make it from what is on the screen now, formatted, with Copy; whether it is the same as the published skill; the tips that would make it better, each a button to its field; and the extra guidance, written with the existing call and saved to the published skill at once.",
+      requirements: [
+        { text: "The preview is asked for a moment after the last change, never on every key, and an answer to an older question is dropped; when the document cannot be turned into a skill, the last good text stays and the reason is said.", at: "if (n !== asked.current) return; setPreview(p);" },
+        { text: "A preview is never a download: Copy copies it, Download stays with the published skill on the Skills tab.", at: "tools={<CopyButton label=\"Copy\" text={() => file.content} />}" },
+      ],
+      tests: ["e2e/workbench.spec.ts"],
+    },
+    {
+      path: "src/lib/skillTips.ts",
+      role: "\"To make the skill better\": the tips of the workbench, worked out from the document alone. Each stands on a line the generator writes only when the field is there; none blocks saving or publishing, and none is the checker's \"to fix\" or \"suggestions\".",
+      requirements: [
+        { text: "Exact actions are asked for only on the person's own steps, as the generator writes them only there.", at: "if (mine && s?.type !== \"subprocess\" && s?.type !== \"service\" && s?.type !== \"wait\" && !filled(s?.instructions))" },
+        { text: "No signs of a violation means the review agent leaves the requirement out; signs without files mean it looks in every changed file.", at: "else if (!filled(r?.review?.paths))" },
+      ],
+      tests: ["src/lib/__tests__/skillTips.test.ts", "e2e/workbench.spec.ts"],
     },
     {
       path: "src/components/EditProcessPage.tsx",

@@ -22,6 +22,9 @@ import { ResourceEditor } from "./Resources";
 import { standardAiSpec, StandardIntro } from "./StandardPage";
 import { Field, scrollBehavior } from "./ui";
 import { editNotice } from "./Editing";
+import { standardTips, takeWorkbenchRequest, workbenchLabel } from "../lib/skillTips";
+import { SkillWorkbench } from "./SkillWorkbench";
+import { ViewSwitchSlot } from "./EditFrame";
 
 const stamp = (s: Standard): Standard => ({ ...s, updatedAt: today() });
 
@@ -58,6 +61,9 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
   const { d } = s;
   const draft = d.draft;
   const drawable = s.drawable;
+  // the skill workbench: tips from the draft, and whether "Improve this skill" asked to open on it
+  const [workbenchFirst] = useState(() => takeWorkbenchRequest("standard", standard.id));
+  const tips = useMemo(() => (drawable ? standardTips(draft) : []), [draft, drawable]);
   const setDraft = d.change;
   const set = (patch: Partial<Standard>) => setDraft((x) => ({ ...x, ...patch }));
   const { catalog } = useCatalog();
@@ -191,12 +197,14 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
 
   const middle = s.json ? s.jsonView : (
     <div className="edit-preview standard-doc standard-preview">
-      <button className={`preview-head ${sel.section === "about" ? "on" : ""}`} onClick={() => choose({ section: "about" })} aria-label={`About: ${draft.title || "(no name yet)"}`}>
-        <span className="preview-label">What readers will see</span>
-        <h2>{draft.title || <span className="muted">(no name yet)</span>}</h2>
-        <p>{draft.summary && draft.summary !== EXAMPLE.standardSummary ? draft.summary : <span className="muted">No summary yet. Say what it protects or achieves.</span>}</p>
-        {sel.section === "about" && <PreviewFacts kind="standard" doc={draft} />}
-      </button>
+      <div className="preview-top">
+        <ViewSwitchSlot fallback={<span className="preview-label">What readers will see</span>} />
+        <button className={`preview-head ${sel.section === "about" ? "on" : ""}`} onClick={() => choose({ section: "about" })} aria-label={`About: ${draft.title || "(no name yet)"}`}>
+          <h2>{draft.title || <span className="muted">(no name yet)</span>}</h2>
+          <p>{draft.summary && draft.summary !== EXAMPLE.standardSummary ? draft.summary : <span className="muted">No summary yet. Say what it protects or achieves.</span>}</p>
+          {sel.section === "about" && <PreviewFacts kind="standard" doc={draft} />}
+        </button>
+      </div>
       {fresh && <StartHere items={standardStart(draft, () => {
         choose({ section: "about" });
         setTimeout(() => document.querySelector<HTMLTextAreaElement>(".edit-fields [data-field=summary]")?.focus(), 50);
@@ -236,6 +244,8 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
             if (dir === -1 && i > 0) put(ids[i - 1]);
             if (dir === 1 && i >= 0 && i < ids.length - 1) put(ids[i + 2] ?? null);
           }} /> : null}
+        workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst,
+          render: (goTo) => <SkillWorkbench kind="standard" doc={draft as unknown as { id: string } & Record<string, unknown>} published={standard.status !== "draft"} tips={tips} goTo={goTo} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

@@ -1013,3 +1013,16 @@ export const whoPublishesShort = (kind: TargetKind, need: { groups: PublishingGr
 /** `whoPublishesParts` as plain text, for the checker's list and messages. */
 export const whoPublishesSentence = (kind: TargetKind, need: { all: boolean; groups: PublishingGroup[] }, draft: "saved" | "unsaved" | "none", owners = true): string =>
   partsText(whoPublishesParts(kind, need, draft, owners));
+
+/**
+ * The field a person was just sent to (by a tip of the skill workbench) inside an item of `list`
+ * at `index` ("steps[2].url" -> "url"), or at the top of the document when `list` is null
+ * ("scope" -> "scope"); null when the path is somewhere else. Its fields show and its folded
+ * group opens, as for a field the checker speaks of.
+ */
+export function visitedKey(path: string | null | undefined, list: "steps" | "requirements" | null, index: number): string | null {
+  if (!path) return null;
+  if (list === null) return /^[A-Za-z]+/.exec(path)?.[0] ?? null;
+  const m = new RegExp(`^${list}\\[(\\d+)\\]\\.([A-Za-z]+)`).exec(path);
+  return m && Number(m[1]) === index ? m[2] : null;
+}

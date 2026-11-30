@@ -268,4 +268,13 @@ export interface Skill {
   updatedAt: string;
   path: string;
 }
+/** One file the generator would write for a document as edited (the skill workbench); nothing of it is stored. */
+export interface SkillPreviewFile {
+  id: string; kind: "skill" | "review-agent"; title: string; path: string; content: string;
+  /** The stored extra guidance, already in the content. */
+  extra: string;
+  /** People have this file now; `same`: the preview says exactly what they have. */
+  published: boolean; same: boolean;
+}
+export interface SkillPreview { files: SkillPreviewFile[]; reason: string; canEditExtra: boolean }
 export interface SkillDetail { skill: Skill; content: string; versions: { version: number; sourceVersion: number; createdAt: string }[]; canEdit: boolean }

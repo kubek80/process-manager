@@ -589,7 +589,29 @@ function CheckerPop({ issues, place, reason, onClose, onPick, kind, fixBefore }:
  */
 export interface BarAction { label: string; run: () => void; blocked?: string; unavailable?: string; busy?: boolean }
 
-export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo, onBack, discard, save, publish, more, unsaved, saveLine, banners, outline, middle, fields, fieldsLabel, selection, panel, setPanel, json, notice, onNotice, fieldIssues, fixBefore, stepper }: {
+/** The field a tip of the skill workbench sent the person to: its group opens, its optional field shows (`visitedKey`). */
+export const Visiting = createContext<string | null>(null);
+
+/** The switch between what readers will see and the skill workbench, for the page to place in the head of what readers will see. */
+const ViewSwitch = createContext<ReactNode>(null);
+/** Where the switch stands in the head of what readers will see: beside it, so it takes no line of its own. */
+export function ViewSwitchSlot({ fallback }: { fallback?: ReactNode }) {
+  const here = useContext(ViewSwitch);
+  // false: the switch stands elsewhere (on a phone, in the strip above); null: there is none, the label stays
+  return <>{here === false ? null : here ?? fallback}</>;
+}
+
+/** The skill workbench beside the fields: what the switch above the third column says, and what it shows. */
+export interface Workbench {
+  /** "The skill · 3 tips". */
+  label: string;
+  /** The workbench; `goTo` goes to a field the way the checker's list does, without marking it as a problem. */
+  render: (goTo: (path: string) => void) => ReactNode;
+  /** Open on the workbench rather than on what readers will see ("Improve this skill" on the Skills tab). */
+  first?: boolean;
+}
+
+export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo, onBack, discard, save, publish, more, unsaved, saveLine, banners, outline, middle, fields, fieldsLabel, selection, panel, setPanel, json, notice, onNotice, fieldIssues, fixBefore, stepper, workbench }: {
   kind: "process" | "standard"; title: string; state: EditState;
   issues: Issue[]; place: (i: Issue) => string; onPickIssue: (i: Issue) => void;
   undo: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void; undoTitle?: string; redoTitle?: string };
@@ -620,6 +642,8 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
   fieldIssues?: Issue[];
   /** The item before and after the selected one, for the arrows in the head of the fields and Alt + Page Up / Down. */
   stepper?: Stepper;
+  /** The skill workbench: a second view of the third column. */
+  workbench?: Workbench;
 }) {
   const off = (unavailable: boolean) => (unavailable ? { "aria-disabled": true, className: "eb-icon off" } : { className: "eb-icon" });
   const noun = kindNoun(kind);
@@ -704,6 +728,27 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
     marked.el.classList.remove("needs-fix"); marked.el.removeAttribute("aria-invalid");
     setMarked(null);
   }, [issues, marked]);
+  // the third column: what readers will see, or the skill workbench (the screen's own state, not in the address)
+  const [view, setView] = useState<"readers" | "skill">(() => (workbench?.first ? "skill" : "readers"));
+  const showSkill = !!workbench && !json && view === "skill";
+  const [visiting, setVisiting] = useState<string | null>(null);
+  // a tip goes to its field as the checker's list does: the item is chosen and the field takes the
+  // keyboard; it is not marked as a problem
+  const goTo = (path: string) => {
+    setVisiting(path);
+    onPickIssue({ level: "warning", path, message: "" });
+    if (phone) setPanel("fields");
+    focusIssueField({ level: "warning", path, message: "" }, kind, () => undefined);
+  };
+  // on a phone the words are shorter, so that the switch fits beside the name
+  const viewSwitch = workbench && !json ? (
+    <div className="seg middle-view" role="group" aria-label="Show beside the fields">
+      <button type="button" className={`seg-item ${!showSkill ? "on" : ""}`} aria-pressed={!showSkill} aria-label="What readers will see" onClick={() => setView("readers")}>
+        <span className="mv-long">What readers will see</span><span className="mv-short" aria-hidden="true">Readers</span></button>
+      <button type="button" className={`seg-item ${showSkill ? "on" : ""}`} aria-pressed={showSkill} aria-label={workbench.label} onClick={() => setView("skill")}>
+        <span className="mv-long">{workbench.label}</span><span className="mv-short" aria-hidden="true">{workbench.label.replace(/^The skill/, "Skill")}</span></button>
+    </div>
+  ) : null;
   const pickIssue = (i: Issue) => {
     onPickIssue(i);
     if (phone) setPanel("fields");
@@ -749,6 +794,8 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
       <div className="panel-strip">
         <button className="btn small" onClick={() => setPanel(panel === "outline" ? null : "outline")} aria-expanded={panel === "outline"}><ListTree size={15} />Outline</button>
         <button className="btn small fields-toggle" onClick={() => setPanel(panel === "fields" ? null : "fields")} aria-expanded={panel === "fields"}><PanelRight size={15} /><span>{fieldsLabel}</span></button>
+        {/* on a phone the switch of the third column stands here, where it takes no height from the map */}
+        {phone && viewSwitch}
       </div>
       <div className="edit-body">
         <aside id="edit-outline" className="edit-outline" aria-label="Outline">
@@ -771,10 +818,12 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
           requestAnimationFrame(() => item.focus());
         }}>
           <div className="panel-close"><button className="btn small ghost" onClick={() => setPanel(null)}><ArrowLeft size={16} />{kind === "process" ? "Back to the map" : "Back to the requirements"}</button></div>
-          <KindOf.Provider value={kind}><Stepping.Provider value={{ stepper, step }}>{fields}</Stepping.Provider></KindOf.Provider>
+          <KindOf.Provider value={kind}><Stepping.Provider value={{ stepper, step }}><Visiting.Provider value={visiting}>{fields}</Visiting.Provider></Stepping.Provider></KindOf.Provider>
         </aside>
         {/* after the fields: what they change, as readers will see it ("Skip to the page" leads here) */}
-        <main className="edit-middle" aria-label="What readers will see">{middle}</main>
+        <main className={`edit-middle ${showSkill ? "on-skill" : ""}`} aria-label={showSkill ? "The skill" : "What readers will see"}>
+          {showSkill ? <>{!phone && viewSwitch}{workbench.render(goTo)}</> : <ViewSwitch.Provider value={phone && viewSwitch ? false : viewSwitch}>{middle}</ViewSwitch.Provider>}
+        </main>
         {panel && <div className="panel-scrim" onClick={() => setPanel(null)} aria-hidden="true" />}
       </div>
     </div>

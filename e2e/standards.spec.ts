@@ -294,7 +294,7 @@ test("create a standard from a policy text with AI; it is a draft without skills
   await page.locator(".edit-bar").getByRole("button", { name: "Back to reading" }).click();
   await page.getByRole("tab", { name: "Skills" }).click();
   await expect(page.locator(".skill-picker").getByRole("tab")).toHaveCount(2); // a skill and a review agent
-  await expect(page.locator(".skill-content")).toContainText("# Standard: Dependency updates");
+  await expect(page.locator(".skill-content h4")).toHaveText("Standard: Dependency updates");
   await expect(page.locator(".skill-where code")).toHaveText(".claude/skills/standard-dependency-updates/SKILL.md");
 
   // retire it: the skills are withdrawn, the document stays for reference

@@ -6,6 +6,7 @@ import { href } from "../lib/store";
 import type { Profile } from "../lib/edit";
 import { EMPTY_CATALOG, useCatalog } from "../lib/catalog";
 import { appSummary, countText, fitsOneLine, countWords, DROPPED_FILTER_TEXT, emptyFilterText, FILTER_HINT, FILTER_LABEL, NO_PATH, NO_PATH_LABEL, knownFilters, type Filters, PROFILE_HINT, PROFILE_KEYS, PROFILE_LABEL, RIGOURS, rigourFilterName, rigourOptionLabel, type FilterKey, type Option, type ProfileKey, type TypeTab } from "../lib/search";
+import { KIND_ORDER } from "../lib/kinds";
 import { useRemembered } from "../lib/profile";
 import { LevelBars, PathMark } from "./marks";
 import type { ListView } from "../lib/paging";
@@ -337,7 +338,7 @@ const TAB_LABEL: Record<TypeTab, string> = { "": "All", process: "Patterns", sta
 export function TypeTabs({ value, counts, onChange, atLeast }: {
   value: TypeTab; counts: Record<TypeTab, number>; onChange: (t: TypeTab) => void; atLeast?: boolean;
 }) {
-  const tabs: TypeTab[] = ["", "process", "standard"];
+  const tabs: TypeTab[] = ["", ...KIND_ORDER]; // the order of the top bar: standards before patterns
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const onKey = (e: KeyboardEvent) => {
     const at = tabs.indexOf(value);

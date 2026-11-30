@@ -153,3 +153,6 @@ p.muted.group-lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .cluster-tribe + .cluster-tribe { padding-top: 12px; border-top: 1px solid var(--line); }
 .cluster-tribe h3 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-strong); }
 .cluster-empty { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); }
+
+/* an architecture's page: only what is tagged with it, the whole width */
+@media (min-width: 1000px) { .group-body.architecture-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "docs"; } }

@@ -5,8 +5,12 @@ import type { Skill, SkillDetail, TargetKind } from "../types";
 import { loadSkill, loadSkills, loadSkillVersion, putSkillExtra } from "../lib/store";
 import { CopyButton, LoadError, Loading, notify } from "./ui";
 import { formatDate } from "../lib/dates";
-import { useChangeBlocked } from "../lib/session";
+import { useChangeBlocked, usePerms } from "../lib/session";
+import { canDraft, type Belongs } from "../lib/rights";
+import { href } from "../lib/store";
+import { askForWorkbench } from "../lib/skillTips";
 import { kindNoun, kindNouns } from "../lib/kinds";
+import { MarkdownText, SkillText } from "./SkillText";
 
 export const SKILL_KIND = { skill: { label: "Skill", icon: Sparkles }, "review-agent": { label: "Review agent", icon: Bot } } as const;
 
@@ -16,15 +20,6 @@ export function skillPurpose(kind: keyof typeof SKILL_KIND, sourceKind: TargetKi
   return sourceKind === "process"
     ? "Lets an AI coding assistant walk a person through this pattern: it does their steps and says who does the others."
     : "Lets an AI coding assistant write code that meets this standard.";
-}
-
-/**
- * The text shown on the page: the file without its front matter (the lines between the opening
- * "---" and the next "---", which only the assistant reads). Copy and Download keep the whole file.
- */
-export function skillPreview(text: string): string {
-  const m = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
-  return m ? text.slice(m[0].length).replace(/^(?:[ \t]*\r?\n)+/, "") : text;
 }
 
 /** One generated skill or review agent: its text, its versions and the hand-written extra guidance. */
@@ -94,7 +89,7 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
         <CopyButton label="Copy" text={() => content} />
         <a className="btn" href={`/api/skills/${skill.id}/download`} download><Download size={16} />Download</a>
       </div>
-      <pre className="skill-content" tabIndex={0} aria-label={`What the ${K.label.toLowerCase()} says`}>{skillPreview(content)}</pre>
+      <SkillText text={content} label={`What the ${K.label.toLowerCase()} says`} />
 
       <section className="skill-extra">
         <h4><FileText size={15} />Extra guidance <span className="muted">added to every new version, kept when the source changes</span></h4>
@@ -109,7 +104,7 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
           </>
         ) : (
           <>
-            {skill.extra ? <p className="skill-extra-text">{skill.extra}</p> : <p className="muted">None.</p>}
+            {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={5} /></div> : <p className="muted">None.</p>}
             {canEdit && <button className="btn small" onClick={() => setEditing(true)}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
           </>
         )}
@@ -129,18 +124,24 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   const load = () => { setError(""); loadSkills().then((all) => setList(pick(all)), (e) => setError(e.message)); };
   useEffect(load, [kind, id, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = list?.find((s) => s.id === open) ?? list?.[0];
+  // whoever may work on its drafts can improve the skill on the editing screen's workbench
+  const perms = usePerms();
+  const blocked = useChangeBlocked();
+  const improve = !blocked && canDraft(perms, kind, revision as Belongs | undefined);
 
   if (error) return <LoadError what="The skills could not be loaded." error={error} onRetry={load} />;
   if (!list) return <Loading />;
   if (list.length === 0) return (
     <div className="skills-empty">
       <Sparkles size={22} />
-      <p><b>No skill yet.</b> Skills are generated when the {kindNoun(kind)} is active. Drafts and retired {kindNouns(kind)} have none.</p>
+      <p><b>No skill yet.</b> Skills are generated when the {kindNoun(kind)} is active. Drafts and retired {kindNouns(kind)} have none.
+        {improve && <> <a className="improve-skill" href={href({ page: kind === "process" ? "edit-process" : "edit-standard", id })} onClick={() => askForWorkbench(kind, id)}>See the skill it will become</a></>}</p>
     </div>
   );
   return (
     <div className="skills-tab">
-      <p className="lead small">Generated from this {kindNoun(kind)} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.</p>
+      <p className="lead small">Generated from this {kindNoun(kind)} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.
+        {improve && <> <a className="improve-skill" href={href({ page: kind === "process" ? "edit-process" : "edit-standard", id })} onClick={() => askForWorkbench(kind, id)}>Improve this skill</a></>}</p>
       <div className="skill-picker" role="tablist">
         {list.map((s) => {
           const K = SKILL_KIND[s.kind];

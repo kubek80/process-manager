@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { correctAddressInPlace, correctedAddress, href, parseRoute } from "../store";
+import { correctAddressInPlace, correctedAddress, href, pageTitle, parseRoute } from "../store";
 
 // The address has its own words: the list of patterns is #/patterns, the kind is type=pattern, the
 // tag (the data's "patterns") is architecture=… and #/tools/architectures. Every older address, in
@@ -13,6 +13,9 @@ const OLD_TO_NEW: [string, string][] = [
   // the list of patterns with a slash or a tail: the same rule
   ["#/patterns/", "#/patterns"],
   ["#/patterns/anything", "#/patterns"],
+  // an architecture's page: the plural is a likely slip, a slash after the id too
+  ["#/architectures/event-driven", "#/architecture/event-driven"],
+  ["#/architecture/event-driven/", "#/architecture/event-driven"],
   ["#/processes?q=gcp", "#/patterns?q=gcp"],
   ["#/processes?q=gcp&platform=google-cloud,github&rigour=mandatory&page=2&size=24&sort=newest", "#/patterns?q=gcp&rigour=mandatory&platform=google-cloud,github&page=2&size=24&sort=newest"],
   ["#/processes?pattern=api-first", "#/patterns?architecture=api-first"],
@@ -60,6 +63,13 @@ describe("the older addresses", () => {
     expect(parseRoute("#/search?architecture=a&pattern=b,a")).toEqual({ page: "search", pattern: ["a", "b"] });
     // an unknown kind is dropped, in either word
     expect(parseRoute("#/search?type=widget,pattern")).toEqual({ page: "search", type: ["process"] });
+  });
+  it("reads an architecture's page, and names it in the tab", () => {
+    expect(parseRoute("#/architecture/event-driven")).toEqual({ page: "architecture", id: "event-driven" });
+    expect(href({ page: "architecture", id: "api-first" })).toBe("#/architecture/api-first");
+    expect(correctedAddress("#/architecture/api-first")).toBeNull();
+    expect(pageTitle({ page: "architecture", id: "x" }, { group: "Event-driven" }, "Pattern Catalog")).toBe("Event-driven · Pattern Catalog");
+    expect(pageTitle({ page: "architecture", id: "x" }, {}, "Pattern Catalog")).toBe("Architecture not found · Pattern Catalog");
   });
   it("the app writes only the new words", () => {
     expect(href({ page: "library" })).toBe("#/patterns");

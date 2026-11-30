@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Assignment, AuditEntry, Catalog, Contacts, DocMeta, DocVersion, Feedback, FeedbackByTarget, Me, Membership, Process, Role, Skill, SkillDetail, Standard, TargetKind } from "../types";
+import type { Assignment, AuditEntry, Catalog, Contacts, DocMeta, DocVersion, Feedback, FeedbackByTarget, Me, Membership, Process, Role, Skill, SkillDetail, SkillPreview, Standard, TargetKind } from "../types";
 import type { Conflict } from "./draftState";
 import type { GroupKind } from "./members";
 import { completeCatalog } from "./catalog";
@@ -214,6 +214,9 @@ export const loadSkills = async () => (await call<{ skills: Skill[] }>("GET", "/
 export const loadSkill = (id: string) => call<SkillDetail>("GET", `/api/skills/${id}`);
 export const loadSkillVersion = async (id: string, version: number) => (await call<{ content: string }>("GET", `/api/skills/${id}/versions/${version}`)).content;
 export const putSkillExtra = (id: string, extra: string) => call<SkillDetail>("PUT", `/api/skills/${id}/extra`, { extra });
+/** What a pattern or standard as edited would generate (the skill workbench): stores, counts and logs nothing. */
+export const previewSkill = (kind: TargetKind, id: string, doc: unknown) =>
+  call<SkillPreview>("POST", `/api/${kind === "process" ? "processes" : "standards"}/${encodeURIComponent(id)}/skill-preview`, doc);
 
 /** Who belongs to which team, platform and practice. Everyone who is signed in may read it. */
 export const loadMembers = async () => (await call<{ members?: Membership[] }>("GET", "/api/members")).members ?? [];
@@ -334,6 +337,8 @@ export type Route =
   | { page: "group"; kind: GroupKind; id: string }
   /** The page of a tribe (a group of teams) or a domain (a group of tribes). */
   | { page: "pillar" | "tribe" | "domain"; id: string }
+  /** The page of one architecture (the lists' key `patterns`). */
+  | { page: "architecture"; id: string }
   /** The list of services, and the page of one. */
   | ({ page: "services" } & ServicesView)
   | { page: "service"; id: string };
@@ -541,6 +546,9 @@ const parse = (h: string = location.hash): Route => {
   if (h.startsWith("#/guide")) return { page: "guide" };
   if (h.startsWith("#/mine")) return { page: "mine" };
   if (h.startsWith("#/standards")) return { page: "standards" };
+  // an architecture's page; `#/architectures/<id>`, a likely slip, is read the same and corrected
+  const architecture = h.match(/^#\/architectures?\/([a-z0-9-]+)\/?$/);
+  if (architecture) return { page: "architecture", id: architecture[1] };
   const cluster = h.match(/^#\/(pillar|tribe|domain)\/([a-z0-9-]+)\/?$/);
   if (cluster) return { page: cluster[1] as "pillar" | "tribe" | "domain", id: cluster[2] };
   const group = h.match(/^#\/(team|platform|practice)\/([a-z0-9-]+)\/?$/);
@@ -743,6 +751,7 @@ export const href = (r: Route): string => {
     case "edit-standard": return `#/s/${r.id}/edit${r.item ? `/${r.item}` : ""}`;
     case "group": return `#/${r.kind}/${r.id}`;
     case "pillar": case "tribe": case "domain": return `#/${r.page}/${r.id}`;
+    case "architecture": return `#/architecture/${r.id}`;
     case "services": {
       const q = [r.q?.trim() ? `q=${encodeURIComponent(r.q)}` : "", r.team ? `team=${encodeURIComponent(r.team)}` : ""].filter(Boolean).join("&");
       return `#/services${q ? `?${q}` : ""}`;
@@ -779,8 +788,9 @@ export function correctedListsAddress(hash: string): string | null {
 export function correctedAddress(hash: string): string | null {
   const lists = correctedListsAddress(hash);
   if (lists) return lists;
-  // `#/patterns/` and `#/patterns/<anything>` open the list too and are put right like `#/processes/…`
-  const older = /^#\/processes(\/|\?|$)/.test(hash) || /^#\/patterns\//.test(hash)
+  // `#/patterns/` and `#/patterns/<anything>` open the list too and are put right like `#/processes/…`;
+  // `#/architectures/<id>` (and a slash after an architecture's id) is its page
+  const older = /^#\/processes(\/|\?|$)/.test(hash) || /^#\/patterns\//.test(hash) || /^#\/architectures\/[a-z0-9-]+\/?$/.test(hash) || /^#\/architecture\/[a-z0-9-]+\/$/.test(hash)
     || (/^#\/(search|patterns|standards)\?/.test(hash) && /[?&](pattern=|type=([^&]*,)?process(,|&|$))/.test(hash))
     || /^#\/requests\?(.*&)?kind=process(&|$)/.test(hash);
   if (!older) return null;
@@ -823,6 +833,7 @@ export function pageTitle(r: Route, names: { process?: string; standard?: string
     case "edit-standard": here = names.standard ? `Editing ${names.standard}` : of(undefined, "Standard not found"); break;
     case "group": here = of(names.group, `${r.kind === "team" ? "Team" : r.kind === "platform" ? "Platform" : "Practice"} not found`); break;
     case "pillar": case "tribe": case "domain": here = of(names.group, `${r.page === "pillar" ? "Pillar" : r.page === "tribe" ? "Tribe" : "Domain"} not found`); break;
+    case "architecture": here = of(names.group, "Architecture not found"); break;
   }
   return here ? `${here} · ${APP}` : APP;
 }

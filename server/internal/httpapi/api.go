@@ -156,6 +156,7 @@ func New(d Deps) http.Handler {
 		mux.Handle("PUT /api/"+path+"/{id}/draft", user(a.putDraft(kind)))
 		mux.Handle("DELETE /api/"+path+"/{id}/draft", user(a.deleteDraft(kind)))
 		mux.Handle("POST /api/"+path+"/{id}/publish", user(a.publishDraft(kind)))
+		mux.Handle("POST /api/"+path+"/{id}/skill-preview", user(a.previewSkill(kind)))
 	}
 	mux.Handle("GET /api/catalog", user(a.getCatalog))
 	mux.Handle("PUT /api/catalog", user(a.putDoc(docs.Catalog)))

@@ -20,6 +20,9 @@ import { Fact, LevelMark } from "./marks";
 import { BeforeYouStart, processAiSpec } from "./ProcessPage";
 import { ProcessAbout, ProcessBefore, ProcessLinks, ProcessPeople, ProcessStandards } from "./ProcessSections";
 import { markBackPath, StepFields } from "./StepFields";
+import { patternTips, takeWorkbenchRequest, workbenchLabel } from "../lib/skillTips";
+import { SkillWorkbench } from "./SkillWorkbench";
+import { ViewSwitchSlot } from "./EditFrame";
 
 const stamp = (p: Process): Process => ({ ...p, updatedAt: today() });
 const NONE = new Set<string>();
@@ -71,6 +74,10 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
   const { d } = s;
   const draft = d.draft;
   const drawable = s.drawable;
+  // the skill workbench: tips from the draft, and whether "Improve this skill" asked to open on it
+  const [workbenchFirst] = useState(() => takeWorkbenchRequest("process", process.id));
+  const skilled = useMemo(() => new Set(all.filter((p) => (p.status ?? "active") === "active" && p.steps?.length).map((p) => p.id)), [all]);
+  const tips = useMemo(() => (drawable ? patternTips(draft, skilled) : []), [draft, skilled, drawable]);
   const setDraft = d.change;
   const set = (patch: Partial<Process>) => setDraft((p) => ({ ...p, ...patch }));
   // the step selected is in the address (so a link can point at it); a section only on screen
@@ -193,17 +200,19 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
   const fresh = s.draftKind === "unpublished" && draft.steps.length <= 2;
   const middle = s.json ? s.jsonView : (
     <div className="edit-preview process-preview">
-      <button className={`preview-head ${sel.section === "about" ? "on" : ""}`} onClick={() => choose({ section: "about" })} aria-label={`About: ${draft.title || "(no name yet)"}`}>
-        <span className="preview-label">What readers will see</span>
-        <h2>{draft.title || <span className="muted">(no name yet)</span>}</h2>
-        <p>{draft.summary && draft.summary !== EXAMPLE.processSummary ? draft.summary : <span className="muted">No summary yet. Say what the reader has at the end.</span>}</p>
-        {sel.section === "about" && (
-          <PreviewFacts kind="process" doc={draft}>
-            {draft.rigour && <LevelMark level={draft.rigour} />}
-            {draft.estimatedDuration && <Fact icon={Clock3} label="Typical time">{draft.estimatedDuration}</Fact>}
-          </PreviewFacts>
-        )}
-      </button>
+      <div className="preview-top">
+        <ViewSwitchSlot fallback={<span className="preview-label">What readers will see</span>} />
+        <button className={`preview-head ${sel.section === "about" ? "on" : ""}`} onClick={() => choose({ section: "about" })} aria-label={`About: ${draft.title || "(no name yet)"}`}>
+          <h2>{draft.title || <span className="muted">(no name yet)</span>}</h2>
+          <p>{draft.summary && draft.summary !== EXAMPLE.processSummary ? draft.summary : <span className="muted">No summary yet. Say what the reader has at the end.</span>}</p>
+          {sel.section === "about" && (
+            <PreviewFacts kind="process" doc={draft}>
+              {draft.rigour && <LevelMark level={draft.rigour} />}
+              {draft.estimatedDuration && <Fact icon={Clock3} label="Typical time">{draft.estimatedDuration}</Fact>}
+            </PreviewFacts>
+          )}
+        </button>
+      </div>
       {fresh && <StartHere items={processStart(draft, () => {
         choose({ section: "about" });
         setTimeout(() => document.querySelector<HTMLTextAreaElement>(".edit-fields [data-field=summary]")?.focus(), 50);
@@ -236,6 +245,8 @@ function ProcessEditor({ s, process, all, standards, feedback, item }: {
           onNudge={(id, dir) => { const next = nudgeStep(draft, id, dir); noteMove(next, id); restructure(next, moved(id, next), id); }}
           onEnter={focusFields}
           moveBlocked={(id) => flowMoveBlocked(draft, id)} />}
+        workbench={drawable ? { label: workbenchLabel(tips.length), first: workbenchFirst,
+          render: (goTo) => <SkillWorkbench kind="process" doc={draft as unknown as { id: string } & Record<string, unknown>} published={process.status !== "draft"} tips={tips} goTo={goTo} /> } : undefined}
         middle={middle} fields={<div className="edit-fields-body">{fields}</div>} fieldsLabel={fieldsLabel}
         panel={s.panel} setPanel={s.setPanel} json={s.json} stepper={stepper} />
       {s.dialogs}

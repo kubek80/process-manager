@@ -133,7 +133,7 @@ export function RequestsPage({ state, kind, processes, standards }: {
           ))}
         </div>
         <div className="seg" role="group" aria-label="Kind">
-          {([undefined, "process", "standard"] as const).map((k) => (
+          {([undefined, "standard", "process"] as const).map((k) => (
             <button key={k ?? "all"} className={`seg-item ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => view(filter, k)}>
               {k && <KindIcon kind={k} />}{k === undefined ? "Patterns and standards" : k === "process" ? "Patterns" : "Standards"}
             </button>

@@ -186,8 +186,9 @@ export const reading: CodeCategory = {
       role: "What the two kinds of document are called for people: the kind `process` of the data, the API and the code is a pattern. Every sentence built from a kind takes its words from here.",
       requirements: [
         { text: "A document of the kind `process` is called a pattern wherever a person reads it; the data keeps `process`.", at: "process: { one: \"pattern\", many: \"patterns\" }," },
+        { text: "The top bar and the Menu come in one order: Home, then standards, services and patterns, then the rest; where the two kinds stand side by side as a set, standards come first.", at: "export const PLACE_ORDER = [\"home\", \"standards\", \"services\", \"library\"," },
       ],
-      tests: ["src/lib/__tests__/vocabulary.test.ts"],
+      tests: ["src/lib/__tests__/vocabulary.test.ts", "src/lib/__tests__/places.test.ts", "e2e/places.spec.ts"],
     },
     {
       path: "src/components/HomePage.tsx",
@@ -370,6 +371,40 @@ export const reading: CodeCategory = {
         { text: "Download is a link to the server, which counts it; a copy made with Copy is not counted.", at: "/api/skills/${skill.id}/download" },
       ],
       tests: ["src/lib/__tests__/readerPages.test.ts", "e2e/skills.spec.ts"],
+    },
+    {
+      path: "src/components/SkillText.tsx",
+      role: "The text of a skill or review agent wherever it is shown (the Skills tab, Admin › Skills, the workbench): Formatted, which opens, or Source, the whole file exactly as downloaded. The choice is a person's own default in this browser (`pm:skill-view`), never in the address; printing always prints the formatted text. Loads the Markdown renderer only when a skill is shown.",
+      requirements: [
+        { text: "The renderer is loaded on demand, so no page without a skill carries it.", at: "const Markdown = lazy(() => import(\"./Markdown\"));" },
+        { text: "Source is the whole file as downloaded, front matter included.", at: "? <pre className=\"skill-content\" tabIndex={0} aria-label={label}>{text}</pre>" },
+      ],
+      tests: ["e2e/skills.spec.ts", "e2e/workbench.spec.ts"],
+    },
+    {
+      path: "src/components/Markdown.tsx",
+      role: "Markdown as formatted text (react-markdown with remark-gfm): the front matter as a quiet block \"What the assistant reads first\", then the text, headings below the page's own levels.",
+      requirements: [
+        { text: "Markdown becomes React elements, never HTML: HTML written in it is shown as text (`htmlAsText`), a link opens only http(s) and mailto by the one link rule, in a new tab without a referrer, and anything else is its words; no picture is loaded.", at: "return to ? <a href={to} target=\"_blank\" rel=\"noopener noreferrer\">{children}</a> : <span className=\"md-link-words\">{children}</span>;" },
+        { text: "An image is its words and its address: nothing is fetched from another host.", at: "img: ({ alt, src }) => <span className=\"md-image\">" },
+      ],
+      tests: ["src/lib/__tests__/markdown.test.ts", "e2e/skills.spec.ts"],
+    },
+    {
+      path: "src/lib/markdown.ts",
+      role: "What of a skill is read before its text (the front matter, unquoted the way the generator quotes it) and the rules that keep Markdown safe to show: the link rule, the heading levels, HTML as text.",
+      requirements: [
+        { text: "HTML in the Markdown is turned into text before anything renders it.", at: "export function htmlAsText() {" },
+      ],
+      tests: ["src/lib/__tests__/markdown.test.ts", "src/lib/__tests__/readerPages.test.ts"],
+    },
+    {
+      path: "src/components/ArchitecturePage.tsx",
+      role: "The page of one architecture (`#/architecture/:id`): its name, other names and description, and the patterns and standards tagged with it through the team's page's `GroupDocs`, with links to the Patterns and Standards lists filtered by it. A tag: nothing on it says \"meant only for\". Whoever manages the lists gets \"Edit in Admin › Tools\".",
+      requirements: [
+        { text: "What is tagged with it is the shared search with the architecture filter: the same cards and draft rule as every list.", at: "<GroupDocs filters={{ pattern: [id] }}" },
+      ],
+      tests: ["e2e/architecture.spec.ts", "src/lib/__tests__/addresses.test.ts"],
     },
     // ---- the pages of a team, platform or practice
     {

@@ -595,6 +595,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 </dl>
               )}
               {!editor && inner && <div><a className="btn cat-open-page" href={href({ page: KIND_OF_LIST[key as GroupingList], id: current.id })}>Open the page of {current.name}<ArrowRight size={15} aria-hidden="true" /></a></div>}
+              {key === "patterns" && (catalog.patterns ?? []).some((p) => p.id === current.id) && <div><a className="btn cat-open-page" href={href({ page: "architecture", id: current.id })}>Open the page of {current.name}<ArrowRight size={15} aria-hidden="true" /></a></div>}
 
               {inner ? (
                 <div className="cat-usage cat-inner">

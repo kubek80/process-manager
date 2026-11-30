@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CornerUpLeft, GitBranch, Plus, X } from "lucide-react";
 import type { Feedback, Issue, NextLink, Process, Step, StepType } from "../types";
 import { addActor, EXAMPLE, flowMoveBlocked, newDecisionNotice, setStepType, slugify, uniqueId } from "../lib/edit";
@@ -8,7 +8,8 @@ import { STEP_META, STEP_TYPES, stepHelp } from "../lib/stepMeta";
 import { processTarget } from "./Feedback";
 import { ResourceEditor } from "./Resources";
 import { EntryIcon } from "./EntryIcon";
-import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample } from "./EditFrame";
+import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample, Visiting } from "./EditFrame";
+import { visitedKey } from "../lib/editing";
 import { Field, TypeIcon, notify, useLayer } from "./ui";
 import { editNotice } from "./Editing";
 import { href } from "../lib/store";
@@ -51,6 +52,9 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
   const moveBlocked = flowMoveBlocked(process, step.id);
   // fields the checker has something to say about are shown even when empty
   const flagged = new Set(issues.map((i) => i.path.match(/^steps\[\d+\]\.([A-Za-z]+)/)?.[1]).filter(Boolean) as string[]);
+  // and the field a tip of the skill workbench sent the person to
+  const visited = visitedKey(useContext(Visiting), "steps", index);
+  if (visited) flagged.add(visited);
   const [opened, setOpened] = useState<Detail[]>([]);
   const [naming, setNaming] = useState(false);
   const shown = DETAILS.filter((d) => hasValue(step, d.id) || opened.includes(d.id) || flagged.has(d.id) || (d.id === "url" && flagged.has("urlLabel"))
@@ -378,7 +382,7 @@ function DetailField({ d, process, all, step, onChange, autoFocus }: {
       <Field label="Typical time"><input value={step.duration ?? ""} maxLength={40} placeholder="e.g. 10 min" autoFocus={autoFocus} onChange={(e) => onChange({ duration: e.target.value })} /></Field>
     );
     case "outcome": return (
-      <Field label="Result of this step" hint="What the reader has in hand afterwards"><input value={step.outcome ?? ""} maxLength={200} placeholder="e.g. Request number" autoFocus={autoFocus} onChange={(e) => onChange({ outcome: e.target.value })} /></Field>
+      <Field label="Result of this step" hint="What the reader has in hand afterwards"><input data-field="outcome" value={step.outcome ?? ""} maxLength={200} placeholder="e.g. Request number" autoFocus={autoFocus} onChange={(e) => onChange({ outcome: e.target.value })} /></Field>
     );
     case "url": return (
       <div className="grid2">

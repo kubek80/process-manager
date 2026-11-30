@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { Bot, Check, ChevronDown, ChevronRight, Eye, Flag, Plus, Workflow, X } from "lucide-react";
 import type { Feedback, Issue, Level, Process, Requirement, Severity, Standard, VerificationMethod } from "../types";
 import { go } from "../lib/store";
 import { standardTarget } from "./Feedback";
 import { DimTags, DimsEditor } from "./Governance";
-import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample } from "./EditFrame";
+import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample, Visiting } from "./EditFrame";
+import { visitedKey } from "../lib/editing";
 import { EXAMPLE } from "../lib/edit";
 import { Field } from "./ui";
 import { LevelBars, LevelMark } from "./marks";
@@ -88,9 +89,10 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
   );
 }
 
-export function Rows({ label, hint, items, onChange, placeholder, code, line, max }: {
+export function Rows({ label, hint, items, onChange, placeholder, code, line, max, field }: {
   label: string; hint?: string; items: string[]; onChange: (v: string[]) => void; placeholder: string; code?: boolean;
   /** one short line per item instead of a text box */ line?: boolean; max?: number;
+  /** the data's name of the list, for going to it from the checker or a tip (`issueField`) */ field?: string;
 }) {
   const refs = useRef<(HTMLInputElement | HTMLTextAreaElement | null)[]>([]);
   const full = max !== undefined && items.length >= max;
@@ -114,14 +116,14 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
         {items.map((v, i) => (
           <div className="row" key={i}>
             {line
-              ? <input ref={(el) => { refs.current[i] = el; }} className="mono" value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`} maxLength={100}
+              ? <input ref={(el) => { refs.current[i] = el; }} data-field={field} className="mono" value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`} maxLength={100}
                   onKeyDown={keys(i)} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />
-              : <textarea ref={(el) => { refs.current[i] = el; }} rows={code ? 3 : 1} className={code ? "mono" : ""} value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`}
+              : <textarea ref={(el) => { refs.current[i] = el; }} data-field={field} rows={code ? 3 : 1} className={code ? "mono" : ""} value={v} placeholder={placeholder} autoFocus={v === ""} aria-label={`${label} ${i + 1}`}
                   onKeyDown={keys(i)} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />}
             <button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${label} ${i + 1}`}><X size={15} /></button>
           </div>
         ))}
-        {!full && <button className="btn small ghost" onClick={() => onChange([...items, ""])}><Plus size={14} />Add</button>}
+        {!full && <button className="btn small ghost" data-field={field} onClick={() => onChange([...items, ""])}><Plus size={14} />Add</button>}
       </div>
     </div>
   );
@@ -172,6 +174,9 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
   const setReview = (patch: Partial<NonNullable<Requirement["review"]>>) => onChange({ review: { ...review, ...patch } });
   // a folded group opens by itself when the checker has something to say about a field in it
   const flagged = new Set(issues.map((i) => i.path.match(/^requirements\[\d+\]\.([A-Za-z]+)/)?.[1]).filter(Boolean) as string[]);
+  // and the field a tip of the skill workbench sent the person to
+  const visited = visitedKey(useContext(Visiting), "requirements", index);
+  if (visited) flagged.add(visited);
   const has = (...keys: string[]) => keys.some((k) => flagged.has(k));
   const good = r.examples?.good?.length ?? 0, bad = r.examples?.bad?.length ?? 0;
   const narrowed = !!(r.tiers?.length || r.languages?.length || r.environments?.length);
@@ -222,8 +227,8 @@ export function RequirementFields({ r, standard, processes, feedback, issues, on
       </EditSection>
       <EditSection title="Good and bad examples" folded={!has("examples")}
         summary={good || bad ? `${good} good, ${bad} bad` : none}>
-        <Rows label="Good examples" items={r.examples?.good ?? []} onChange={(g) => onChange({ examples: { ...r.examples, good: g } })} placeholder="Code or text that complies" code />
-        <Rows label="Bad examples" items={r.examples?.bad ?? []} onChange={(b) => onChange({ examples: { ...r.examples, bad: b } })} placeholder="Code or text that breaks the rule" code />
+        <Rows label="Good examples" field="good" items={r.examples?.good ?? []} onChange={(g) => onChange({ examples: { ...r.examples, good: g } })} placeholder="Code or text that complies" code />
+        <Rows label="Bad examples" field="bad" items={r.examples?.bad ?? []} onChange={(b) => onChange({ examples: { ...r.examples, bad: b } })} placeholder="Code or text that breaks the rule" code />
       </EditSection>
       <EditSection title="How it is checked" folded={!has("verification")}
         summary={<>{METHOD[r.verification.method]}{r.verification.description ? ` · ${r.verification.description}` : ""}</>}>

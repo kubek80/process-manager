@@ -42,7 +42,7 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   const errors = watchErrors(page);
   await signIn(page, SAM);
   await open(page, "/");
-  await expect(page.locator("nav.nav").getByRole("link")).toHaveText(["Home", "Patterns", "Standards", "Services", "Requests", "Teams", "Tools", "Guide"]);
+  await expect(page.locator("nav.nav").getByRole("link")).toHaveText(["Home", "Standards", "Services", "Patterns", "Requests", "Teams", "Tools", "Guide"]);
   await navigate(page, "Services");
   await expect(page).toHaveURL(/#\/services$/);
   await expect(page).toHaveTitle(/^Services · /);

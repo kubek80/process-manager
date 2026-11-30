@@ -52,6 +52,8 @@
   .topbar, .menu-shade, .menu-sheet, .skip-link, .toasts, .overlay, .drawer,
   button.btn, a.btn, .icon-btn, .engage-btn, .engage-actions, select, .switch, .seg, .tabs, .tabs-row,
   .back, .search, .profile-filter, .pager, .per-page { display: none !important; }
+  /* a skill prints whole, as formatted text (SkillText) */
+  .skill-content { max-height: none !important; overflow: visible !important; border: 0; padding: 0; }
   .page { max-width: none; margin: 0; padding: 0; }
   /* a card or a row of a list is not cut by a page break */
   .card, .doc-card, .fb-item, .resources li, .guide-cards > div { break-inside: avoid; }

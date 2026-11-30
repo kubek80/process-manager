@@ -275,6 +275,8 @@ export const tests: CodeCategory = {
     spec("requests.spec.ts", "Requests for new patterns and standards: asking, votes, who may plan, finish or decline them, withdrawing, the filters in the address."),
     spec("savemodel.spec.ts", "The save model of a never-published draft: two people or two tabs, Discard, the first publication, a delete by somebody else."),
     spec("search.spec.ts", "The word search: Home's box, results that mix patterns and standards, filters and their counts, the address, opening at a step."),
+    spec("workbench.spec.ts", "The skill workbench on the editing screen: the switch beside the fields, the preview following an edit and saying whether it differs from the published skill, nothing stored, a tip going to its field (also in a folded group) without marking it as a problem, a standard's two files, extra guidance said to go to the published skill at once, \"Improve this skill\" opening the workbench for a member, and no link for a reader."),
+    spec("architecture.spec.ts", "An architecture's page: from the fact in a pattern's head and from Tools, its words and what is tagged with it, the links to the lists filtered by it, the corrected address, an unknown one, and Edit for a lists manager."),
     spec("skills.spec.ts", "Skills and review agents: everyone reads and downloads, publishing gives a new version and a saved draft does not, extra guidance survives."),
     spec("standards.spec.ts", "Standards: finding them, reading a requirement, links to patterns, feedback on a requirement, a practice owner's edits, new skill versions."),
     spec("statistics.spec.ts", "Admin › Statistics: admins only, the numbers of a pattern over a period, the trend's text alternative, deleted documents, the CSV."),
