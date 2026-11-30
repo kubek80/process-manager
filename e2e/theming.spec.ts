@@ -110,7 +110,8 @@ test("name, colours and logo: the preview follows before saving; saved, everyone
   // what an editor's Publish button looks like before, to tell that it follows the look
   await signIn(page, ALEX);
   await openEditor(page, "process", "request-gcp-project");
-  const publishBefore = await page.locator(".edit-bar .eb-publish").evaluate((e) => getComputedStyle(e).backgroundColor);
+  // the fill of the main button of the editing bar (Publish… is disabled while nothing changed: muted, whatever the brand)
+  const publishBefore = await page.locator(".edit-bar").evaluate((e) => { const p = document.createElement("span"); p.style.background = "var(--eb-primary)"; e.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; });
 
   const csp: string[] = [];
   page.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) csp.push(m.text()); });
@@ -232,7 +233,7 @@ test("name, colours and logo: the preview follows before saving; saved, everyone
   // the editing bar's Publish button follows the brand
   await signIn(page, ALEX);
   await openEditor(page, "process", "request-gcp-project");
-  const publishNow = await page.locator(".edit-bar .eb-publish").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const publishNow = await page.locator(".edit-bar").evaluate((e) => { const p = document.createElement("span"); p.style.background = "var(--eb-primary)"; e.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; });
   expect(publishNow).not.toBe(publishBefore);
   const fillOnDark = await page.evaluate(() => {
     const probe = document.createElement("span");
