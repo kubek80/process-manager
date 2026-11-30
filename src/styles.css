@@ -163,6 +163,7 @@ main, #main, .modal, .edit-bar, :is(h1, h2, h3, h4, h5, h6, p, li, dd, dt, block
 .btn, select, input, textarea { max-width: 100%; }
 .btn.typed-words { white-space: normal; height: auto; min-height: 36px; padding-block: 6px; text-align: start; }
 .btn.small.typed-words { min-height: 30px; padding-block: 4px; }
+@media (pointer: coarse) { .btn.typed-words, .btn.small.typed-words { min-height: 44px; } }
 :is(pre, td, th) { overflow-wrap: normal; }
 h1, h2, h3, h4, p { margin: 0; }
 h1 { font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -.02em; font-weight: var(--fw-strong); text-wrap: balance; }

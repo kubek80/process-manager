@@ -4,7 +4,7 @@
  * its words is often not read). Every message a person should hear goes through `announce`: the
  * floating messages (`notify`), the editing screen's messages, "Copied", Undo and Redo, moving and
  * deleting an item, going to the next one with Alt + Page Up / Down, the counts of a search, a save.
- * One event is said once (the same words within a quarter of a second are one event, such as two
+ * One event is said once (the same words within one frame (16 ms) are one event, such as two
  * parts of the page reporting the same thing); a person who presses again hears it again, also
  * when it fails in the same words.
  */
@@ -13,7 +13,7 @@ export const ANNOUNCE_IDS = { polite: "announce-polite", assertive: "announce-as
 export type Politeness = keyof typeof ANNOUNCE_IDS;
 
 /** How long the same words count as one event, said once. */
-export const REPEAT_MS = 250;
+export const REPEAT_MS = 16;
 
 /**
  * The one way the parts of a message are joined: each part a sentence that ends with its own full

@@ -117,7 +117,8 @@ test("a pattern is tagged on the editing screen, shows its architectures in its 
   await expect(page.locator(".alert.alert-info.list-notice")).toHaveText("A filter in this link no longer exists and was left out.");
   await expect(titles(page)).toHaveText(["Architectures demo pattern"]);
   // the search: the filter, and the words of an architecture's other names
-  await open(page, "/search?q=EDA");
+  // (among the patterns: "EDA" is also inside the word "redaction" of a standard)
+  await open(page, "/search?q=EDA&type=pattern");
   await expect(page.locator(".card .card-title")).toHaveText(["Architectures demo pattern"]);
   await open(page, "/search?architecture=static-site-cdn");
   await expect(page.locator(".card .card-title")).toHaveText(["Onboard a site to Akamai"]);

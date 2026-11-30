@@ -81,7 +81,10 @@ test("the registry lists every skill and review agent; extra guidance survives r
   await signIn(page, DANA);
   await open(page, "/admin/skills");
   const items = page.locator(".cat-item");
-  await expect(items.filter({ hasText: "Pattern: Request a GCP project" })).toBeVisible();
+  // a row names the skill without "Pattern: ", which its "from the pattern" says
+  const gcp = items.filter({ has: page.locator("strong", { hasText: /^Request a GCP project$/ }) });
+  await expect(gcp).toBeVisible();
+  await expect(gcp).toContainText("from the pattern");
   const kinds = page.getByRole("group", { name: "Kind" });
   await expect(kinds.locator("button.seg-item")).toHaveCount(3);
   await expect(kinds.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
@@ -130,7 +133,7 @@ test("Download saves the version shown; a formatted skill is read at its full le
   expect(await box.evaluate((e) => getComputedStyle(e).overflowY)).toBe("visible");
   expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
   // choosing another skill replaces the address; a reload keeps it
-  await page.locator(".cat-item", { hasText: "Pattern: Publish an internal library" }).click();
+  await page.locator(".cat-item", { has: page.locator("strong", { hasText: /^Publish an internal library$/ }) }).click();
   await expect(page).toHaveURL(/#\/admin\/skills\/process-publish-internal-library$/);
   await page.reload();
   await expect(panel.locator(".skill-head h2")).toHaveText("Pattern: Publish an internal library");

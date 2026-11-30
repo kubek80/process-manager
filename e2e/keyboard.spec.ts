@@ -120,7 +120,8 @@ for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }, {
           const css = getComputedStyle(document.documentElement), band = document.querySelector(".viewas-band")!.getBoundingClientRect();
           return { top: parseFloat(css.getPropertyValue("--stuck-top")), bottom: parseFloat(css.getPropertyValue("--stuck-bottom")), band: Math.ceil(band.height) };
         });
-        expect(bars.top, `${hash}: the top bar`).toBeLessThanOrEqual(120);
+        // the top bar and the tabs that stick under it, never the window (the band was counted as a top bar)
+        expect(bars.top, `${hash}: the top bars`).toBeLessThan(size.height / 3);
         expect(Math.abs(bars.bottom - bars.band), `${hash}: the band is the bottom bar`).toBeLessThanOrEqual(2);
         await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
         for (let i = 0; i < 24; i++) {

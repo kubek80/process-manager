@@ -351,10 +351,13 @@ test("services are no results, but a search names those its words find, linked, 
   // not a result: no standard or pattern, and no "Nothing found… try another word" beside the services
   await expect(page.locator("p.list-count")).toHaveText("No standard or pattern for “firewall”");
   await expect(page.getByRole("heading", { name: "Nothing found" })).toHaveCount(0);
-  // where neither matches, the empty card, as wide as what it says
+  // where neither matches, the empty card, as wide as what it says (search by meaning finding nothing
+  // close either: otherwise, once its index is ready, it shows the closest instead, finding.spec.ts)
+  await page.route("**/api/search?**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [], truncated: false }) }));
   await open(page, "/search?q=zebra");
   await expect(page.getByRole("heading", { name: "Nothing found" }).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => Math.max(...[...document.querySelectorAll(".list-empty.search-empty")].map((e) => e.getBoundingClientRect().width)))).toBeLessThan(900);
+  await page.unroute("**/api/search?**");
   // with results too
   await open(page, "/search?q=dns");
   await expect(page.locator(".card").first()).toBeVisible();

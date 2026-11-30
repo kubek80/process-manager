@@ -372,7 +372,12 @@ test("an installation without services: the place is calm and says where to add 
   await expect(page.locator(".svc-bar")).toHaveCount(0);
   await signIn(page, SAM);
   await open(page, "/services");
-  await expect(page.locator(".svc-empty")).toHaveText("No services are listed yet.");
+  // one sentence of what a service is and who adds them, for a reader too
+  await expect(page.locator(".svc-empty")).toHaveText("No services are listed yet. A service is work another team does for you when you ask, through its request form; the people who manage the lists add them.");
+  // Home and the search promise no services
+  await open(page, "/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find a standard or a pattern");
+  await expect(page.getByRole("searchbox", { name: "Search standards and patterns" })).toBeVisible();
 });
 
 test("the editor: white space kept as typed, its own Undo never reaches back past the page's, no Ctrl+Alt shortcut, one Tab stop for its toolbar", async ({ page }) => {

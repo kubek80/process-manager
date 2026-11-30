@@ -36,11 +36,12 @@ export function PartFailed({ what, failures, onRetry, page, unsaved, children }:
     <div className="btn-row">
       <button type="button" className="btn small" onClick={onRetry}><RotateCcw size={14} aria-hidden="true" />Try again</button>
       {failures >= 2 && <button type="button" className="btn small ghost" onClick={() => window.location.reload()}>Reload the page</button>}
+      {page && <a className="btn small ghost" href="#/">Back to the start</a>}
     </div>
   );
   if (page) {
     return (
-      <div className="page part-failed-page">
+      <div className="page part-failed-page crash">
         <h1 ref={head} tabIndex={-1}>{title.replace(/\.$/, "")}</h1>
         <p className="lead">{detail}</p>
         {actions}

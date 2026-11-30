@@ -114,7 +114,7 @@ export function focusNewPage(address: string) {
   const attempt = () => {
     const now = document.activeElement;
     // the page took it itself (a step's panel), or the person went on meanwhile
-    if (now && now !== document.body && now !== from && now.isConnected) return;
+    if (now && now !== document.body && now.isConnected && (now !== from || now.closest("main, #main"))) return;
     const main = document.querySelector("main, #main");
     const before = leftFrom.get(address);
     const again = before && main && findAgain(before, main);

@@ -122,7 +122,7 @@ test("a member sees the workbench of what they may draft, writes no guidance; a 
   await expect(page.locator(".workbench-extra").getByRole("button", { name: /guidance|Change/ })).toHaveCount(0);
   await signIn(page, SAM);
   await open(page, "/p/request-gcp-project/skills");
-  await expect(page.getByRole("heading", { name: "Pattern: Request a GCP project" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pattern: Request a GCP project", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Improve this skill" })).toHaveCount(0);
 });
 

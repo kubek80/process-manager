@@ -177,7 +177,9 @@ test("while viewing, what would change something is greyed with the sentence, on
   const disabledWithReason = async (locator: ReturnType<Page["locator"]>, name: string, what: string) => {
     await expect(locator, what).toBeVisible();
     await expect(locator, what).toBeDisabled();
-    await expect(locator, what).toHaveAttribute("title", REFUSAL(name));
+    // the sentence as its title, or (an unavailable control of the one helper, ui.tsx's `unavailable`) as its description
+    if ((await locator.getAttribute("title")) !== null) await expect(locator, what).toHaveAttribute("title", REFUSAL(name));
+    else await expect(locator, what).toHaveAccessibleDescription(REFUSAL(name));
   };
   await report(request, SAM, { targetId: GCP, itemId: "raise-request", text: "The form has a new name." });
   try {

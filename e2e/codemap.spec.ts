@@ -592,11 +592,11 @@ test("what a file's page says when the file cannot be shown, and Try again", asy
   // another failure: said with Try again, which works once the server answers
   await page.route("**/api/admin/source?**", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Something went wrong." }) }));
   await open(page, fileHash("vectors", LONG));
-  await expect(page.getByText("The file could not be loaded.")).toBeVisible();
+  await expect(page.locator(".load-error", { hasText: "The file could not be loaded." })).toBeVisible();
   await page.unroute("**/api/admin/source?**");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".cm-line").first()).toBeVisible();
-  await expect(page.getByText("The file could not be loaded.")).toHaveCount(0);
+  await expect(page.locator(".load-error", { hasText: "The file could not be loaded." })).toHaveCount(0);
 });
 
 // ---------- not found

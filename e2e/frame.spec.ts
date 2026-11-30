@@ -180,7 +180,7 @@ test("when the portal cannot be reached: a plain sentence that says what to do a
   await open(page, "/");
   await page.route("**/api/admin/audit*", (route) => route.abort("internetdisconnected"));
   await open(page, "/admin/activity");
-  await expect(page.getByText("The activity could not be loaded.")).toBeVisible();
+  await expect(page.locator(".load-error", { hasText: "The activity could not be loaded." })).toBeVisible();
   await expect(page.getByText("Could not reach the portal. Check your connection and try again.")).toBeVisible();
   for (const t of await said(page)) expect(t.toLowerCase()).not.toContain("server");
   await page.unroute("**/api/admin/audit*");
@@ -197,20 +197,21 @@ test("when the portal cannot be reached: a plain sentence that says what to do a
   await page.unroute("**/api/catalog?*");
   await page.getByRole("button", { name: "Discard" }).click();
 
-  // a part of the app that cannot be fetched: its own page, with Reload, the way back and the details folded
-  await page.route("**/assets/GuidePage-*.js", (route) => route.abort("internetdisconnected"));
+  // a page whose code cannot be fetched: its own message in the page (src/components/OnDemand.tsx),
+  // Try again that fetches it afresh, after a second failure the advice to reload, and the way back
+  await page.route(/\/assets\/GuidePage-[^/]*\.js/, (route) => route.abort("internetdisconnected"));
   await navigate(page, "Guide");
   const crash = page.locator(".crash");
-  await expect(crash.getByRole("heading", { name: "This page could not be loaded" })).toBeVisible();
-  await expect(crash).toContainText("Could not reach the portal. Check your connection, then reload the page. Nothing you saved is lost.");
-  await expect(crash.getByRole("button", { name: "Reload" })).toBeVisible();
-  await expect(crash.getByRole("button", { name: "Back to the start" })).toBeVisible();
-  const details = crash.locator("details.crash-detail");
-  await expect(details.locator("summary")).toHaveText("Details");
-  await expect(details.locator("p")).toBeHidden();
-  await details.locator("summary").click();
-  await expect(details.locator("p")).toContainText("For support:");
+  await expect(crash.getByRole("heading", { name: "The Guide could not be loaded" })).toBeFocused();
+  await expect(crash).toContainText("Could not reach the portal. Check your connection, then try again.");
+  await expect(crash.getByRole("link", { name: "Back to the start" })).toBeVisible();
+  await crash.getByRole("button", { name: "Try again" }).click();
+  await expect(crash).toContainText("It still could not be loaded. Reloading the page will help.");
+  await expect(crash.getByRole("button", { name: "Reload the page" })).toBeVisible();
   expect((await crash.locator("h1, .lead").allInnerTexts()).join(" ").toLowerCase()).not.toContain("server");
+  await page.unroute(/\/assets\/GuidePage-[^/]*\.js/);
+  await crash.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "How Pattern Catalog works" })).toBeVisible();
 });
 
 test("a pattern or standard that is gone: said in plain words, with no id; the same on its editing screen", async ({ page }) => {
