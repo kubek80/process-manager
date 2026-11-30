@@ -87,15 +87,6 @@ export function HomePage({ processes, standards, feedback, meta }: {
           </section>
 
           <div className="home-all">
-            <a className="home-entry process" href={href({ page: "library" })}>
-              <span className="home-entry-icon process"><Workflow size={20} aria-hidden="true" /></span>
-              <span className="home-entry-text">
-                <span className="home-entry-kind">Patterns</span>
-                <b>All patterns</b><span className="muted">How to get something done</span>
-              </span>
-              <span className="home-entry-count">{nProcesses}<span className="search-sr"> patterns</span></span>
-              <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
-            </a>
             <a className="home-entry standard" href={href({ page: "standards" })}>
               <span className="home-entry-icon standard"><ShieldCheck size={20} aria-hidden="true" /></span>
               <span className="home-entry-text">
@@ -103,6 +94,15 @@ export function HomePage({ processes, standards, feedback, meta }: {
                 <b>All standards</b><span className="muted">The rules your work must meet</span>
               </span>
               <span className="home-entry-count">{nStandards}<span className="search-sr"> standards</span></span>
+              <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
+            </a>
+            <a className="home-entry process" href={href({ page: "library" })}>
+              <span className="home-entry-icon process"><Workflow size={20} aria-hidden="true" /></span>
+              <span className="home-entry-text">
+                <span className="home-entry-kind">Patterns</span>
+                <b>All patterns</b><span className="muted">How to get something done</span>
+              </span>
+              <span className="home-entry-count">{nProcesses}<span className="search-sr"> patterns</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
             </a>
           </div>
