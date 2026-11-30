@@ -4,13 +4,13 @@ import type { Process, Service } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { canManageLists, ownsServiceButCannotChange } from "../lib/rights";
 import { usePerms } from "../lib/session";
-import { findServices, formName, formWords, SERVICE_CHANGED_BY, knownServicesView, serviceOf, serviceTeams, serviceUses } from "../lib/services";
+import { findServices, formName, formWords, SERVICE_CHANGED_BY, knownServicesView, serviceOf, serviceOtherNames, serviceTeams, serviceUses } from "../lib/services";
 import { go, href, type ServicesView } from "../lib/store";
 import { GroupLink } from "./GroupParts";
 import { RichText } from "./RichText";
 import { itemWords } from "../lib/diff";
 import { ChosenFilters, SearchBox } from "./Lists";
-import { RequestButton } from "./ServiceBox";
+import { RequestButton, ServiceCard } from "./ServiceBox";
 import { Fact } from "./marks";
 import "../lists.css";
 import "../detail.css";
@@ -86,12 +86,7 @@ export function ServicesPage({ q, team }: ServicesView) {
             : (
               <ol className="cards svc-cards">
                 {shown.map((s) => (
-                  <li key={s.id} className="card svc-card" data-id={s.id}>
-                    <div className="card-top"><span className="card-eyebrow"><span className="card-cat">Performed by {catalog.teams.find((t) => t.id === s.team)?.name ?? s.team}</span></span></div>
-                    <h2 className="card-title"><a className="card-link" href={href({ page: "service", id: s.id })}>{s.name}</a></h2>
-                    {s.summary && <p className="card-summary">{s.summary}</p>}
-                    <div className="svc-card-foot"><RequestButton service={s} size="small" /></div>
-                  </li>
+                  <ServiceCard key={s.id} service={s} team={catalog.teams.find((t) => t.id === s.team)?.name ?? s.team} />
                 ))}
               </ol>
             )}
@@ -124,6 +119,8 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
         <div className="doc-head-row">
           <div className="doc-head-text">
             <h1>{s.name}</h1>
+            {/* its other names stay with its name, as an architecture's */}
+            {serviceOtherNames(s).length > 0 && <p className="svc-also">Also called {serviceOtherNames(s).join(", ")}</p>}
             {s.summary?.trim() ? <p className="lead">{s.summary}</p> : null}
           </div>
           {canManageLists(perms) && <div className="head-actions"><a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a></div>}

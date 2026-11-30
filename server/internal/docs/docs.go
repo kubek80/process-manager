@@ -712,8 +712,8 @@ type Named struct {
 	// Symbol: the picture of a path (greenfield's sprout, the paved path's road…); empty for a
 	// neutral mark and for the other lists.
 	Symbol string `json:"symbol,omitempty"`
-	// AlsoCalled: the other names of a path ("golden path") or an architecture pattern ("EDA"),
-	// found by the search.
+	// AlsoCalled: the other names of a path ("golden path"), an architecture pattern ("EDA") or
+	// a service ("DNS change"), found by the search.
 	AlsoCalled []string `json:"alsoCalled,omitempty"`
 	// Pillar: the pillar a team is part of; Tribe: the tribe a pillar is part of; Domain: the
 	// domain a tribe is part of. All optional.

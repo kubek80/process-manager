@@ -314,6 +314,7 @@ func Check(kind string, body []byte, l Lists) error {
 		}
 		problems = append(problems, otherNameClashes(c.Paths)...)
 		problems = append(problems, otherPatternNameClashes(c.Patterns)...)
+		problems = append(problems, otherServiceNameClashes(c.Services)...)
 		// a team's tribe and a tribe's domain are entries of their lists; all of it is optional
 		// (unknownGroupSentence in src/lib/validate.ts says the same)
 		for i, t := range c.Teams {

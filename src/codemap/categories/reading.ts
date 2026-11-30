@@ -438,7 +438,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/lib/services.ts",
-      role: "The pure parts of the services: the button's words, a team's services, the search of the list (name, summary, team, the words of the description), the teams to choose from, and where a service is used.",
+      role: "The pure parts of the services: the button's words, a team's services, the search of the list (name, other names, summary, team, the words of the description), the teams to choose from, and where a service is used.",
       requirements: [
         { text: "Where a service is used is the published patterns only; a retired one comes last, marked.", at: ".filter((p) => (p.status ?? \"active\") !== \"draft\" && Array.isArray(p.steps))" },
       ],
@@ -446,7 +446,7 @@ export const reading: CodeCategory = {
     },
     {
       path: "src/components/ServiceBox.tsx",
-      role: "The one request button of a service (`RequestButton`), and the box of a service step: The box of a service step in its panel, in the checklist and in print: the service's name to its page, the team that performs it and the button that opens its request form.",
+      role: "The one request button of a service (`RequestButton`), the one service card wherever services are listed (`ServiceCard`: Services and a team's page, without \"Performed by\" on that team's own page), and the box of a service step: The box of a service step in its panel, in the checklist and in print: the service's name to its page, the team that performs it and the button that opens its request form.",
       requirements: [
         { text: "The request form opens in a new tab with `rel=\"noopener noreferrer\"`, through one button everywhere (`RequestButton`, its icon after its words): on a service's page the one main button of the view, small on cards, boxes and lists. Its name for screen readers says which service and that it opens a new tab (`formName`).", at: "href={service.form} target=\"_blank\" rel=\"noopener noreferrer\" aria-label={formName(service)}>" },
         { text: "Built as the sub-pattern box, in the services' tint: label, the name (the one link to the service's page), whom to ask and the request button. The step's own link is shown beside the box only when it leads elsewhere (`StepBody`), so there are never two buttons that mean the same.", at: "<RequestButton service={s} size=\"small\" />" },

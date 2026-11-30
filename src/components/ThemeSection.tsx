@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Alert } from "./Alert";
-import { CircleAlert, CircleCheck, Eye, ImageUp, Info, LayoutGrid, Loader2, Moon, Redo2, RotateCcw, Save, Search, Sun, TriangleAlert, Trash2, Undo2 } from "lucide-react";
+import { ConciergeBell, CircleAlert, CircleCheck, Eye, ImageUp, Info, LayoutGrid, Loader2, Moon, Redo2, RotateCcw, Save, Search, Sun, TriangleAlert, Trash2, Undo2 } from "lucide-react";
 import type { Process, Standard } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { search } from "../lib/search";
@@ -12,6 +12,7 @@ import {
   normalizeHex, paletteName, PALETTES, TINT_STEPS, STATE_PARTS, warningCount, warningsText, takeLook, tidyLook, underlineLinks, useLook, type Appearance, type ColorPart, type ColorUse, type Font, type Look,
 } from "../lib/theme";
 import { BrandLogo } from "./Brand";
+import { KindTag } from "./marks";
 import { DocCard } from "./DocCard";
 import { confirmDialog, LoadError, Loading, Modal, useBottomBar } from "./ui";
 import { useChangeBlocked } from "../lib/session";
@@ -525,6 +526,8 @@ function LookPreview({ look, processes, standards }: { look: Look; processes: Pr
                 <span className="seg-item">Other</span>
                 <span className="seg-item">Other</span>
               </div>
+              {/* the three kinds, each in its colour: services' is worked out from the look */}
+              <div className="pv-kinds"><KindTag kind="standard" /><span className="kind-tag service"><ConciergeBell size={13} aria-hidden="true" />Service</span><KindTag kind="process" /></div>
               <div className="pv-cards">
                 {sample.map((r) => (
                   <DocCard key={`${r.kind}:${r.doc.id}`} kind={r.kind} doc={r.doc} rigour={r.rigour} rules={r.rules} openFeedback={0} mayEdit={false} level={3} />

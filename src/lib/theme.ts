@@ -71,6 +71,15 @@ export const PROBLEM_RED = "#be123c";
  * stays apart from Berry for them, from Land (success) and from the brand.
  */
 export const PROCESS_TEAL = "#0a8276";
+/**
+ * Services have a colour of their own, worked out (not a setting): the first of these that stands
+ * well apart (SERVICE_APART, CIE76 distance in CIELAB) from the brand, both kinds and every state, in
+ * both looks. Ochre first: the designer's palette has no free hue (Earth is warnings, Land success,
+ * Sun the highlight, Sky information, Berry standards).
+ */
+export const SERVICE_CANDIDATES = ["#ca8a04", "#a16207", "#4f46e5", "#be185d", "#0e7490", "#65a30d", "#7c3aed", "#334155"] as const;
+/** How far (CIE76, CIELAB) the colour of services stays from the brand, the kinds and the states. */
+export const SERVICE_APART = 30;
 /** The colours of the default look, as the colour pickers show them. */
 export const DEFAULT_COLOR: Record<ColorPart, string> = {
   brand: DESIGNER.ocean, secondary: DESIGNER.sky, ink: DESIGNER.midnight, process: PROCESS_TEAL, standard: DESIGNER.berry,
@@ -559,9 +568,29 @@ export function derive(look: Look): Derived {
   const ink = byPart("ink");
   if (ink && (ink.adjusted.light || ink.adjusted.dark)) ink.warnings.push(INK_TEXT);
   for (const c of colors) if (c.grey) c.warnings.push(GREY_TEXT[c.part]);
+  // services: a colour of their own, apart from the brand, both kinds and every state, in both looks
+  const others = (m: Mode) => [eff.brand.text[m], eff.process.text[m], eff.standard.text[m], eff.success.text[m], eff.warning.text[m], eff.problem.text[m], eff.info.text[m]];
+  const service = serviceColor((c, m) => others(m).every((o) => distance(c, o) >= SERVICE_APART), ground);
+  // worked out whenever what it keeps apart from may have moved: a chosen brand, kind, state or ground;
+  // a look that chose none of them keeps the default look's (styles.css)
+  const drivers: ColorPart[] = ["brand", "process", "standard", "success", "warning", "problem", "info", "secondary", "ink"];
+  if (drivers.some((p) => isHex(look[p]))) for (const mode of MODES) {
+    const d = deriveColor(service, mode, TINT.kind[mode], [], ground[mode]);
+    Object.assign(tokens[mode], { "kind-service": d.text, "kind-service-fill": d.fill, "kind-service-ink": d.ink, "kind-service-bg": d.soft, "kind-service-line": d.line });
+  }
   const kindsAlike = MODES.filter((m) => distance(eff.process.text[m], eff.standard.text[m]) < ALIKE);
   const kindsAlikeToColourBlind = MODES.filter((m) => !kindsAlike.includes(m) && (["deuteranopia", "protanopia"] as const).some((k) => distance(seenWithout(eff.process.text[m], k), seenWithout(eff.standard.text[m], k)) < ALIKE));
   return { tokens, colors, kindsAlike, kindsAlikeToColourBlind };
+}
+/**
+ * The colour services are worked out from: the first candidate whose readable colour, in both
+ * looks, is far enough from everything else (`apart`); the first candidate when none is.
+ */
+export function serviceColor(apart: (readable: string, mode: Mode) => boolean, ground: ReturnType<typeof groundOf>): string {
+  for (const c of SERVICE_CANDIDATES) {
+    if (MODES.every((m) => apart(deriveColor(c, m, TINT.kind[m], [], ground[m]).text, m))) return c;
+  }
+  return SERVICE_CANDIDATES[0];
 }
 /**
  * Every token of a look in one theme, as the page has them: the default look's (styles.css holds
@@ -573,7 +602,7 @@ export function fullTokens(look: Look, mode: Mode): Record<string, string> {
 }
 /** The map's tokens (styles.css): which look token each kind of step and each lane is drawn in, with its tile. */
 export const MAP_TOKENS: Record<string, [string, string]> = {
-  "step-work": ["accent", "accent-soft"], "step-check": ["kind-standard", "kind-standard-bg"], "step-system": ["kind-process", "kind-process-bg"], "step-plain": ["text-2", "line"],
+  "step-work": ["accent", "accent-soft"], "step-check": ["kind-standard", "kind-standard-bg"], "step-system": ["kind-process", "kind-process-bg"], "step-service": ["kind-service", "kind-service-bg"], "step-plain": ["text-2", "line"],
   "lane-1": ["accent", "accent-soft"], "lane-2": ["kind-process", "kind-process-bg"], "lane-3": ["mark-sky", "mark-sky-bg"],
   "lane-4": ["text-2", "line"], "lane-5": ["kind-standard", "kind-standard-bg"], "lane-6": ["mark-brown", "mark-brown-bg"],
 };
@@ -592,14 +621,14 @@ export function readingPairs(t: Record<string, string>): (ReadingPair & { worked
   add("text-2", [...grounds, "quiet"]);
   add("text-3", [...grounds, "quiet"]);
   add("accent", [...grounds, "accent-soft"]);
-  for (const k of ["kind-process", "kind-standard"]) add(k, ["bg", "surface", "surface-2", `${k}-bg`]);
+  for (const k of ["kind-process", "kind-standard", "kind-service"]) add(k, ["bg", "surface", "surface-2", `${k}-bg`]);
   for (const k of ["good", "warn", "bad"]) add(k, ["bg", "surface", "surface-2", `${k}-bg`]);
   for (const k of ["mark-green", "mark-brown", "mark-sky"]) add(k, ["surface", "surface-2", `${k}-bg`]);
   add("bar-text", ["bar", "bar-2"]); add("bar-muted", ["bar", "bar-2"]);
   // the alerts: one text colour on every ground, each filled icon on its own ground
   for (const a of ["alert-info", "alert-success", "alert-warn", "alert-bad"]) { add("alert-text", [`${a}-bg`]); add(`${a}-icon`, [`${a}-bg`], 3, false); }
   // the designer's own fills keep their colour: their ink is checked at 4.5
-  for (const [ink, fill] of [["accent-ink", "accent-fill"], ["kind-process-ink", "kind-process-fill"], ["kind-standard-ink", "kind-standard-fill"], ["good-ink", "good-fill"], ["warn-ink", "warn-fill"], ["bad-ink", "bad-fill"], ["highlight-ink", "highlight"]]) add(ink, [fill], 4.5, false);
+  for (const [ink, fill] of [["accent-ink", "accent-fill"], ["kind-process-ink", "kind-process-fill"], ["kind-standard-ink", "kind-standard-fill"], ["kind-service-ink", "kind-service-fill"], ["good-ink", "good-fill"], ["warn-ink", "warn-fill"], ["bad-ink", "bad-fill"], ["highlight-ink", "highlight"]]) add(ink, [fill], 4.5, false);
   // the map: a kind of step's or a lane's icon and letters on its tile, and on the surface
   for (const [name, [fg, tile]] of Object.entries(MAP_TOKENS)) {
     if (t[fg] && t[tile]) out.push({ what: `${name} on its tile`, fg: t[fg], bg: t[tile], min: 3, worked: false }, { what: `${name} on the surface`, fg: t[fg], bg: t.surface, min: 4.5, worked: false });
@@ -706,7 +735,9 @@ export function kindsAlikeText(modes: Mode[]): string {
 /** The custom property that carries the chosen font (styles.css puts the fallbacks after it). */
 export const FONT_PROPERTY = "--theme-font";
 /** Every custom property the look may set on an element, chosen or not. */
-export const ALL_PROPERTIES = [...(["light", "dark"] as const).flatMap((m) => Object.values(TOKENS).flat().map((t) => `--theme-${m}-${t}`)), FONT_PROPERTY];
+/** The tokens of the colour of services: worked out from the others, never chosen (`serviceColor`). */
+export const SERVICE_TOKENS = ["kind-service", "kind-service-fill", "kind-service-ink", "kind-service-bg", "kind-service-line"];
+export const ALL_PROPERTIES = [...(["light", "dark"] as const).flatMap((m) => [...Object.values(TOKENS).flat(), ...SERVICE_TOKENS].map((t) => `--theme-${m}-${t}`)), FONT_PROPERTY];
 
 /**
  * The custom properties of a look for an element's `style`: the chosen colours, and `initial`

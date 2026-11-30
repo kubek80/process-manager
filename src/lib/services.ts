@@ -1,5 +1,6 @@
 import type { Catalog, Process, Service } from "../types";
 import { plainOfHtml } from "./richText";
+import { otherNames } from "./paths";
 
 /**
  * Services: what a team does for others on request, found and read in the place Services
@@ -24,10 +25,13 @@ export const serviceOf = (c: Pick<Catalog, "services">, id: string | undefined):
 export const servicesOfTeam = (c: Pick<Catalog, "services">, team: string): Service[] =>
   (c.services ?? []).filter((s) => s.team === team).sort((a, b) => a.name.localeCompare(b.name));
 
-/** The words a service is found by: its name, summary, the team that performs it and the words of its description. */
+/** A service's other names ("DNS change"), trimmed, without empty ones. */
+export const serviceOtherNames = (s: Pick<Service, "alsoCalled">): string[] => otherNames(s);
+
+/** The words a service is found by: its name, its other names, summary, the team that performs it and the words of its description. */
 export function serviceWords(c: Pick<Catalog, "teams">, s: Service): string {
   const team = c.teams.find((t) => t.id === s.team)?.name ?? s.team ?? "";
-  return `${s.name} ${s.summary ?? ""} ${team} ${plainOfHtml(s.description)}`.toLowerCase();
+  return `${s.name} ${otherNames(s).join(" ")} ${s.summary ?? ""} ${team} ${plainOfHtml(s.description)}`.toLowerCase();
 }
 
 /**
@@ -47,7 +51,7 @@ const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /**
  * A word searched for and its stem without a common ending, so that "cache" finds "caching" and
  * "requests" finds "request": each is matched at the start of a word ("port" finds "portal", not
- * "support"). Other names for a service ("pentest") are not known yet.
+ * "support"). A service's other names ("pentest") are words of it as its name is.
  */
 function forms(w: string): string[] {
   const out = [w];

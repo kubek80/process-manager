@@ -10,6 +10,7 @@
 .kind-tag svg { flex: none; }
 .kind-tag.process { border-radius: 999px; background: var(--kind-process-bg); color: var(--kind-process); }
 .kind-tag.standard { border-radius: 4px; background: var(--kind-standard-bg); color: var(--kind-standard); box-shadow: inset 0 0 0 1px var(--kind-standard-line); }
+.kind-tag.service { border-radius: 6px; background: var(--kind-service-bg); color: var(--kind-service); box-shadow: inset 0 0 0 1px var(--kind-service-line); }
 .kind-tag.md { height: 26px; padding: 0 11px 0 9px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .kind-tag.icon { justify-content: center; width: 24px; height: 24px; padding: 0; }
 
@@ -36,7 +37,7 @@
 .tabs:has(> .tab) { display: flex; gap: 4px; margin: 0; padding: 0; background: none; border-radius: 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs:has(> .tab)::-webkit-scrollbar { display: none; }
 .tabs > .tab { position: relative; display: inline-flex; align-items: center; gap: 7px; flex: none; height: 40px; padding: 0 12px; color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); white-space: nowrap; border-radius: 8px 8px 0 0; background: none; box-shadow: none; }
-.tabs > .tab:hover { color: var(--text); background: var(--surface-2); }
+@media (hover: hover) { .tabs > .tab:hover { color: var(--text); background: var(--surface-2); } }
 .tabs > .tab:focus-visible { outline-offset: -2px; }
 .tabs > .tab::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: transparent; }
 .tabs > .tab.on { color: var(--text); background: none; box-shadow: none; }
@@ -56,7 +57,7 @@
 .seg::-webkit-scrollbar { display: none; }
 .seg-item { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); white-space: nowrap; }
 .seg-item svg { flex: none; }
-.seg-item:hover:not(.on) { color: var(--text); background: color-mix(in srgb, var(--surface) 50%, transparent); }
+@media (hover: hover) { .seg-item:hover:not(.on) { color: var(--text); background: color-mix(in srgb, var(--surface) 50%, transparent); } }
 .seg-item.on { background: var(--seg-on); color: var(--accent); box-shadow: inset 0 0 0 1px var(--seg-on-line), var(--shadow-1); }
 .seg-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* a count inside an option: "Open 2" */

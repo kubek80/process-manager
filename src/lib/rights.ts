@@ -112,10 +112,10 @@ export const seesDrafts = (p: Perms, kind: TargetKind, doc?: Belongs) => canMana
 /**
  * Who sees a draft (`seesDrafts`), in words for a sentence such as "Until it is published, only
  * {draftAudience} see it.": the editors of its kind, the owners and members of its platform or
- * practice, and the Owners of its team. One wording for every place that says it.
+ * practice, and the owners of its team (a small letter mid-sentence, as the others). One wording for every place that says it.
  */
 export const draftAudience = (kind: TargetKind) =>
-  `the ${kind === "process" ? "pattern" : "standards"} editors, the owners and members of its platform or practice, and the Owners of its team`;
+  `the ${kind === "process" ? "pattern" : "standards"} editors, the owners and members of its platform or practice, and the owners of its team`;
 
 /** Whether somebody is a member (not an owner) of some platform or practice. */
 export const isMember = (p: Perms) => (p.memberPlatforms ?? []).length > 0 || (p.memberPractices ?? []).length > 0;

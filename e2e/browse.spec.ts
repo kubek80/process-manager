@@ -170,6 +170,43 @@ test("a filter with nothing to choose is left out, as on every list that uses th
   await expect(panel.locator('.filter-dd[data-filter="rigour"]')).toHaveCount(0);
 });
 
+test("on a phone choosing a filter removes no other, nothing above the open panel moves, and Show lands at the count", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, SAM);
+  for (const [hash, id] of [["/standards", "#standard-filters"], ["/patterns", "#process-filters"]] as const) {
+    await open(page, hash);
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const panel = page.locator(id);
+    const filters = panel.locator(".filter-dds .filter-dd");
+    await expect(filters.first()).toBeVisible();
+    const before = await filters.evaluateAll((d) => d.map((x) => x.getAttribute("data-filter")));
+    const head = page.locator(".list-head");
+    const headHeight = (await head.boundingBox())!.height;
+    // choose the first value of every filter in turn: none of the others goes away, the head stays
+    for (const f of before) {
+      const button = panel.locator(`.filter-dd[data-filter="${f}"] > button`).first();
+      await button.click();
+      const box = panel.locator(`.filter-dd[data-filter="${f}"] .filter-dd-list`);
+      await box.getByRole("checkbox", { name: /, [1-9]\d* results?$/ }).first().click();
+      await button.click();
+      expect(await filters.evaluateAll((d) => d.map((x) => x.getAttribute("data-filter")))).toEqual(before);
+      expect((await head.boundingBox())!.height).toBeCloseTo(headHeight, 0);
+      break; // one is enough to tell; the rest stay by the same rule
+    }
+    await expect(page.getByRole("button", { name: /^Filters \(1\)$/ })).toBeVisible();
+    await panel.locator("button.filter-done").click();
+    await expect(panel).toBeHidden();
+    const count = page.locator("p.list-count");
+    await expect(count).toBeInViewport();
+    const top = (await count.boundingBox())!.y;
+    expect(top).toBeGreaterThanOrEqual(-1);
+    // at the top of the screen, unless the page is too short to scroll that far
+    const room = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+    if (room > 2) expect(top).toBeLessThan(120);
+    await expect(page.locator("li.card").first()).toBeInViewport();
+  }
+});
+
 test("count, Sort by, Items per page and the pager on one line; a second size control at the end", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, SAM);

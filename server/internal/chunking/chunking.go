@@ -252,11 +252,15 @@ func Chunks(kind string, body []byte, lists docs.Lists, o Options) ([]Chunk, err
 			if s.Tool != "" {
 				tool = docs.Name(lists.Tools, s.Tool)
 			}
-			// a service step: the service's name, summary and the team that performs it (a step
-			// without one reads as before, so Version stays: only new documents have such steps)
+			// a service step: the service's name with its other names, summary and the team that
+			// performs it (a step without one reads as before, so Version stays: only new documents
+			// have such steps)
 			service := ""
 			if sv, ok := lists.Service(s.Service); ok && s.Service != "" {
 				service = clean(sv.Name)
+				if also := docs.OtherNames(sv); len(also) > 0 {
+					service += " (also called " + clean(strings.Join(also, ", ")) + ")"
+				}
 				if sv.Summary != "" {
 					service += ": " + clean(sv.Summary)
 				}

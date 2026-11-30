@@ -1,7 +1,7 @@
 /* Detail pages of processes and standards: engagement numbers, sharing, map extras. */
 
 .engage-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); flex: none; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
-.engage-btn:hover { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); }
+@media (hover: hover) { .engage-btn:hover { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); } }
 .engage-btn.on { color: var(--accent); border-color: var(--ocean-35); background: var(--accent-soft); }
 .engage-btn.engage-page { padding: 0 10px; border-color: var(--line-strong); }
 .engage-btn.unknown { color: var(--text-3); }
@@ -42,7 +42,7 @@
 .before-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; padding: 4px 14px 4px 4px; }
 .before-title { padding: 8px 10px; color: var(--text); font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
 .before-toggle { display: inline-flex; align-items: center; gap: 6px 12px; min-height: 40px; padding: 6px 10px; border-radius: 10px; color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); text-align: left; }
-.before-toggle:hover { background: var(--surface-2); }
+@media (hover: hover) { .before-toggle:hover { background: var(--surface-2); } }
 .before-toggle > svg { color: var(--text-3); flex: none; }
 .before-toggle b { color: var(--text); font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-strong); }
 .before-toggle span { display: inline-flex; align-items: center; }
@@ -64,7 +64,7 @@
 .before-group h3 { flex: none; margin: 0; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
 .before-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .before-chips a { position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); }
-.before-chips a:hover { border-color: var(--text-3); }
+@media (hover: hover) { .before-chips a:hover { border-color: var(--text-3); } }
 .before-chips a > svg { flex: none; color: var(--text-3); }
 .before-chips li.skill a { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: var(--good-bg); }
 .before-chips li.skill a > svg:first-child { color: var(--good); }
@@ -106,7 +106,8 @@ kbd.key { display: inline-block; padding: 0 5px; border: 1px solid var(--line-st
 .block-corner .block-flag { position: static; }
 .block-report { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--bad); box-shadow: var(--shadow-1); opacity: 0; transition: opacity .12s, background .12s; }
 .block:hover .block-report, .block:focus-within .block-report, .block.selected .block-report, .block-report:focus-visible { opacity: 1; }
-.block-report:hover, .block-report:focus-visible { background: var(--bad-fill); border-color: var(--bad-fill); color: var(--bad-ink); }
+.block-report:focus-visible { background: var(--bad-fill); border-color: var(--bad-fill); color: var(--bad-ink); }
+@media (hover: hover) { .block-report:hover { background: var(--bad-fill); border-color: var(--bad-fill); color: var(--bad-ink); } }
 @media (hover: none) { .block-report { opacity: 1; } }
 /* on a touch screen the flag can be hit with a finger: 44 pixels on the screen whatever the zoom, the visible flag stays small */
 @media (pointer: coarse) {
@@ -118,7 +119,8 @@ kbd.key { display: inline-block; padding: 0 5px; border: 1px solid var(--line-st
 /* a decision is a diamond: the arrows meet its corners */
 .block.decision, .block.decision:not(.mine) { background: transparent; border: none; box-shadow: none; }
 .block.decision::before { display: none; }
-.block.decision:hover, .block.decision.selected, .block.decision.mine { box-shadow: none; border: none; }
+.block.decision.selected, .block.decision.mine { box-shadow: none; border: none; }
+@media (hover: hover) { .block.decision:hover { box-shadow: none; border: none; } }
 .diamond { position: absolute; inset: 0; overflow: visible; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgb(16 24 40 / .10)); }
 .diamond-shape { fill: var(--surface); stroke: color-mix(in srgb, var(--c) 60%, var(--line-strong)); stroke-width: 1.5; transition: stroke .15s; }
 .block.decision:hover .diamond-shape { stroke: var(--c); }

@@ -144,7 +144,9 @@ test("Admin › Tools has Architectures: other names, a used one that cannot be 
   await expect(page.getByRole("button", { name: "Remove this architecture" })).toBeDisabled();
   await expect(page.locator(".cat-danger")).toContainText("Still used by 1 pattern. Change those first, then it can be removed.");
   await expect(page.locator(".cat-usage")).toContainText("Onboard an API to Apigee");
-  await expect(page.locator(".cat-usage")).toContainText("tagged with this architecture");
+  // every row is tagged with it: the heading says it once, no row repeats it
+  await expect(page.locator(".cat-usage h3").first()).toHaveText("Used by 1 pattern");
+  await expect(page.locator(".cat-usage")).not.toContainText("tagged with this architecture");
   // the server refuses it too, naming what uses it
   const refused = await putLists(page.request, (c) => { c.patterns = c.patterns.filter((p: { id: string }) => p.id !== "api-first"); });
   expect(refused.status()).toBe(400);

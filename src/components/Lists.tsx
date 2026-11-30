@@ -234,6 +234,8 @@ export interface FlagControl {
 }
 
 export interface FilterPanelProps {
+  /** The options of the whole list, with no filter: which filters have anything to choose at all. */
+  whole?: Partial<Record<FilterKey, Option[]>>;
   id: string;
   /** On a narrow screen the panel is folded away until "Filters" is pressed. */
   open: boolean;
@@ -258,7 +260,7 @@ export interface FilterPanelProps {
 }
 
 /** The filters on the left of a list: the yes/no ones, then one dropdown per filter, "My application" last. */
-export function FilterPanel({ id, open, keys, labels, options, onToggle, flags, profile, onProfile, profileOptions, subject, total, done, atLeast, order }: FilterPanelProps) {
+export function FilterPanel({ id, open, keys, labels, options, whole, onToggle, flags, profile, onProfile, profileOptions, subject, total, done, atLeast, order }: FilterPanelProps) {
   const setProfile = (k: ProfileKey, v: string) => {
     const p = { ...profile };
     if (v) p[k] = v; else delete p[k];
@@ -268,9 +270,10 @@ export function FilterPanel({ id, open, keys, labels, options, onToggle, flags, 
   const appChosen = PROFILE_KEYS.some((k) => !!profile[k]);
   const [appOpen, setAppOpen] = useRemembered("pm:filters:application", appChosen);
   const appId = useId();
-  // a filter with nothing to choose is left out, also with nothing found; one that is chosen (also
-  // from an address) always stays, with its way to remove it
-  const shownKeys = keys.filter((k) => options[k].length > 0 && (options[k].some((o) => o.chosen) || (total > 0 && !nothingToChoose(options[k]))));
+  // a filter is left out only when the whole list, with no filter, gives it nothing to choose: choosing
+  // one filter never removes another (it may then say "Nothing to choose" in its own place). One that
+  // is chosen (also from an address) always stays, with its way to remove it.
+  const shownKeys = keys.filter((k) => options[k].length > 0 && (options[k].some((o) => o.chosen) || !nothingToChoose((whole ?? options)[k] ?? [])));
   const shownFlags = flags.filter((f) => total > 0 || f.on);
   // the level in the words of what is listed: Mandatory for processes, Must for standards
   const named = (k: FilterKey): Option[] => (k === "rigour" ? options[k].map((o) => (isRigour(o.value) ? { ...o, label: rigourOptionLabel(o.value, subject) } : o)) : options[k]);
@@ -555,7 +558,10 @@ export function Pager({ page, onPage, label, compact }: {
 /** After going to another page: the start of the results is where reading continues. */
 export function toResults(el: HTMLElement | null) {
   if (!el) return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-  el.focus({ preventScroll: true });
+  // once the panel has closed (its height gone), the page is at the count and the first result
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const head = el.closest(".list-layout")?.querySelector<HTMLElement>(".list-head") ?? el;
+    head.scrollIntoView({ block: "start" });
+    el.focus({ preventScroll: true });
+  }));
 }

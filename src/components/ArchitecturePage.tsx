@@ -32,11 +32,14 @@ export function ArchitecturePage({ id, processes, standards, feedback, meta }: {
         <div className="group-kicker">
           <span className="group-kind"><Shapes size={14} aria-hidden="true" />Architecture</span>
         </div>
+        {/* its other names stay with its name; on a phone the edit button comes after its meaning */}
         <div className="group-title-row">
-          <h1>{entry.name}</h1>
-          {canManageLists(perms) && <a className="btn" href={href({ page: "admin", section: "lists", list: "patterns", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Tools</a>}
+          <div className="architecture-name">
+            <h1>{entry.name}</h1>
+            {also.length > 0 && <p className="group-part">Also called {also.join(", ")}</p>}
+          </div>
+          {canManageLists(perms) && <a className="btn architecture-edit" href={href({ page: "admin", section: "lists", list: "patterns", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Tools</a>}
         </div>
-        {also.length > 0 && <p className="group-part">Also called {also.join(", ")}</p>}
         {/* its own meaning first; what an architecture is, in general, after it as a quiet aside at the same width */}
         {entry.description?.trim()
           ? <p className="lead group-lead">{entry.description}</p>

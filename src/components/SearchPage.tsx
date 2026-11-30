@@ -173,6 +173,9 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
   }, [plan.show, plan.meaning, shownQ, processes, standards, catalog, drafts, profile]);
   const input = { processes, standards, catalog, q: shownQ, filters, drafts, profile, flags, found };
   const out = search(input);
+  // which filters the list offers anything in for these words with no filter chosen (none of Show only,
+  // Narrow down or My application): a filter is left out only then, so choosing one never removes another
+  const whole = useMemo(() => search({ processes, standards, catalog, q: shownQ, drafts, found }).options, [processes, standards, catalog, shownQ, drafts, found]);
 
   // by meaning (and both ways) the order is the best match the server gave, unless another is chosen
   const sorted = useMemo(() => sortResults(out.results, sort, meta), [out.results, sort, meta]);
@@ -289,7 +292,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
           <ChosenFilters chosen={chosen} onClear={clear} clearAll={!clearsInEmpty} />
         </div>
         {!bare && (
-          <FilterPanel id="search-filters" open={open} keys={KEYS} options={shownOut.options} onToggle={(k, v) => setFilters(toggleFilter(filters, k, v))}
+          <FilterPanel id="search-filters" open={open} keys={KEYS} options={shownOut.options} whole={whole} onToggle={(k, v) => setFilters(toggleFilter(filters, k, v))}
             flags={flagControls} profile={profile} onProfile={changeProfile} profileOptions={mine} subject="any" total={shownN} atLeast={truncated}
             order={closestShown ? undefined : <OrderControls sort={sort} onSort={changeSort} searched={!!shownQ.trim()} size={size} onSize={changeSize} />}
             done={{ label: `Show ${countText(shownN, truncated)} ${shownN === 1 ? "result" : "results"}`, onClick: () => { setOpen(false); toResults(results.current); } }} />

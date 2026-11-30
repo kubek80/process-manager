@@ -74,7 +74,7 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
             ))}
           </div>
           {/* directly under the counts, where the eye is, also when nothing matches */}
-          {outside && <p className="muted small skill-not-listed">“{current.title}”, open on the right, is not among {q.trim() ? `the results for “${q.trim()}”` : "the skills of this kind"}.</p>}
+          {outside && <p className="muted small skill-not-listed">“{current.title}”, the one shown, is not among {q.trim() ? `the results for “${q.trim()}”` : "the skills of this kind"}.</p>}
           <ul>
             {shown.map((s) => {
               const K = SKILL_KIND[s.kind];

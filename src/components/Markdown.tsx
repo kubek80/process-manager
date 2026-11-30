@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FRONT_MATTER_WORDS, htmlAsText, markdownHref, shiftedHeading, splitFrontMatter } from "../lib/markdown";
@@ -21,6 +21,7 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
     },
     img: ({ alt, src }) => <span className="md-image">{alt ? `${alt} ` : ""}({typeof src === "string" ? src : ""})</span>,
     table: ({ children }) => <div className="md-table"><table>{children}</table></div>,
+    pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
   };
   return (
     <div className="markdown">
@@ -32,5 +33,34 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
       )}
       <ReactMarkdown remarkPlugins={[remarkGfm, htmlAsText]} components={components} skipHtml={false} urlTransform={(u) => u}>{body}</ReactMarkdown>
     </div>
+  );
+}
+
+/**
+ * A code block of a formatted skill. On a phone it wraps (as Source does); wider, a block longer
+ * than its box scrolls inside itself: then, and only then, it takes the keyboard (with a name), and a
+ * faded edge shows on the side that has more. What it measures is set from the browser's own
+ * size and scroll events, never in answer to its own drawing.
+ */
+function CodeBlock({ children }: { children?: ReactNode }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => {
+      const left = el.scrollLeft > 1, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    check();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    watch?.observe(el);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => { watch?.disconnect(); el.removeEventListener("scroll", check); };
+  }, []);
+  const scrolls = more.left || more.right;
+  return (
+    <pre ref={ref} className={`md-code ${more.left ? "more-left" : ""} ${more.right ? "more-right" : ""}`.replace(/\s+/g, " ").trim()}
+      {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": "Code, scrolls sideways" } : {})}>{children}</pre>
   );
 }

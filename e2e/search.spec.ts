@@ -36,6 +36,13 @@ test("Home searches patterns and standards and offers ways in", async ({ page })
   await expect(all.filter({ hasText: "All services" })).toHaveAttribute("href", "#/services");
   await expect(all.filter({ hasText: "All patterns" }).locator(".home-entry-count")).toHaveText("7 patterns");
   await expect(all.filter({ hasText: "All standards" }).locator(".home-entry-count")).toHaveText("3 standards");
+  // three across or one column at every width, never two and one
+  for (const width of [390, 768, 1024, 1180, 1366, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    const tops = new Set((await all.evaluateAll((e) => e.map((x) => Math.round(x.getBoundingClientRect().top)))));
+    expect([1, 3], `at ${width}`).toContain(tops.size);
+  }
+  await page.setViewportSize({ width: 1500, height: 950 });
   // by platform, practice, team and category: each way in says how much it leads to, and leads there
   for (const way of ["platform", "practice", "owner", "category"]) await expect(home.locator(`section.home-group[data-browse="${way}"] a.chip`).first()).toBeVisible();
   const gcp = home.locator('section.home-group[data-browse="platform"]').getByRole("link", { name: "Google Cloud, 2 results" });

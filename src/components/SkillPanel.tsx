@@ -105,8 +105,8 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
       <SkillText text={content} label={`What the ${word} says`}
         before={<>
           {picker}
-          <label className="skill-version">{K.label} version
-            <select value={version} onChange={(e) => show(Number(e.target.value))}>
+          <label className="skill-version"><span className="skill-version-long" aria-hidden="true">{K.label} version</span><span className="skill-version-short" aria-hidden="true">Version</span>
+            <select aria-label={`${K.label} version`} value={version} onChange={(e) => show(Number(e.target.value))}>
               <option value={0}>{skill.version} (latest)</option>
               {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)}</option>)}
             </select>

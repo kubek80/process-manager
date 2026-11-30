@@ -54,7 +54,7 @@
 .palette-legend i.square { border-radius: 2px; }
 .palettes { display: flex; flex-wrap: wrap; gap: 6px; }
 .palette { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 11px 0 8px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); color: var(--text-2); }
-.palette:hover { border-color: var(--text-3); color: var(--text); }
+@media (hover: hover) { .palette:hover { border-color: var(--text-3); color: var(--text); } }
 .palette.on { border-color: var(--text); color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .palette-swatches { display: inline-flex; gap: 3px; }
 .palette-swatches i { width: 12px; height: 12px; border-radius: 50%; }
@@ -149,6 +149,7 @@
 .pv-edit-bar .eb-btn { height: 30px; padding: 0 10px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .pv-edit-bar .eb-status { height: 26px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .theme-font-default { justify-self: start; }
+.pv-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .pv-cards { display: grid; gap: 10px; }
 .pv-found { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
 .pv-quiet { padding: 8px 10px; border-radius: 8px; background: var(--quiet); border: 1px solid var(--quiet-line); font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-2); }

@@ -42,7 +42,7 @@ describe("the text", () => {
     expect(out).toContain("<blockquote>");
     expect(out).toContain('<div class="md-table"><table>');
     expect(out).toContain("<hr/>");
-    expect(out).toContain("<pre><code>block\n</code></pre>");
+    expect(out).toContain(`<pre class="md-code"><code>block\n</code></pre>`);
   });
   it("never goes past h6", () => {
     expect(shiftedHeading(6, 4)).toBe(6);
@@ -79,7 +79,7 @@ describe("hostile Markdown", () => {
     const table = html("| A | B |\n| - | - |\n| a \\| b | c |\n");
     expect(table).toContain("<td>a | b</td>");
     const fence = html("```\n<script>alert(1)</script>\nnever closed");
-    expect(fence).toContain("<pre><code>&lt;script&gt;alert(1)&lt;/script&gt;\nnever closed");
+    expect(fence).toContain(`<pre class="md-code"><code>&lt;script&gt;alert(1)&lt;/script&gt;\nnever closed`);
     expect(fence).not.toContain("<script");
   });
   it("keeps HTML in code as text too", () => {

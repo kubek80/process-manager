@@ -275,3 +275,29 @@ test("at 1366 × 768 the skill starts on the first screen, also for the samples 
     expect(top.y + top.height, `${id}: the heading of the skill is on the first screen`).toBeLessThanOrEqual(768);
   }
 });
+
+// On a phone, typing fast into a field reached from a tip kept every key: an effect that set state on
+// every change (the save notice, the workbench's "Updating…") piled up React's updates (error 185)
+// and dropped a key in about one run in six. Typed many times over, the whole text and no error.
+test("on a phone every key typed into a field reached from a tip is kept, with no update loop", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const text = "https://servicenow.example.com/change/apigee-proxy-release-with-a-really-long-path-name";
+  for (let run = 0; run < 8; run++) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await signIn(page, ALEX);
+    await open(page, "/p/onboard-api-to-apigee/edit");
+    await view(page).getByRole("button", { name: /^The skill/ }).click();
+    await showAllTips(page);
+    await tip(page, /^Done in a tool/, /^Step 9 /).tap();
+    const field = fields(page).getByRole("textbox", { name: "Link", exact: true });
+    await expect(field).toBeFocused();
+    await page.keyboard.type(text);
+    await expect(field).toHaveValue(text);
+    expect(errors, `run ${run}`).toEqual([]);
+    await ctx.close();
+  }
+});

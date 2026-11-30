@@ -22,7 +22,7 @@ import { ContactList, PartOf, RankMark } from "./GroupParts";
 import { GroupMembers } from "./TeamMembers";
 import { confirmDialog, Modal, notify } from "./ui";
 import { servicesOfTeam, SERVICES_CHANGED_BY } from "../lib/services";
-import { RequestButton } from "./ServiceBox";
+import { ServiceCard } from "./ServiceBox";
 import "../group.css";
 import "../services.css";
 
@@ -110,14 +110,10 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
               <h2 id="group-services" className="group-h">Services this team performs</h2>
               <p className="group-count">{services.length} {services.length === 1 ? "service" : "services"}</p>
             </div>
-            <ul className="group-service-list">
-              {services.map((s) => (
-                <li key={s.id}>
-                  <div><a href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>{s.summary && <span className="muted small">{s.summary}</span>}</div>
-                  <RequestButton service={s} size="small" />
-                </li>
-              ))}
-            </ul>
+            {/* the services' own cards, as on Services; who performs them is this page */}
+            <ol className="cards svc-cards">
+              {services.map((s) => <ServiceCard key={s.id} service={s} heading="h3" />)}
+            </ol>
             {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
           </section>
         )}

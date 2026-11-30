@@ -314,6 +314,8 @@ export function validateCatalog(data: unknown): Issue[] {
   });
   // and of an architecture pattern to one pattern only
   for (const clash of patternNameClashes(c.patterns)) issues.push({ level: "error", path: `patterns[${clash.index}].alsoCalled`, message: clash.message });
+  // and of a service to one service only
+  for (const clash of otherNameClashes(c.services, { one: "service", many: "services" })) issues.push({ level: "error", path: `services[${clash.index}].alsoCalled`, message: clash.message });
   return issues;
 }
 

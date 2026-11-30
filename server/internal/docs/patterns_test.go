@@ -92,3 +92,29 @@ func TestOtherNamesOfThePatterns(t *testing.T) {
 		}
 	}
 }
+
+// The other names of a service belong to one service only and are no other service's name, in
+// the app's words (otherNameClashes with "service" in src/lib/validate.ts).
+func TestOtherNamesOfTheServices(t *testing.T) {
+	clash := func(services string) error {
+		return docs.Check(docs.Catalog, []byte(`{"tiers":[],"environments":[],"languages":[],"teams":[{"id":"t","name":"T"}],"tools":[],"services":`+services+`}`), docs.Lists{})
+	}
+	svc := func(id, name, also string) string {
+		s := `{"id":"` + id + `","name":"` + name + `","team":"t","form":"https://forms.example.com/` + id + `"`
+		if also != "" {
+			s += `,"alsoCalled":[` + also + `]`
+		}
+		return s + `}`
+	}
+	if err := clash(`[` + svc("a", "DNS record change", `"DNS change"`) + `,` + svc("b", "Penetration test", `"pentest","pen test"`) + `]`); err != nil {
+		t.Fatal(err)
+	}
+	for body, want := range map[string]string{
+		`[` + svc("a", "DNS record change", `"DNS change"`) + `,` + svc("b", "DNS zone", `"dns change"`) + `]`: "services[1].alsoCalled: The services “DNS record change” and “DNS zone” are both also called “dns change”: keep it on one of them.",
+		`[` + svc("a", "Pentest", "") + `,` + svc("b", "Penetration test", `"pentest"`) + `]`:                  "services[1].alsoCalled: The service “Penetration test” is also called “pentest”, which is the name of the service “Pentest”: take it off “Penetration test”.",
+	} {
+		if err := clash(body); !errors.Is(err, docs.ErrInvalid) || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+}

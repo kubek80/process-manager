@@ -233,7 +233,7 @@ describe("what the lists show a member about drafts", () => {
     expect(canManage(morgan, "process", gcp)).toBe(false);
   });
   it("says who sees a draft in one wording", () => {
-    expect(draftAudience("process")).toBe("the pattern editors, the owners and members of its platform or practice, and the Owners of its team");
+    expect(draftAudience("process")).toBe("the pattern editors, the owners and members of its platform or practice, and the owners of its team");
     expect(draftAudience("standard")).toMatch(/^the standards editors, /);
   });
 });

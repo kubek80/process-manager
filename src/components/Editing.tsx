@@ -1,6 +1,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
-import { ArrowLeft, Check, GitCompare, History, Redo2, RotateCcw, Save, TriangleAlert, Undo2, Wrench } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, GitCompare, History, Redo2, RotateCcw, Save, TriangleAlert, Undo2, Wrench } from "lucide-react";
 import type { DocMeta, DocVersion, Status, TargetKind } from "../types";
 import type { Draft } from "../lib/draft";
 import { compare, describeChange, summarize, type Change } from "../lib/diff";
@@ -8,6 +8,7 @@ import { ApiError, loadHistory, loadVersion } from "../lib/store";
 import { useCatalog } from "../lib/catalog";
 import { author, deletedSentence, goneDraftSentence, newerChangesLine, savedByText, savedWhen, unpublishedLine, versionByText } from "../lib/editing";
 import { formatDateTime } from "../lib/dates";
+import { useMedia } from "../lib/media";
 import { cap } from "../lib/diff";
 import { useMe } from "../lib/session";
 import { draftAudience } from "../lib/rights";
@@ -95,9 +96,14 @@ export function VersionTag({ meta, onOpen }: { meta?: DocMeta; onOpen: () => voi
  * quiet "Saved". `blocked` is a reason why saving is not possible right now; `onSaved` follows a
  * save that went through (the lists say that everyone sees it now).
  */
-export function SaveBar<T>({ d, editor, blocked, onSaved }: { d: Draft<T>; editor: boolean; blocked?: string; onSaved?: () => void }) {
+export function SaveBar<T>({ d, editor, blocked, onSaved, toFix }: {
+  d: Draft<T>; editor: boolean; blocked?: string; onSaved?: () => void;
+  /** What stops saving, as a button that goes to the list of it ("2 to fix"): the reason in view, never only a title. */
+  toFix?: { count: number; onShow: () => void };
+}) {
   const [note, setNote] = useState("");
   const undoButton = useRef<HTMLButtonElement>(null);
+  const phone = useMedia("(max-width: 760px)"); // the note's hint shortens with the bar
   const save = async () => { if (await d.save(note)) { setNote(""); onSaved?.(); } };
   // somebody who only reads sees nothing here - unless they did change something
   if (!editor && !d.dirty && !d.canUndo && !d.canRedo) return null;
@@ -110,14 +116,15 @@ export function SaveBar<T>({ d, editor, blocked, onSaved }: { d: Draft<T>; edito
       <button ref={undoButton} {...off(!d.canUndo)} onClick={() => d.canUndo && d.undo()} aria-label="Undo" title="Undo the last change (Ctrl+Z)"><Undo2 size={17} /></button>
       <button {...off(!d.canRedo)} onClick={() => d.canRedo && d.redo()} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={17} /></button>
       {d.dirty && <>
-        <input className="save-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="What changed? (optional)" aria-label="What changed? (optional)"
+        <input className="save-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={phone ? "Note" : "What changed? (optional)"} aria-label="What changed? (optional)"
           title="Kept with this version, so others can see what was changed and why"
           onKeyDown={(e) => { if (e.key === "Enter" && !blocked && !d.saving) save(); }} />
         {/* Discard can be undone, so the focus moves to Undo */}
-        <button className="btn" onClick={() => { d.discard(); undoButton.current?.focus(); }} title="Go back to the saved version. Can be undone.">Discard</button>
+        <button className="btn save-discard" onClick={() => { d.discard(); undoButton.current?.focus(); }} aria-label="Discard" title="Go back to the saved version. Can be undone."><RotateCcw size={16} aria-hidden="true" /><span className="save-word">Discard</span></button>
+        {toFix && toFix.count > 0 && <button type="button" className="btn save-to-fix" onClick={toFix.onShow}><CircleAlert size={16} aria-hidden="true" />{toFix.count} to fix</button>}
       </>}
       {d.dirty
-        ? <button key="state" className="btn primary" disabled={!!blocked || d.saving} onClick={save} title={blocked ?? ""}><Save size={16} />{d.saving ? "Saving…" : "Save changes"}</button>
+        ? <button key="state" className={`btn primary ${toFix && toFix.count > 0 ? "save-held" : ""}`.trim()} disabled={!!blocked || d.saving} onClick={save} title={blocked ?? ""}><Save size={16} />{d.saving ? "Saving…" : <>Save<span className="save-word"> changes</span></>}</button>
         : <button key="state" className="saved" aria-disabled="true" tabIndex={-1}><Check size={14} />Saved</button>}
     </div>
   );

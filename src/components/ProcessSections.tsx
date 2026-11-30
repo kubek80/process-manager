@@ -190,11 +190,12 @@ export function ProcessPeople({ process, set }: { process: Process; set: Set }) 
             </div>
             {i > 0 && (
               <div className="actor-foot">
-                <span className="muted small">{used(a.id) ? `${used(a.id)} step${used(a.id) === 1 ? "" : "s"}` : "No steps yet"}</span>
+                {/* why Remove is unavailable, in view rather than only in a title */}
+                <span className="muted small" id={`actor-${i}-use`}>{used(a.id) ? `${used(a.id)} step${used(a.id) === 1 ? "" : "s"}: give ${used(a.id) === 1 ? "it" : "them"} to someone else to remove this participant` : "No steps yet"}</span>
                 <span className="actor-tools">
                   <button className="icon-btn" disabled={i < 2} onClick={() => swap(i, i - 1)} aria-label={`Move participant ${i + 1} up`} title="Move up (a lane higher on the map)"><ArrowUp size={15} /></button>
                   <button className="icon-btn" disabled={i === actors.length - 1} onClick={() => swap(i, i + 1)} aria-label={`Move participant ${i + 1} down`} title="Move down (a lane lower on the map)"><ArrowDown size={15} /></button>
-                  <button className="btn small ghost quiet-danger" disabled={used(a.id) > 0} title={used(a.id) ? "Has steps - give them to someone else first" : undefined} aria-label={`Remove participant ${i + 1}`}
+                  <button className="btn small ghost quiet-danger" disabled={used(a.id) > 0} aria-describedby={used(a.id) ? `actor-${i}-use` : undefined} aria-label={`Remove participant ${i + 1}`}
                     onClick={() => set({ actors: actors.filter((_, j) => j !== i) })}><X size={14} />Remove</button>
                 </span>
               </div>

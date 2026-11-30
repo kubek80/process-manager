@@ -60,7 +60,8 @@ test("Admin › Tools has Paths among where rules apply: a path with a picture a
   await expect(page.getByRole("button", { name: "Remove this path" })).toBeDisabled();
   await expect(page.locator(".cat-danger")).toContainText("Still used by 4 patterns. Change those first, then it can be removed.");
   await expect(page.locator(".cat-usage")).toContainText("Request a GCP project");
-  await expect(page.locator(".cat-usage")).toContainText("is for this path");
+  // every row is "for this path": the heading says it once, no row repeats it
+  await expect(page.locator(".cat-usage")).not.toContainText("is for this path");
   // the server refuses it too, naming what uses it
   const refused = await putLists(page.request, (c) => { c.paths = c.paths.filter((p: { id: string }) => p.id !== "paved-path"); });
   expect(refused.status()).toBe(400);

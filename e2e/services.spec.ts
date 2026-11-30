@@ -86,10 +86,16 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await expect(page).toHaveURL(/#\/services$/);
   await expect(card(page)).toHaveCount(6);
 
+  // found by its other names too
+  await open(page, "/services?q=pentest");
+  await expect(card(page)).toHaveCount(1);
+  await expect(card(page).locator(".card-title")).toHaveText("Penetration test");
   // the page of a service
   await open(page, "/service/dns-record-change");
   await expect(page).toHaveTitle(/^DNS record change · /);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("DNS record change");
+  // its other names right under its name
+  await expect(page.locator(".svc-also")).toHaveText("Also called DNS change");
   // the head of a pattern's page: the way back, the kind and who performs it in one row
   const kicker = page.locator(".doc-kicker");
   await expect(kicker.getByRole("link", { name: "All services" })).toHaveAttribute("href", "#/services");
@@ -119,8 +125,12 @@ test("Services is a place of the top bar: the list finds by words and by team, e
   await page.getByRole("link", { name: "DNS team" }).first().click();
   await expect(page).toHaveURL(/#\/team\/dns-team$/);
   const performs = page.locator(".group-services");
-  await expect(performs.getByRole("heading")).toHaveText("Services this team performs");
+  await expect(performs.getByRole("heading", { level: 2 })).toHaveText("Services this team performs");
   await expect(performs.getByRole("link", { name: "DNS record change", exact: true })).toHaveAttribute("href", "#/service/dns-record-change");
+  // the one service card of Services, without "Performed by": this is that team's page
+  await expect(performs.locator("li.card.svc-card")).toHaveCount(1);
+  await expect(performs.locator("li.card.svc-card .card-title")).toHaveText("DNS record change");
+  await expect(performs).not.toContainText("Performed by");
   // a team without services shows no such section
   await open(page, "/team/fulfilment-team");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fulfilment team");
@@ -149,6 +159,8 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await expect(detail(page).locator('[data-field="name"]')).toHaveValue("DNS record change");
   await expect(detail(page).getByRole("heading", { name: "Used by 1 pattern" })).toBeVisible();
   await expect(detail(page).getByRole("button", { name: "Remove this service" })).toBeDisabled();
+  // its other names, right under its name
+  await expect(detail(page).locator('[data-field="alsoCalled"]')).toHaveValue("DNS change");
 
   // a new one: what is missing is to fix, by name
   await page.getByRole("button", { name: "New service" }).click();
@@ -180,6 +192,12 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await detail(page).getByLabel("Request form").fill("forms.example.com/badge");
   await expect(checker).toContainText("The request form of the service “Badge request” is not a whole link: write it with https:// at the start.");
   await detail(page).getByLabel("Request form").fill("https://forms.example.com/badge");
+  // an other name belongs to one service only; what stops saving is a button on the save bar
+  await detail(page).getByLabel("Also called").fill("DNS change");
+  await expect(checker).toContainText("The services “DNS record change” and “Badge request” are both also called “DNS change”: keep it on one of them.");
+  await page.locator(".cat-save").getByRole("button", { name: "1 to fix" }).click();
+  await expect(checker.getByRole("button").first()).toBeFocused();
+  await detail(page).getByLabel("Also called").fill("");
   await expect(checker).toHaveCount(0);
 
   // the description: typed with the keyboard, formatted with the buttons and shortcuts

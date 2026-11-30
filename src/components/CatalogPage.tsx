@@ -1,3 +1,4 @@
+import { KIND_ORDER } from "../lib/kinds";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Boxes, CircleAlert, Code2, Compass, ConciergeBell, Server, ExternalLink, Layers, Network, Plus, Search, Shapes, Signpost, Tag, Trash2, Users, UsersRound, Wrench, Columns3 } from "lucide-react";
 import type { Catalog, Contacts, Issue, Membership, PathSymbol, Process, Standard } from "../types";
@@ -146,7 +147,7 @@ const INNER: Partial<Record<Key, { of: "teams" | "pillars" | "tribes"; noun: str
   domains: { of: "tribes", noun: "tribe", many: "tribes", field: "domain" },
 };
 /** The lists whose entries have other names ("golden path", "EDA"), found by the search. */
-const WITH_OTHER_NAMES: Key[] = ["paths", "patterns"];
+const WITH_OTHER_NAMES: Key[] = ["paths", "patterns", "services"];
 /** The lists whose entries have members. */
 const GROUP_OF: Partial<Record<Key, GroupKind>> = { teams: "team", practices: "practice", platforms: "platform" };
 const ORDERED: Key[] = ["tiers", "paths", "environments"]; // lists whose order means something (the paths: the order of the lanes of "Which path is this for")
@@ -183,6 +184,11 @@ function usesOf(key: Key, id: string, processes: (Process | Standard)[]): Use[] 
   }
   return out;
 }
+
+/** Standards first, then patterns (`KIND_ORDER`), each kind in the order found. */
+const sortByKind = (uses: Use[]) => KIND_ORDER.flatMap((k) => uses.filter((u) => ("requirements" in u.process ? "standard" : "process") === k));
+/** The lists whose rows all use an entry the same way ("tagged with this architecture"): said by the heading, not on every row. */
+const SAME_HOW: Key[] = ["patterns", "paths", "categories", "practices", "platforms"];
 
 /** What uses something, counted by kind: "2 processes and 1 standard". */
 /** A document that was never published: a draft, whoever may see it. */
@@ -279,14 +285,15 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   // the person's own groups first, then by name; tiers and environments keep their order
   const teamName = (id?: string) => (id ? draft.teams.find((t) => t.id === id)?.name ?? id : "");
   const found = rows.filter((r) => (key === "services"
-    ? `${r.name} ${r.summary ?? ""} ${teamName(r.team)} ${plainOfHtml(r.description)}`
-    : `${r.name} ${r.contact ?? ""} ${summaryLine(r)} ${r.description ?? ""} ${r.url ?? ""}`).toLowerCase().includes(q.toLowerCase()));
+    ? `${r.name} ${(r.alsoCalled ?? []).join(" ")} ${r.summary ?? ""} ${teamName(r.team)} ${plainOfHtml(r.description)}`
+    : `${r.name} ${(r.alsoCalled ?? []).join(" ")} ${r.contact ?? ""} ${summaryLine(r)} ${r.description ?? ""} ${r.url ?? ""}`).toLowerCase().includes(q.toLowerCase()));
   const shown = ORDERED.includes(key) ? found : ownFirst(found, mine);
   // readers: the teams under their domain, tribe and pillar, when the lists have pillars
   const sections = !editor && key === "teams" && (draft.pillars ?? []).length > 0 ? teamSections(draft, shown) : null;
   const first = sections ? sections[0]?.groups[0]?.teams[0] as Row | undefined : shown[0];
   const current = adding ? undefined : rows.find((r) => r.id === selected) ?? first;
-  const allUses = current ? usesOf(key, current.id, docs) : [];
+  // standards before patterns (KIND_ORDER), as wherever the two stand side by side
+  const allUses = current ? sortByKind(usesOf(key, current.id, docs)) : [];
   // a never-published document is a draft as much as unpublished changes are: counted and marked so
   const uses = allUses.filter((u) => !unpublished(u.process));
   const neverPublished = allUses.filter((u) => unpublished(u.process));
@@ -366,6 +373,14 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     focusWhenShown(() => (detailBox.current ? fieldOf(i, detailBox.current) : null));
   };
 
+  // "2 to fix" on the save bar: to the list of what stops saving, its first entry focused
+  const showIssues = () => {
+    const box = document.querySelector<HTMLElement>(".cat-issues");
+    if (!box) return;
+    box.scrollIntoView({ block: "start" });
+    box.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
+  };
+
   // the chosen entry is kept in view in the list (after adding, removing or Undo)
   const listBox = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -400,6 +415,16 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   // the tabs shown, in order across their groups: an optional list without entries only in Admin
   const shownKeys = GROUPS[place].flatMap((g) => g.keys).filter((k) => editor || !OPTIONAL.includes(k) || (draft[k] ?? []).length > 0 || k === key);
   const tabRefs = useRef<Partial<Record<Key, HTMLButtonElement | null>>>({});
+
+  // the other names of a path, an architecture or a service, separated by commas
+  const otherNamesField = current && WITH_OTHER_NAMES.includes(key) && (
+    <Field label="Also called" hint={key === "paths" ? "Other names people use for it, separated by commas, e.g. golden path. Searching for one finds what is for this path."
+      : key === "services" ? "Other names people use for it, separated by commas, e.g. DNS change. Searching for one finds the service and the patterns that request it."
+      : "Other names people use for it, separated by commas, e.g. EDA. Searching for one finds what is tagged with this architecture."}>
+      <input data-field="alsoCalled" value={(current.alsoCalled ?? []).join(", ")} placeholder={key === "paths" ? "e.g. golden path" : key === "services" ? "e.g. DNS change" : "e.g. EDA"}
+        onChange={(e) => { const names = e.target.value.split(",").map((t) => t.trimStart()); upd({ alsoCalled: names.some((t) => t.trim()) ? names : undefined }); }} />
+    </Field>
+  );
 
   return (
     <div className={editor ? "catalog-page" : "page catalog-page"}>
@@ -446,6 +471,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
           <div className="cat-save">
             {dirty && <span className="cat-save-text" role="status"><b>Unsaved changes</b> to the lists</span>}
             <SaveBar d={d} editor blocked={viewOnly || (hasErrors(issues) ? "Fix the problems first" : undefined)}
+              toFix={hasErrors(issues) ? { count: issues.filter((i) => i.level === "error").length, onShow: showIssues } : undefined}
               onSaved={() => notify.info(`Saved. Everyone sees the change${place === "services" ? " on Services" : ""} now.`)} />
           </div>
         )}
@@ -465,6 +491,11 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
             <div className="search"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${kind.title.toLowerCase()}`} aria-label={`Search ${kind.title.toLowerCase()}`} /></div>
             {editor && <button className="btn" disabled={!!viewOnly} title={viewOnly || undefined} onClick={() => { setAdding(true); setNewName(""); }}><Plus size={16} />New {kind.noun}</button>}
           </div>
+          {/* what the number beside each entry is, in words a finger can read (no title to point at) */}
+          <p className="cat-list-note">{inner ? `The number is how many ${inner.many} are in each.`
+            : key === "services" ? "The number is how many patterns request each, drafts included."
+            : key === "tools" ? "The number is how many patterns have steps done in each, drafts included."
+            : "The number is how many standards and patterns use each, drafts included."}</p>
           {sections ? (
             <div className="cat-sections">
               {sections.map((sec, i) => (
@@ -545,14 +576,11 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 <fieldset className="form cat-form" disabled={!!viewOnly} title={viewOnly || undefined}>
                   {viewOnly && <p className="muted small cat-viewonly">{viewOnly}</p>}
                   <Field label="Name"><input data-field="name" value={current.name} maxLength={key === "services" ? 80 : 40} onChange={(e) => upd({ name: e.target.value })} /></Field>
+                  {/* a service's other names right under its name: they are found as its name is */}
+                  {key === "services" && otherNamesField}
                   {key === "services" && <ServiceFields key={current.id} value={current} teams={teamChoices(draft)} onChange={upd} blocked={viewOnly || undefined} />}
                   {WITH_ICON.includes(key) && <IconField key={current.id} icon={current.icon} name={current.name} onChange={(icon) => upd({ icon })} />}
-                  {WITH_OTHER_NAMES.includes(key) && (
-                    <Field label="Also called" hint={key === "paths" ? "Other names people use for it, separated by commas, e.g. golden path. Searching for one finds what is for this path." : "Other names people use for it, separated by commas, e.g. EDA. Searching for one finds what is tagged with this architecture."}>
-                      <input data-field="alsoCalled" value={(current.alsoCalled ?? []).join(", ")} placeholder={key === "paths" ? "e.g. golden path" : "e.g. EDA"}
-                        onChange={(e) => { const names = e.target.value.split(",").map((t) => t.trimStart()); upd({ alsoCalled: names.some((t) => t.trim()) ? names : undefined }); }} />
-                    </Field>
-                  )}
+                  {WITH_OTHER_NAMES.includes(key) && key !== "services" && otherNamesField}
                   {key === "paths" && <SymbolField value={current.symbol} onChange={(symbol) => upd({ symbol })} />}
                   {key === "teams" && ((draft.pillars ?? []).length > 0 || !!current.pillar) && (
                     <Field label="Pillar" hint="The group of teams it is part of, if any">
@@ -649,7 +677,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                   {[...uses, ...neverPublished].map((u) => (
                     <li key={("requirements" in u.process ? "s/" : "p/") + u.process.id}>
                       <button onClick={() => go("requirements" in u.process ? { page: "standard", id: u.process.id, tab: "doc" } : { page: "process", id: u.process.id, tab: "flow" })}>
-                        <strong>{u.process.title}</strong>{unpublished(u.process) && <span className="cat-not-published">never published</span>}<em>{u.how}</em><ArrowUpRight size={14} aria-hidden="true" />
+                        <strong>{u.process.title}</strong>{unpublished(u.process) && <span className="cat-not-published">never published</span>}{!SAME_HOW.includes(key) && <em>{u.how}</em>}<ArrowUpRight size={14} aria-hidden="true" />
                       </button>
                     </li>
                   ))}

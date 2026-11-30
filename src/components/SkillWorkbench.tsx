@@ -7,6 +7,7 @@ import { groupTips, TIP_GROUPS_SHOWN, type SkillTip, type TipGroupShown } from "
 import { useChangeBlocked } from "../lib/session";
 import { MarkdownText, SkillPicker, SkillText } from "./SkillText";
 import { CopyButton, scrollBehavior } from "./ui";
+import { placeInView } from "../lib/fieldMarks";
 
 /** How long after the last change the preview is asked for again. */
 export const PREVIEW_PAUSE = 700;
@@ -32,25 +33,29 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
   const noun = kindNoun(kind);
   const [preview, setPreview] = useState<SkillPreview | null>(null);
   const [problem, setProblem] = useState<{ text: string; retry: boolean } | null>(null);
-  const [updating, setUpdating] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [allTips, setAllTips] = useState(false);
   const asked = useRef(0);
   const text = JSON.stringify(doc);
+  // "Updating…" while the answer in hand is for another text: worked out while drawing, never set
+  // by the effect itself (an effect that sets state on every key press piles up React's updates
+  // while somebody types fast: error 185, a lost key)
+  const asking = `${kind}/${doc.id}/${refresh}/${text}`;
+  const [answered, setAnswered] = useState("");
+  const updating = answered !== asking;
   // asked again a moment after the last change; an answer to an older question is dropped
   useEffect(() => {
     const n = ++asked.current;
-    setUpdating(true);
     const t = setTimeout(() => {
       previewSkill(kind, doc.id, JSON.parse(text)).then(
-        (p) => { if (n !== asked.current) return; setPreview(p); setProblem(null); setUpdating(false); },
+        (p) => { if (n !== asked.current) return; setPreview(p); setProblem(null); setAnswered(asking); },
         (e: ApiError) => {
           if (n !== asked.current) return;
           // the document cannot be read as a skill yet: the server's sentence about it; anything else
           // is the workbench's own trouble, which never touches the person's work
           setProblem(e.status === 400 ? { text: e.message, retry: false } : { text: "The skill could not be made just now. Your work on this screen is not affected.", retry: true });
-          setUpdating(false);
+          setAnswered(asking);
         },
       );
     }, preview ? PREVIEW_PAUSE : 0);
@@ -170,7 +175,7 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
   useEffect(() => {
     if (!editing || !scroll.current) return;
     scroll.current = false;
-    box.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
+    if (box.current) placeInView(box.current, "end", scrollBehavior());
     box.current?.querySelector("textarea")?.focus({ preventScroll: true });
   }, [editing]);
   const [value, setValue] = useState(extra);

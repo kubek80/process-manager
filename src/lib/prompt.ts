@@ -5,6 +5,7 @@ import standardSchema from "../../schema/standard.schema.json";
 import standardExample from "../../schema/example.standard.json";
 import type { Catalog, Issue, Process, Standard } from "../types";
 // "updatedAt" is the person's own day, as the editing screen stamps it
+import { otherNames } from "./paths";
 import { today } from "./dates";
 
 export interface KnownProcess { id: string; title: string }
@@ -107,7 +108,7 @@ ${list(catalog?.practices)}
 ${list(catalog?.tools)}
 
 # SERVICES (usable in step "service", with type "service")
-${list((catalog?.services ?? []).map((s) => ({ id: s.id, name: s.summary ? `${s.name}: ${s.summary}` : s.name })))}
+${list((catalog?.services ?? []).map((s) => { const also = otherNames(s); const name = also.length ? `${s.name} (also called ${also.join(", ")})` : s.name; return { id: s.id, name: s.summary ? `${name}: ${s.summary}` : name }; }))}
 
 # PATHS (usable in "paths")
 ${list(catalog?.paths)}

@@ -316,11 +316,14 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   // something deleted comes back as a never-published document of its own, which the checker must
   // pass; everything else can always be saved (a never-published document as its working draft)
   const saveErrors = isGone ? checked.filter((i) => i.level === "error") : [];
-  const [notice, setNotice] = useState<Notice | null>(null);
+  // what Save draft or Publish could not do, said about the draft as it was then: any change makes
+  // it out of date. Worked out while drawing, never by an effect answering each change (an effect
+  // that sets state on every key press piles up React's updates while somebody types fast).
+  const [noticeAt, setNoticeAt] = useState<{ notice: Notice; at: T } | null>(null);
+  const notice = noticeAt && noticeAt.at === d.draft ? noticeAt.notice : null;
+  const setNotice = (n: Notice | null) => setNoticeAt(n ? { notice: n, at: d.draft } : null);
   const [focus, setFocus] = useState<{ issue: Issue; n: number } | null>(null);
   const goTo = (issue?: Issue) => { if (issue) setFocus((f) => ({ issue, n: (f?.n ?? 0) + 1 })); };
-  // a change makes an earlier "could not" out of date
-  useEffect(() => { setNotice(null); }, [d.draft]);
   // Undo and Redo say what they did, and what they brought back is selected
   const items = (doc: T) => ((doc as Process).steps ?? (doc as Standard).requirements ?? []) as { id: string }[];
   // a step or requirement that came or went says the most about a change

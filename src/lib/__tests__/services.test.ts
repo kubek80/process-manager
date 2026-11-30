@@ -34,6 +34,9 @@ describe("the list of services", () => {
     // "cache" finds "caching"
     expect(findServices(catalog, "port").map((s) => s.id)).toEqual(["api-portal-access", "firewall-rule-change"]); // a portal, a port
     expect(findServices(catalog, "cdn cache").map((s) => s.id)).toEqual(["cdn-configuration-change"]);
+    // by its other names too ("alsoCalled")
+    expect(findServices(catalog, "pentest").map((s) => s.id)).toEqual(["penetration-test"]);
+    expect(findServices(catalog, "pen test").map((s) => s.id)).toEqual(["penetration-test"]);
   });
   it("offers the teams that perform services, with how many", () => {
     expect(serviceTeams(catalog).map((t) => `${t.name}:${t.count}`)).toEqual(["API Platform team:1", "Cloud Platform team:1", "Cyber Security:1", "DNS team:1", "Edge & CDN team:1", "Network team:1"]);
@@ -141,5 +144,22 @@ describe("the usual headings of a description", () => {
     const { richProblem } = await import("../richText");
     const { USUAL_HEADINGS } = await import("../services");
     expect(richProblem(USUAL_HEADINGS)).toBe("");
+  });
+});
+
+describe("the other names of a service", () => {
+  it("are checked like an architecture's: one service each, never another's name, at most 5 of 40 characters", () => {
+    const base = catalog.services ?? [];
+    expect(validateCatalog(catalog)).toEqual([]);
+    expect(base.find((s) => s.id === "dns-record-change")?.alsoCalled).toEqual(["DNS change"]);
+    const withAlso = (also: Record<string, string[]>) => ({ ...catalog, services: base.map((s) => (also[s.id] ? { ...s, alsoCalled: also[s.id] } : s)) });
+    expect(validateCatalog(withAlso({ "firewall-rule-change": ["dns change"] })).map((i) => `${i.path}: ${i.message}`)).toEqual([
+      "services[4].alsoCalled: The services “DNS record change” and “Firewall rule change” are both also called “dns change”: keep it on one of them.",
+    ]);
+    expect(validateCatalog(withAlso({ "cdn-configuration-change": ["Penetration test"] })).map((i) => i.message)).toEqual([
+      "The service “CDN configuration change” is also called “Penetration test”, which is the name of the service “Penetration test”: take it off “CDN configuration change”.",
+    ]);
+    const long = validateCatalog(withAlso({ "firewall-rule-change": ["x".repeat(41)] }));
+    expect(long.map((i) => issueText(i, "lists", catalog))).toContain("Check the other names of the service “Firewall rule change”: at most 5, each written once, none empty and none longer than 40 characters.");
   });
 });

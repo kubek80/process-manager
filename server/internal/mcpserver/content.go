@@ -487,13 +487,14 @@ type Step struct {
 
 // Service is something a team does for others on request, requested through its request form.
 type Service struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Summary     string `json:"summary,omitempty"`
-	Team        *Ref   `json:"team,omitempty" jsonschema:"the team that performs it"`
-	Form        string `json:"form" jsonschema:"the request form: the link where people request it"`
-	FormLabel   string `json:"formLabel" jsonschema:"the words of the button that opens the form"`
-	Description string `json:"description,omitempty" jsonschema:"what people get, what to prepare and how long it takes, as plain text"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	AlsoCalled  []string `json:"alsoCalled,omitempty" jsonschema:"other words people use for it, e.g. DNS change for a DNS record change"`
+	Summary     string   `json:"summary,omitempty"`
+	Team        *Ref     `json:"team,omitempty" jsonschema:"the team that performs it"`
+	Form        string   `json:"form" jsonschema:"the request form: the link where people request it"`
+	FormLabel   string   `json:"formLabel" jsonschema:"the words of the button that opens the form"`
+	Description string   `json:"description,omitempty" jsonschema:"what people get, what to prepare and how long it takes, as plain text"`
 }
 
 // serviceOf: a service of the lists as agents get it; nil for an id the lists do not have.
@@ -502,7 +503,7 @@ func serviceOf(l docs.Lists, id string) *Service {
 	if !ok || id == "" {
 		return nil
 	}
-	out := &Service{ID: sv.ID, Name: sv.Name, Summary: sv.Summary, Form: sv.Form, FormLabel: sv.FormWords(), Description: richtext.PlainText(sv.Description)}
+	out := &Service{ID: sv.ID, Name: sv.Name, AlsoCalled: docs.OtherNames(sv), Summary: sv.Summary, Form: sv.Form, FormLabel: sv.FormWords(), Description: richtext.PlainText(sv.Description)}
 	if sv.Team != "" {
 		out.Team = ref(l.Teams, sv.Team)
 	}

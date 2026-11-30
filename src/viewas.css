@@ -18,7 +18,7 @@
 .viewas-rule::before, .viewas-ends::before { content: "·"; margin-right: 14px; }
 .viewas-ends { font-variant-numeric: tabular-nums; }
 .viewas-band .viewas-stop { flex: none; background: var(--surface); color: var(--text); border-color: var(--warn-ink); }
-.viewas-band .viewas-stop:hover:not(:disabled) { background: var(--surface-2); border-color: var(--warn-ink); }
+@media (hover: hover) { .viewas-band .viewas-stop:hover:not(:disabled) { background: var(--surface-2); border-color: var(--warn-ink); } }
 .viewas-band .viewas-stop:focus-visible { outline: 2px solid var(--warn-ink); outline-offset: 2px; }
 
 /* room for the band: the pages scroll above it, the messages and the editing screen end above it */

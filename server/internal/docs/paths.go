@@ -30,7 +30,7 @@ func PathNames(list []Named, ids []string) string {
 // the paths: "Event-driven (also called event-based, EDA), Microservices".
 func PatternNames(list []Named, ids []string) string { return PathNames(list, ids) }
 
-// OtherNames are the other names of an entry of the paths or the architecture patterns, trimmed, without empty ones.
+// OtherNames are the other names of an entry of the paths, the architecture patterns or the services, trimmed, without empty ones.
 func OtherNames(n Named) []string {
 	var out []string
 	for _, a := range n.AlsoCalled {
@@ -52,6 +52,12 @@ func otherNameClashes(paths []Named) []string {
 // src/lib/patterns.ts).
 func otherPatternNameClashes(patterns []Named) []string {
 	return nameClashes("patterns", "architecture", "architectures", patterns)
+}
+
+// otherServiceNameClashes: the same for the services (otherNameClashes with the noun "service"
+// in src/lib/validate.ts).
+func otherServiceNameClashes(services []Named) []string {
+	return nameClashes("services", "service", "services", services)
 }
 
 func nameClashes(key, one, many string, entries []Named) []string {

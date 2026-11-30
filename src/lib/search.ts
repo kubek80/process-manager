@@ -1,7 +1,7 @@
 import type { Catalog, Level, Process, Rigour, Standard, TargetKind } from "../types";
 import type { SearchState } from "./store";
 import { appliesTo, type Profile } from "./edit";
-import { pathWords } from "./paths";
+import { otherNames, pathWords } from "./paths";
 import { patternWords } from "./patterns";
 
 // One search over processes and standards: every word of the query must be found somewhere in a
@@ -149,10 +149,10 @@ function patternsNamed(c: SearchInput["catalog"], ids: unknown): string[] {
 }
 const pathIds = (ids: unknown) => (Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string" && x !== "") : []);
 
-/** A service step is found by the service's name and summary (the chunk text of the search by meaning has them too). */
+/** A service step is found by the service's name, its other names and summary (the chunk text of the search by meaning has them too). */
 function serviceTexts(c: SearchInput["catalog"], id: unknown): string[] {
   const s = typeof id === "string" && id ? (c.services ?? []).find((x) => x.id === id) : undefined;
-  return s ? [s.name, s.summary ?? ""] : [];
+  return s ? [s.name, ...otherNames(s), s.summary ?? ""] : [];
 }
 
 function item(hit: Hit, texts: unknown[]): Item {

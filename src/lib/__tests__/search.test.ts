@@ -60,6 +60,12 @@ describe("search: matching", () => {
     expect(ids("gcp budget")).toEqual(["request-gcp-project"]); // title + a step
     expect(ids("gcp nothing-like-this")).toEqual([]);
     expect(ids("servicenow")).toEqual(["request-gcp-project"]); // the name of a step's tool
+    // a step that requests a service: found by the service's name and its other names
+    const svc = { id: "penetration-test", name: "Penetration test", alsoCalled: ["pentest"], team: "cloud-team", form: "https://forms.example.com/pentest" };
+    const withStep = { ...gcp, steps: [...gcp.steps, { id: "test", title: "Have it tested", actor: "me", type: "service" as const, service: "penetration-test", next: [] }] };
+    const found = (q: string) => search({ ...input(q), processes: [withStep, azure], catalog: { ...catalog, services: [svc] } }).results.map((r) => r.doc.id);
+    expect(found("penetration")).toEqual(["request-gcp-project"]);
+    expect(found("pentest")).toEqual(["request-gcp-project"]);
     expect(ids("billing")).toEqual(["request-gcp-project"]); // a prerequisite
     expect(ids("sec-log-02")).toEqual(["secure-logging"]); // a requirement id
     expect(ids("passwords")).toEqual(["secure-logging"]); // a requirement statement

@@ -127,12 +127,25 @@ export function barLayout(w: { bar: number; brand: number; name: number; places:
 }
 
 /**
+ * Below 1120 pixels, where the places are always behind the Menu: the portal's name is shown whole
+ * when it fits beside the Menu; the Menu's word for where the person is gives way first; a name
+ * that still does not fit is left out, never cut. `base` is the bar without the name and without
+ * that word (logo, Menu, theme switch, account, gaps, padding); `name` and `here` what each adds.
+ */
+export function menuBarLayout(w: { bar: number; base: number; name: number; here: number }): { name: boolean; here: boolean } {
+  const room = w.bar - SPARE;
+  if (w.base + w.name + w.here <= room) return { name: true, here: true };
+  if (w.base + w.name <= room) return { name: true, here: false };
+  return { name: false, here: w.base + w.here <= room };
+}
+
+/**
  * Follows `barLayout` for the top bar: measures it as it is laid out (the places and the person's
  * name stay laid out, unseen, while they are left out, so that the bar knows when they fit again)
  * and again whenever it, its name, its places or the account change size.
  */
-export function useBarFolds(bar: React.RefObject<HTMLElement | null>, deps: unknown[]): { person: boolean; folded: boolean } {
-  const [state, setState] = useState({ person: true, folded: false });
+export function useBarFolds(bar: React.RefObject<HTMLElement | null>, deps: unknown[]): { person: boolean; folded: boolean; name: boolean; here: boolean } {
+  const [state, setState] = useState({ person: true, folded: false, name: true, here: true });
   useEffect(() => {
     const el = bar.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -153,18 +166,30 @@ export function useBarFolds(bar: React.RefObject<HTMLElement | null>, deps: unkn
       const person = user && button ? user.getBoundingClientRect().width + (parseFloat(getComputedStyle(button).columnGap) || 0) + 7 : 0; // 7: the button's wider end padding with a name
       // the spacer takes what is left over: its gaps count, its width does not
       const rest = parts.filter((c) => c !== brand && c !== nav && !c.classList.contains("spacer")).reduce((n, c) => n + c.getBoundingClientRect().width, 0) - (userShown ? person : 0);
-      const nameBox = shown ? name!.getBoundingClientRect().width : 0;
-      const next = barLayout({
-        bar: el.clientWidth, padding: parseFloat(s.paddingLeft) + parseFloat(s.paddingRight), gaps: Math.max(0, parts.length - 1) * gap,
-        brand: brand.getBoundingClientRect().width - nameBox, name: shown ? name!.scrollWidth : 0,
+      // the portal's name and the Menu's word for where the person is: laid out unseen while left out
+      const inFlow = (e: Element | null | undefined) => !!e && getComputedStyle(e).position !== "absolute";
+      const brandGap = parseFloat(getComputedStyle(brand).columnGap) || 0;
+      const nameBox = shown && inFlow(name) ? name!.getBoundingClientRect().width + brandGap : 0;
+      const nameWidth = shown ? name!.scrollWidth + brandGap : 0;
+      const padding = parseFloat(s.paddingLeft) + parseFloat(s.paddingRight), gaps = Math.max(0, parts.length - 1) * gap;
+      const brandRest = brand.getBoundingClientRect().width - nameBox;
+      const layout = barLayout({
+        bar: el.clientWidth, padding, gaps, brand: brandRest, name: nameWidth,
         places: nav.scrollWidth + (parseFloat(getComputedStyle(nav).marginLeft) || 0), rest, person,
       });
-      setState((was) => (was.person === next.person && was.folded === next.folded ? was : next));
+      let fit = { name: true, here: true };
+      if (cssFolded) {
+        const here = el.querySelector<HTMLElement>(".menu-here"), menuBtn = here?.parentElement;
+        const hereWidth = here && getComputedStyle(here).display !== "none" ? here.getBoundingClientRect().width + (parseFloat(getComputedStyle(menuBtn!).columnGap) || 0) : 0;
+        fit = menuBarLayout({ bar: el.clientWidth, base: brandRest + rest - (inFlow(here) ? hereWidth : 0) + gaps + padding, name: nameWidth, here: hereWidth });
+      }
+      const next = { ...layout, ...fit };
+      setState((was) => (was.person === next.person && was.folded === next.folded && was.name === next.name && was.here === next.here ? was : next));
     };
     check();
     const watch = new ResizeObserver(check);
     watch.observe(el);
-    el.querySelectorAll(":scope > .brand, :scope > .nav, .user-btn").forEach((c) => watch.observe(c));
+    el.querySelectorAll(":scope > .brand, :scope > .nav, .user-btn, .menu-btn").forEach((c) => watch.observe(c));
     document.fonts?.ready.then(check).catch(() => undefined);
     return () => watch.disconnect();
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps

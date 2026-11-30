@@ -669,6 +669,7 @@
     {
       "id": "dns-record-change",
       "name": "DNS record change",
+      "alsoCalled": ["DNS change"],
       "summary": "A new, changed or removed record in the company's DNS zones, such as a CNAME for a site or a TXT record for a check.",
       "team": "dns-team",
       "form": "https://forms.example.com/dns/record-change",
@@ -685,6 +686,7 @@
     {
       "id": "penetration-test",
       "name": "Penetration test",
+      "alsoCalled": ["pentest", "pen test"],
       "summary": "A security test of an application by Cyber Security before it goes live or after a large change, with a written report.",
       "team": "security",
       "form": "https://forms.example.com/security/pentest",

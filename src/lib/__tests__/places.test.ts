@@ -20,4 +20,14 @@ describe("the top bar", () => {
     expect(barLayout({ ...w, bar: 1250 })).toEqual({ person: false, folded: true }); // only then the places fold
     expect(barLayout({ ...w, name: 260 })).toEqual({ person: false, folded: true }); // the portal's name is never cut instead
   });
+
+  it("behind the Menu: the word for where the person is goes first, then the portal's name, whole, never cut", async () => {
+    const { menuBarLayout } = await import("../media");
+    // a phone of 390: logo, Menu, theme switch, account, gaps and padding take 250
+    const w = { bar: 390, base: 250, name: 70, here: 60 };
+    expect(menuBarLayout(w)).toEqual({ name: true, here: true }); // 380 of 390
+    expect(menuBarLayout({ ...w, name: 120 })).toEqual({ name: true, here: false }); // the word goes first
+    expect(menuBarLayout({ ...w, name: 200 })).toEqual({ name: false, here: true }); // a name that does not fit is left out
+    expect(menuBarLayout({ ...w, bar: 300, name: 200 })).toEqual({ name: false, here: false });
+  });
 });

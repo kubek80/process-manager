@@ -289,7 +289,7 @@ test("a new pattern is a draft nobody else sees until it is published", async ({
   await page.locator(".draft-line").getByRole("link", { name: "Continue editing" }).click();
   await bar(page).getByRole("button", { name: "Publish…" }).click();
   const dialog = page.getByRole("dialog", { name: "Publish this pattern" });
-  await expect(dialog).toContainText("Until now only the pattern editors, the owners and members of its platform or practice, and the Owners of its team could see it.");
+  await expect(dialog).toContainText("Until now only the pattern editors, the owners and members of its platform or practice, and the owners of its team could see it.");
   await expect(dialog).toContainText("Everybody who signs in to the portal will be able to find and read it.");
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(editState(page)).toHaveAttribute("aria-label", /^Published\./);

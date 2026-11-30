@@ -180,7 +180,7 @@ function StandardEditor({ s, standard, all, processes, feedback, item }: {
       </>),
       requirements: (
         <div className="empty-hint">
-          <p>{draft.requirements.length} requirement{draft.requirements.length === 1 ? "" : "s"}. Select one in the outline or on the right to change it.</p>
+          <p>{draft.requirements.length} requirement{draft.requirements.length === 1 ? "" : "s"}. Select one in the outline or in what readers will see to change it.</p>
           <p>To add several, type their names one after the other under <b>Add a requirement</b> at the end of the outline.</p>
           <button className="btn small" onClick={() => add()}><Plus size={14} />Add a requirement at the end</button>
         </div>

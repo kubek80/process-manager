@@ -32,6 +32,23 @@ export function ServiceBox({ id }: { id: string }) {
 }
 
 /**
+ * A service as a card, the one card wherever services are listed (#/services, a team's page): who
+ * performs it (left out on that team's own page: pass no `team`), its name as the card's link, its
+ * summary and its request button.
+ */
+export function ServiceCard({ service, team, heading = "h2" }: { service: Service; team?: string; heading?: "h2" | "h3" }) {
+  const H = heading;
+  return (
+    <li className="card svc-card" data-id={service.id}>
+      {team !== undefined && <div className="card-top"><span className="card-eyebrow"><span className="card-cat">Performed by {team}</span></span></div>}
+      <H className="card-title"><a className="card-link" href={href({ page: "service", id: service.id })}>{service.name}</a></H>
+      {service.summary && <p className="card-summary">{service.summary}</p>}
+      <div className="svc-card-foot"><RequestButton service={service} size="small" /></div>
+    </li>
+  );
+}
+
+/**
  * The one button that opens a service's request form, in a new tab, its icon after its words
  * everywhere; its size by its place: `primary` on the service's page (the view's one main button),
  * `small` where the app uses small buttons (cards, boxes, lists), else an ordinary other button.

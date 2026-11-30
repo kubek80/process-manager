@@ -29,6 +29,11 @@ test("an entry that is in use cannot be removed; an unused one can", async ({ pa
   await expect(page.getByRole("button", { name: "Remove this team" })).toBeDisabled();
   await expect(page.locator(".cat-danger")).toContainText("Still used by");
   await expect(page.locator(".cat-usage")).toContainText("Request a GCP project");
+  // standards before patterns; the rows of a team say how each uses it, as they differ
+  const rows = page.locator(".cat-usage > ul").first().locator("li");
+  const kinds = await rows.evaluateAll((li) => li.map((l) => (l.textContent ?? "").includes("issues this standard") ? "standard" : "process"));
+  expect(kinds).toEqual([...kinds].sort((a, b) => (a === b ? 0 : a === "standard" ? -1 : 1)));
+  expect(kinds).toContain("standard");
 
   // a team that performs a service is in use too, until the service goes (or gets another team)
   await page.locator(".cat-item", { hasText: "Network team" }).click();

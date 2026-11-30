@@ -7,9 +7,10 @@ import type { StepType } from "../types";
  */
 /**
  * `color` and `tile` are tokens (styles.css), worked out from the look in theme.ts: the kinds of steps
- * share four colours of the palette, the icon and the words tell them apart. Work people do
+ * share five colours of the palette, the icon and the words tell them apart. Work people do
  * (`--step-work`, the brand), what people judge or agree (`--step-check`, the colour of standards),
- * what runs or leads elsewhere (`--step-system`, the colour of processes) and the plain rest
+ * what runs or leads elsewhere (`--step-system`, the colour of processes), a request to another team
+ * (`--step-service`, the colour of services) and the plain rest
  * (`--step-plain`, the ink). None is the colour of a state.
  */
 export const STEP_META: Record<StepType, { label: string; color: string; tile: string; when: string; rule?: string; hint?: string }> = {
@@ -25,7 +26,7 @@ export const STEP_META: Record<StepType, { label: string; color: string; tile: s
   verify: { label: "Check the result", color: "var(--step-system)", tile: "var(--step-system-bg)", when: "Someone tests or confirms that the result works (log in, smoke test)." },
   decision: { label: "Decision", color: "var(--step-check)", tile: "var(--step-check-bg)", when: "The flow splits depending on an answer.", rule: "Needs two or more labelled `next` entries.", hint: "Give it two or more named paths." },
   subprocess: { label: "Sub-pattern", color: "var(--step-system)", tile: "var(--step-system-bg)", when: "The step is a whole other pattern described elsewhere.", rule: "Needs `subProcessId`.", hint: "Choose that pattern under “Explained by sub-pattern”." },
-  service: { label: "Service request", color: "var(--step-system)", tile: "var(--step-system-bg)", when: "The step requests a service another team performs (a DNS record change, a firewall rule) through its request form.", rule: "Needs `service`: the id of a service from the SERVICES list.", hint: "Choose the service it asks for below." },
+  service: { label: "Service request", color: "var(--step-service)", tile: "var(--step-service-bg)", when: "The step requests a service another team performs (a DNS record change, a firewall rule) through its request form.", rule: "Needs `service`: the id of a service from the SERVICES list.", hint: "Choose the service it asks for below." },
   task: { label: "Task", color: "var(--step-plain)", tile: "var(--step-plain-bg)", when: "Any other manual work that fits none of the above." },
 };
 

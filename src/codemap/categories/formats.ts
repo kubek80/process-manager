@@ -186,10 +186,11 @@ export const formats: CodeCategory = {
     },
     {
       path: "server/internal/docs/paths.go",
-      role: "The names of the paths and of the architectures as the skills, the chunk text and the MCP server write them (with their other names), and the check that an other name belongs to one entry of its list only.",
+      role: "The names of the paths and of the architectures as the skills, the chunk text and the MCP server write them (with their other names), the other names of an entry (`OtherNames`, also a service's), and the check that an other name belongs to one entry of its list only (paths, architectures, services).",
       requirements: [
         { text: "One wording for every machine reader: \"Paved path (also called golden path, paved road)\", so a search for \"golden path\" finds what is on the paved path in the index too. The app's `pathWords` (`src/lib/paths.ts`) gives the word search the same names.", at: "func PathNames(list []Named, ids []string) string {" },
         { text: "An other name belongs to one path and is no other path's name, whatever its case; otherwise a search or an agent's `path=` could not tell which path is meant. Same sentences as the app's `otherNameClashes`.", at: "func otherNameClashes(paths []Named) []string {" },
+        { text: "The same for the services: an other name (\"DNS change\") belongs to one service and is no other service's name, in the app's words.", at: "func otherServiceNameClashes(services []Named) []string {" },
       ],
       tests: ["server/internal/docs/paths_test.go"],
     },

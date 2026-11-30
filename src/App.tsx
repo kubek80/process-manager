@@ -644,7 +644,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     <CatalogContext.Provider value={catalogApi}>
     <FeedbackContext.Provider value={actions}>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); skipToPage(); }}>Skip to the page</a>
-      {!editing && <header ref={bar} className={`topbar ${barFit.folded ? "nav-folded" : ""} ${barFit.person ? "" : "no-person"}`.replace(/\s+/g, " ").trim()}>
+      {!editing && <header ref={bar} className={`topbar ${barFit.folded ? "nav-folded" : ""} ${barFit.person ? "" : "no-person"} ${barFit.name ? "" : "no-name"} ${barFit.here ? "" : "no-here"}`.replace(/\s+/g, " ").trim()}>
         <a className="brand" href="#/" aria-label={name} title={name}>
           <BrandLogo look={look} />
           <span className="brand-name">{name}</span>

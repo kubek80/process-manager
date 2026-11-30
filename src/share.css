@@ -2,11 +2,12 @@
 .share-link { display: flex; align-items: center; gap: 6px; }
 .share-link .share-url { flex: 1 1 auto; height: 38px; background: var(--surface-2); color: var(--text-2); font: var(--fs-sm)/var(--lh-sm) ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-overflow: ellipsis; }
 .share-copy { width: 38px; height: 38px; border: 1px solid var(--line-strong); background: var(--surface); }
-.share-copy:hover { border-color: var(--accent); color: var(--accent); }
-.share-copy.copied, .share-copy.copied:hover { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+@media (hover: hover) { .share-copy:hover { border-color: var(--accent); color: var(--accent); } }
+.share-copy.copied { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+@media (hover: hover) { .share-copy.copied:hover { border-color: var(--good); background: var(--good-bg); color: var(--good); } }
 .share-options { display: grid; gap: 8px; margin-top: 14px; }
 .share-option { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; text-decoration: none; }
-.share-option:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+@media (hover: hover) { .share-option:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; } }
 .share-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
 .share-option.copied { border-color: var(--good); }
 .share-option.copied .share-icon { background: var(--good-bg); color: var(--good); }

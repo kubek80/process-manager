@@ -170,7 +170,7 @@ test("Admin › Skills: the skill in the address stays open while the search fil
   // still the GCP skill, as the address says; the list says it is not among the results
   await expect(panel.locator(".skill-head h3")).toHaveText("Pattern: Request a GCP project");
   await expect(page).toHaveURL(/#\/admin\/skills\/process-request-gcp-project$/);
-  await expect(page.locator(".skill-not-listed")).toHaveText("“Pattern: Request a GCP project”, open on the right, is not among the results for “logging”.");
+  await expect(page.locator(".skill-not-listed")).toHaveText("“Pattern: Request a GCP project”, the one shown, is not among the results for “logging”.");
   // the counts are of what matches; the line sits right under them
   const kinds = page.getByRole("group", { name: "Kind" });
   await expect(kinds.locator(".seg-n")).toHaveText(["2", "1", "1"]);

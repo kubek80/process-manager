@@ -137,9 +137,9 @@ E. FLOW ("next")
 - "api-portal-access" - API key and developer portal access: Access to the developer portal and an API key for a published API, for one application and one environment.
 - "cdn-configuration-change" - CDN configuration change: A change to how a site is served through the CDN: caching rules, redirects, headers or the origin it fetches from.
 - "cloud-project-support" - Cloud project support: Help from the Cloud Platform team with a Google Cloud project: quotas, access, networking or a service that misbehaves.
-- "dns-record-change" - DNS record change: A new, changed or removed record in the company's DNS zones, such as a CNAME for a site or a TXT record for a check.
+- "dns-record-change" - DNS record change (also called DNS change): A new, changed or removed record in the company's DNS zones, such as a CNAME for a site or a TXT record for a check.
 - "firewall-rule-change" - Firewall rule change: A rule that opens or closes a connection between networks, for one source, destination and port.
-- "penetration-test" - Penetration test: A security test of an application by Cyber Security before it goes live or after a large change, with a written report.
+- "penetration-test" - Penetration test (also called pentest, pen test): A security test of an application by Cyber Security before it goes live or after a large change, with a written report.
 
 # PATHS (usable in "paths")
 - "greenfield" - Greenfield

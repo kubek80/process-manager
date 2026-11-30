@@ -156,5 +156,14 @@ p.muted.group-lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 
 /* an architecture's page: only what is tagged with it, the cards the page's width; only text is capped */
 .architecture-page .group-lead { max-width: 640px; }
+.architecture-name { flex: 1 1 320px; min-width: 0; display: grid; gap: 4px; }
+.architecture-name h1 { max-width: 900px; font-size: var(--fs-h1); letter-spacing: -.02em; line-height: var(--lh-h1); overflow-wrap: anywhere; }
+.architecture-name .group-part { margin: 0; }
+@media (max-width: 760px) {
+  .architecture-page .group-title-row { display: contents; }
+  .architecture-page .architecture-edit { order: 1; justify-self: start; }
+  .architecture-page .architecture-what { order: 2; }
+}
+@media (max-width: 599px) { .architecture-name h1 { font-size: var(--fs-h2); line-height: var(--lh-h2); } }
 .architecture-what { margin: 10px 0 0; max-width: 640px; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; background: var(--quiet); border: 1px solid var(--quiet-line); color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
 @media (min-width: 1000px) { .group-body.architecture-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "docs"; } }

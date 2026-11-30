@@ -191,8 +191,8 @@ describe("the map joins the look", () => {
     const { STEP_META, LANE_COLORS, LANE_TILES } = await import("../stepMeta");
     const src = readFileSync(join(SRC, "lib", "stepMeta.ts"), "utf8");
     expect(src).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    for (const m of Object.values(STEP_META)) { expect(m.color).toMatch(/^var\(--step-(work|check|system|plain)\)$/); expect(m.tile).toBe(m.color.replace(")", "-bg)")); }
-    expect(new Set(Object.values(STEP_META).map((m) => m.color)).size).toBe(4);
+    for (const m of Object.values(STEP_META)) { expect(m.color).toMatch(/^var\(--step-(work|check|system|service|plain)\)$/); expect(m.tile).toBe(m.color.replace(")", "-bg)")); }
+    expect(new Set(Object.values(STEP_META).map((m) => m.color)).size).toBe(5);
     expect(LANE_COLORS).toEqual(LANE_TILES.map((t) => t.replace("-bg)", ")")));
     for (const k of Object.keys(MAP_TOKENS)) expect(read("styles.css")).toContain(`--${k}: var(--${MAP_TOKENS[k][0]}); --${k}-bg: var(--${MAP_TOKENS[k][1]});`);
   });

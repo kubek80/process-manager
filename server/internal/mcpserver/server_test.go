@@ -511,7 +511,7 @@ func TestGetProcess(t *testing.T) {
 	mustCall(t, cs, "get_process", map[string]any{"id": "onboard-site-to-akamai"}, &akamai)
 	sv := akamai.Steps[8].Service
 	if akamai.Steps[8].ID != "switch-dns" || akamai.Steps[8].Type != "service" || sv == nil || sv.Name != "DNS record change" || sv.Team == nil || sv.Team.ID != "dns-team" ||
-		sv.Form != "https://forms.example.com/dns/record-change" || sv.FormLabel != "Request this service" {
+		sv.Form != "https://forms.example.com/dns/record-change" || sv.FormLabel != "Request this service" || strings.Join(sv.AlsoCalled, "|") != "DNS change" {
 		t.Fatalf("%+v %+v", akamai.Steps[8], sv)
 	}
 
@@ -644,7 +644,7 @@ func TestGetCatalog(t *testing.T) {
 		t.Fatalf("%s %+v", text, c.Services)
 	}
 	dns := c.Services[3]
-	if dns.ID != "dns-record-change" || dns.Team == nil || dns.Team.Name != "DNS team" || dns.Form != "https://forms.example.com/dns/record-change" || dns.FormLabel != "Request this service" ||
+	if dns.ID != "dns-record-change" || strings.Join(dns.AlsoCalled, "|") != "DNS change" || dns.Team == nil || dns.Team.Name != "DNS team" || dns.Form != "https://forms.example.com/dns/record-change" || dns.FormLabel != "Request this service" ||
 		!strings.HasPrefix(dns.Description, "What you get\nThe record created") || strings.Contains(dns.Description, "<") {
 		t.Fatalf("%+v", dns)
 	}

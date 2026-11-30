@@ -69,9 +69,20 @@ export function focusWhenShown(find: () => HTMLElement | null, mark?: (el: HTMLE
   const attempt = () => {
     const el = find();
     if (!el) { if (tries-- > 0) setTimeout(attempt, 40); return; }
-    el.scrollIntoView({ block: "center" });
+    placeInView(el, "center");
     el.focus({ preventScroll: true });
     mark?.(el);
   };
   setTimeout(attempt, delay);
+}
+
+/**
+ * Brings a field (or a box with its buttons) into view to be typed in. On a touch screen it is
+ * placed just under the editing bar, at the top of its column, so that it and its buttons stay
+ * above an on-screen keyboard; with a mouse where `mouse` says. One rule for a field a tip or the
+ * checker leads to and for the extra guidance box.
+ */
+export function placeInView(el: HTMLElement, mouse: ScrollLogicalPosition, behavior: ScrollBehavior = "auto") {
+  const touch = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
+  el.scrollIntoView({ block: touch ? "start" : mouse, behavior });
 }

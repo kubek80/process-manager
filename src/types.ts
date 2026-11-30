@@ -150,7 +150,8 @@ export interface Tool { id: string; name: string; icon?: string; url?: string; d
  * people request it through (`formLabel` the button's words, else "Request this service"),
  * `summary` one or two plain sentences, `description` rich text of the allow-list (`src/lib/richText.ts`).
  */
-export interface Service { id: string; name: string; summary?: string; team: string; form: string; formLabel?: string; description?: string }
+/** A service; `alsoCalled`: other names people use for it ("DNS change"), found by the search. */
+export interface Service { id: string; name: string; summary?: string; alsoCalled?: string[]; team: string; form: string; formLabel?: string; description?: string }
 /** The lists. `practices`, `platforms` and `categories` are always present in the app (the loader fills in empty ones). */
 export interface Catalog {
   $schema?: string;

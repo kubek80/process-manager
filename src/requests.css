@@ -9,7 +9,7 @@
 .req-item { display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-1); min-width: 0; }
 .req-item.state-done, .req-item.state-declined { background: var(--surface-2); }
 .req-vote { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 52px; min-height: 56px; padding: 4px 0; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.req-vote:hover { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) { .req-vote:hover { border-color: var(--accent); color: var(--accent); } }
 .req-vote.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .req-votes { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .req-body { display: grid; gap: 6px; flex: 1; min-width: 0; }
@@ -102,6 +102,7 @@
 .req-more-pop:focus { outline: none; }
 .req-more-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text); text-align: left; white-space: nowrap; }
 .req-more-item svg { flex: none; color: var(--text-3); }
-.req-more-item:hover, .req-more-item:focus-visible { background: var(--surface-2); }
+.req-more-item:focus-visible { background: var(--surface-2); }
+@media (hover: hover) { .req-more-item:hover { background: var(--surface-2); } }
 .req-more-item.danger, .req-more-item.danger svg { color: var(--bad); }
 @media (pointer: coarse) { .req-more-item { min-height: 44px; } }

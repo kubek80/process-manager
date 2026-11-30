@@ -94,6 +94,9 @@ export function DocList({ kind, processes, standards, standardIds, feedback, emp
     catalog, q, filters, drafts: true, profile, flags,
   };
   const out = search(input);
+  // which filters the list offers anything in for these words with no filter chosen (none of Show only,
+  // Narrow down or My application): a filter is left out only then, so choosing one never removes another
+  const whole = useMemo(() => search({ ...input, filters: {}, flags: undefined, profile: undefined }).options, [processes, standards, catalog, kind, q]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = profileOptions(input);
   const sorted = useMemo(() => sortResults(out.results, sort, { [kind]: meta }), [out.results, sort, kind, meta]);
   const words = useMemo(() => wordsOf(q), [q]);
@@ -142,7 +145,7 @@ export function DocList({ kind, processes, standards, standardIds, feedback, emp
           <ChosenFilters chosen={chosen} onClear={clear} clearAll={n > 0} />
         </div>
         {!bare && (
-          <FilterPanel id={panelId} open={open} keys={KEYS} options={out.options} onToggle={(k, v) => setFilters(toggleFilter(filters, k, v))}
+          <FilterPanel id={panelId} open={open} keys={KEYS} options={out.options} whole={whole} onToggle={(k, v) => setFilters(toggleFilter(filters, k, v))}
             flags={flagControls} profile={profile} onProfile={(p) => { setProfile(p); toFirst(); }} profileOptions={mine} subject={kind} total={n}
             order={<OrderControls sort={sort} onSort={changeSort} searched={!!q.trim()} size={size} onSize={changeSize} />}
             done={{ label: `Show ${n} ${n === 1 ? NOUN[kind].one : NOUN[kind].many}`, onClick: () => { setOpen(false); toResults(results.current); } }} />

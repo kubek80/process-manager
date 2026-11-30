@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
+import { SERVICE_TOKENS,
   ALL_PROPERTIES, ALIKE, BAR, warningCount, warningsText, cleanLook, COLOR_PARTS, FONT_FAMILY, FONT_PROPERTY, seenWithout, STATE_PARTS, TOKENS, confusion, contrast, DEFAULT_NAME, derive, distance, FILL_MIN, inkOn, isDark, kindsAlikeText, lookProblems, lookProperties, luminance, mix, nameOf, SEMANTIC, underlineLinks,
   PALETTES, readable, SURFACES, tidyLook,
 } from "../theme";
@@ -61,7 +61,8 @@ describe("the derived tokens", () => {
     const d = derive({ brand: "#facc15" });
     for (const mode of ["light", "dark"] as const) {
       const t = d.tokens[mode], s = SURFACES[mode];
-      expect(Object.keys(t).sort()).toEqual([...TOKENS.brand].sort());
+      // a chosen brand can move the colour of services too, which is worked out from it (serviceColor)
+      expect(Object.keys(t).sort()).toEqual([...TOKENS.brand, ...SERVICE_TOKENS].sort());
       expect(min(t.accent, [s.bg, s.surface, s.surface2, t["accent-soft"]])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(t["accent-ink"], t["accent-fill"])).toBeGreaterThanOrEqual(4.5);
     }
@@ -101,7 +102,7 @@ describe("the derived tokens", () => {
     expect(p["--theme-light-accent"]).toBe("#0369a1");
     expect(p["--theme-dark-accent"]).toMatch(/^#[0-9a-f]{6}$/);
     expect(p["--theme-light-kind-process"]).toBe("initial");
-    expect(ALL_PROPERTIES).toHaveLength(2 * Object.values(TOKENS).flat().length + 1);
+    expect(ALL_PROPERTIES).toHaveLength(2 * (Object.values(TOKENS).flat().length + SERVICE_TOKENS.length) + 1);
     for (const t of ["--theme-light-ocean-35", "--theme-dark-sky-10", "--theme-light-text", "--theme-dark-bar", "--theme-light-search-mark", "--theme-dark-quiet"]) expect(ALL_PROPERTIES).toContain(t);
     expect(p[FONT_PROPERTY]).toBe("initial");
     expect(lookProperties({ font: "inter" })[FONT_PROPERTY]).toBe(FONT_FAMILY.inter);
@@ -224,7 +225,7 @@ describe("buttons and states", () => {
       for (const mode of ["light", "dark"] as const) {
         const t = d.tokens[mode], s = SURFACES[mode];
         const bgs = mode === "dark" ? [s.bg, s.surface, s.surface2, ...BAR] : [s.bg, s.surface, s.surface2];
-        expect(Object.keys(t).sort()).toEqual([...TOKENS.mainButton, ...TOKENS.otherButtons, ...STATE_PARTS.flatMap((p) => TOKENS[p])].sort());
+        expect(Object.keys(t).sort()).toEqual([...TOKENS.mainButton, ...TOKENS.otherButtons, ...STATE_PARTS.flatMap((p) => TOKENS[p]), ...SERVICE_TOKENS].sort());
         expect(contrast(t["action-ink"], t["action-fill"]), `${c} ${mode}`).toBeGreaterThanOrEqual(4.5);
         expect(contrast(t["action-fill"], s.surface), `${c} ${mode}`).toBeGreaterThanOrEqual(FILL_MIN);
         expect(min(t["action-other"], [...bgs, t["action-other-soft"]]), `${c} ${mode}`).toBeGreaterThanOrEqual(4.5);
