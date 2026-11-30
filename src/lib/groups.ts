@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import { charCount, validWebLink } from "./richText";
 import type { Catalog, Contacts, Domain, Pillar, Platform, Practice, Team, Tribe } from "../types";
 import type { GroupKind, GroupRank } from "./members";
@@ -222,7 +223,7 @@ export function withScheme(v: string): string {
  * whether an entry is theirs.
  */
 export function ownFirst<T extends { id: string; name: string }>(rows: T[], mine: (id: string) => boolean): T[] {
-  return [...rows].sort((a, b) => Number(mine(b.id)) - Number(mine(a.id)) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id.localeCompare(b.id));
+  return [...rows].sort((a, b) => Number(mine(b.id)) - Number(mine(a.id)) || compareNames(a.name, b.name) || a.id.localeCompare(b.id));
 }
 
 /** What adding somebody answered, in words: the server's note as information, about oneself in the second person. */
@@ -259,7 +260,7 @@ export const tribeOf = (c: Pick<Catalog, "tribes">, pillar: { tribe?: string } |
 export const domainOf = (c: Pick<Catalog, "domains">, tribe: { domain?: string } | undefined): Domain | undefined => findIn(c.domains, tribe?.domain);
 
 const byName = (a: { id: string; name: string }, b: { id: string; name: string }) =>
-  a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id.localeCompare(b.id);
+  compareNames(a.name, b.name) || a.id.localeCompare(b.id);
 
 /** The teams that name a pillar, by name. */
 export const teamsOfPillar = (c: Pick<Catalog, "teams">, id: string): Team[] => c.teams.filter((t) => t.pillar === id).sort(byName);

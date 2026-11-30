@@ -57,7 +57,7 @@ export function ServiceCard({ service, team, heading = "h2" }: { service: Servic
  */
 export function RequestButton({ service, size }: { service: Service; size?: "small" | "primary" }) {
   return (
-    <a className={`btn ${size ?? ""} svc-request`.replace(/\s+/g, " ").trim()} href={service.form} target="_blank" rel="noopener noreferrer" aria-label={formName(service)}>
+    <a className={`btn ${size ?? ""} svc-request typed-words`.replace(/\s+/g, " ").trim()} href={service.form} target="_blank" rel="noopener noreferrer" aria-label={formName(service)}>
       {formWords(service)}<ExternalLink size={size === "small" ? 13 : 15} aria-hidden="true" />
     </a>
   );

@@ -110,3 +110,19 @@ describe("a long skill as the app shows it", () => {
     expect(out).toContain("<li>Comply with 10.</li>");
   });
 });
+
+describe("extra guidance under its section", () => {
+  it("puts its highest heading one level under the section's heading, as the generator does in the file", async () => {
+    const { guidanceBase, topHeading } = await import("../markdown");
+    expect(topHeading("# Top\n\n###### Six\n\n```\n# not a heading\n```")).toBe(1);
+    expect(topHeading("text\n=====\n")).toBe(1);
+    expect(topHeading("text\n---\n")).toBe(2);
+    expect(topHeading("- item\n---\n")).toBe(0);
+    expect(topHeading("No heading at all")).toBe(0);
+    // under the h3 of the Skills tab: "# Top" is h4, "###### Six" stays h6 at most
+    expect(guidanceBase("# Top\n\n###### Six", 3)).toBe(4);
+    expect(html("# Top\n\n## Next", guidanceBase("# Top\n\n## Next", 3))).toContain("<h4 class=\"md-h md-h1\">Top</h4>\n<h5 class=\"md-h md-h2\">Next</h5>");
+    // a text whose highest heading is ### is shown the same way: its ### under the section
+    expect(html("### Three", guidanceBase("### Three", 3))).toContain('<h4 class="md-h md-h3">Three</h4>');
+  });
+});

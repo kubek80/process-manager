@@ -27,3 +27,6 @@ export function sortedPlaces<P extends { key: string }>(places: P[]): P[] {
   const at = (k: string) => { const i = (PLACE_ORDER as readonly string[]).indexOf(k); return i < 0 ? PLACE_ORDER.length : i; };
   return places.map((p, i) => ({ p, i })).sort((a, b) => at(a.p.key) - at(b.p.key) || a.i - b.i).map((x) => x.p);
 }
+
+/** A word with its article, as a sentence needs it: "an architecture", "an environment", "a tool". */
+export const aWord = (word: string): string => `${/^[aeiou]/i.test(word.trim()) ? "an" : "a"} ${word.trim()}`;

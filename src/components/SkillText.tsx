@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Bot, Sparkles } from "lucide-react";
-import { Loading } from "./ui";
 import { usePrinting } from "../lib/media";
+import { onDemand } from "./OnDemand";
 
-// the Markdown renderer is loaded only where a skill is shown
-const Markdown = lazy(() => import("./Markdown"));
+// the Markdown renderer is loaded only where a skill is shown; when it cannot be, the box says so
+// and shows the text as it is, as Source does
+const Markdown = onDemand(() => import("./Markdown"), "The formatted text");
 
 export type SkillView = "formatted" | "source";
 const VIEW_KEY = "pm:skill-view";
@@ -16,7 +17,7 @@ export function rememberedSkillView(): SkillView {
 
 /** Markdown as formatted text, loaded on demand (front matter off, e.g. for extra guidance). */
 export function MarkdownText({ text, base = 4, frontMatter = false }: { text: string; base?: number; frontMatter?: boolean }) {
-  return <Suspense fallback={<Loading />}><Markdown text={text} base={base} frontMatter={frontMatter} /></Suspense>;
+  return <Markdown text={text} base={base} frontMatter={frontMatter} failed={<pre className="skill-content skill-as-text">{text}</pre>} />;
 }
 
 /**

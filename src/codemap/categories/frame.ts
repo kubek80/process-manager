@@ -86,7 +86,7 @@ export const frame: CodeCategory = {
       requirements: [
         { text: "`startLook()` runs when the module loads, before `createRoot` renders: moving it into a component would draw one frame in the default colours.", at: "startLook();" },
         { text: "The lists are two places, Teams and Tools; a list's page, and the page of a team, platform, practice, pillar, tribe or domain, is marked as the place of its list (`placeOfView`).", at: "const here = route.page === \"catalog\" ? `catalog:${placeOfView(route)}` : route.page;" },
-        { text: "An address that is not the right one is replaced by the right one (`correctedAddress` in `store.ts`), in place and never as a new step of the history: an address of the lists under the other place, of an unknown list, the older `#/catalog…` and `#/admin/lists…` (`correctedListsAddress`), and the words of an earlier version (`#/processes`, `type=process`, `pattern=<id>`, `#/tools/patterns`, `#/requests?kind=process`). It is worked out from the address the browser shows at that moment, so a quick second move is never undone; the corrected address is right, so it is never replaced again, and Admin's unsaved changes stay (one page, no remount). Tests: `groups.test.ts`, `addresses.test.ts`, `e2e/places.spec.ts`, `e2e/addresses.spec.ts`.", at: "correctAddressInPlace();" },
+        { text: "An address that is not the right one is replaced by the right one (`correctedAddress` in `store.ts`), in place and never as a new step of the history: an address of the lists under the other place, of an unknown list, the older `#/catalog…` and `#/admin/lists…` (`correctedListsAddress`), and the words of an earlier version (`#/processes`, `type=process`, `pattern=<id>`, `#/tools/patterns`, `#/requests?kind=process`). It is worked out from the address the browser shows at that moment, so a quick second move is never undone; the corrected address is right, so it is never replaced again, and Admin's unsaved changes stay (one page, no remount). Tests: `groups.test.ts`, `addresses.test.ts`, `e2e/places.spec.ts`, `e2e/addresses.spec.ts`. For a reader of an installation without architectures, an address of their list is Tools.", at: "correctAddressInPlace({ noArchitectures });" },
         { text: "Admin appears among the places only for `canOpenAdmin`; hiding it is a courtesy, `/api/admin/…` is refused by the server for everybody else.", at: "...(canOpenAdmin(perms) ? [{ key: \"admin\"" },
         { text: "A refresh that overlaps one of this tab's own saves is thrown away; without it the old version would come back on screen and the next save would be refused as made from an outdated version.", at: "if (writes.current !== started) return { p, s, c };" },
         { text: "Coming back to the tab refetches only after 20 seconds and only while visible, so switching windows quickly does not flood the server.", at: "if (document.visibilityState !== \"visible\" || Date.now() - loadedAt.current < REFRESH_AFTER_MS) return;" },
@@ -132,17 +132,36 @@ export const frame: CodeCategory = {
       requirements: [
         { text: "`--stuck-top` / `--stuck-bottom` are the real heights of what sticks across the page (the top bar, the tabs, Admin's save bar, Theming's bar); `html { scroll-padding }` in styles.css keeps whatever takes focus clear of them, and the rule beside it keeps what is inside a stuck bar from being scrolled out from under the bar itself (the same list, held equal by `stuck.test.ts`); an element's own `scroll-margin-top` is only breathing room. `e2e/keyboard.spec.ts` checks it forwards and backwards on the main screens at 200 %, a laptop and a phone.", at: "export const STUCK = " },
         { text: "When the element with the keyboard is taken off the page by what it did, the keyboard goes to the same control drawn again (`data-focus-key`, else role and name), else a fallback the place names (`data-focus-fallback`), else the first control around it; never left on the page itself.", at: "if (was.isConnected && !(was as HTMLButtonElement).disabled) return;" },
-        { text: "A new page (not the same page changed in place) puts the keyboard on its h1, without scrolling; coming back with Back or Forward, on what had it when the person left.", at: "export function focusNewPage(address: string) {" },
+        { text: "A bar fixed to the window counts as a top or a bottom bar by where it really is (its rectangle against the window), never by its computed `top`, which a fixed bar always has: the View-as band at the bottom is `--stuck-bottom`, also when it wraps to four lines. `e2e/keyboard.spec.ts` walks the main screens while viewing as a person with a long address at 1366, 390 and 320.", at: "if (r.top + r.height / 2 > innerHeight / 2) b = Math.max(b, innerHeight - r.top);" },
+        { text: "A new page (not the same page changed in place) puts the keyboard on its h1 and brings it into view; coming back with Back or Forward, on what had it when the person left. A page whose code or content comes late is waited for (`NEW_PAGE_WAIT_MS`), unless the person or the page moved the keyboard meanwhile.", at: "export function focusNewPage(address: string) {" },
       ],
       tests: ["src/lib/__tests__/stuck.test.ts", "e2e/keyboard.spec.ts", "e2e/assistive.spec.ts"],
     },
     {
       path: "src/lib/announce.ts",
-      role: "The one announcer: two live regions written into index.html (polite, assertive), there from the first paint and never removed; every message a person should hear is written into them (`announce`), the same words never twice in a row within a moment.",
+      role: "The one announcer: two live regions written into index.html (polite, assertive), there from the first paint and never removed; every message a person should hear is written into them (`announce`); one event is said once, a second press is heard again, also when it fails in the same words. `sentences` is the one way a message's parts are joined.",
       requirements: [
         { text: "The region is emptied, then filled a moment later, so that a change is heard; a message's own element is never a status born with its words.", at: "timer = setTimeout(() => { region.textContent = words; }, 60);" },
+        { text: "The parts of a message are sentences joined by one space, each ending with its own full stop: never \". .\".", at: "export function sentences(" },
       ],
-      tests: ["src/lib/__tests__/announce.test.ts", "e2e/assistive.spec.ts"],
+      tests: ["src/lib/__tests__/announce.test.ts", "src/lib/__tests__/round7.test.ts", "e2e/assistive.spec.ts"],
+    },
+    {
+      path: "src/components/OnDemand.tsx",
+      role: "The one loader for code fetched only when it is needed (the description editor, the formatted skill, the JSON view, the AI chat, the code map, the app's pages): a part that cannot be fetched fails alone in the box that needed it, with what can stand in for it under its message, and Try again fetches it afresh.",
+      requirements: [
+        { text: "A failed fetch is never kept: the next try fetches again, under an address of its own (a browser keeps a failed module under its address).", at: "pending = null; // never kept: the next try fetches again" },
+        { text: "After a second failure the box says that reloading the page will help, and what to do first when there is unsaved work.", at: "It still could not be loaded. Reloading the page will help." },
+      ],
+      tests: ["e2e/loading.spec.ts"],
+    },
+    {
+      path: "src/lib/order.ts",
+      role: "The one order of names and titles: numbers inside a name by their value, capitals and accents not deciding before the letters, the language fixed, not the browser's.",
+      requirements: [
+        { text: "One compare function for every list, page and chooser that orders by name or title.", at: "export const compareNames = " },
+      ],
+      tests: ["src/lib/__tests__/round7.test.ts"],
     },
     {
       path: "src/lib/fieldNames.ts",

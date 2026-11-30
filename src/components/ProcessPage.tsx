@@ -148,7 +148,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
       <div className="tabs-row">
         <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["flow", "Map", Workflow], ["list", "Checklist", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, open:</span><span className="tab-count">{openCount(feedback)}</span></>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, </span><span className="tab-count">{openCount(feedback)}</span><span className="sr-only"> open</span></>}</button>
           ))}
         </div>
         {view === "flow" && hint.show && !step && (
@@ -208,7 +208,7 @@ export function PrereqGrid({ process, all, hasPre, tickPre, compact }: {
               : <span className="tick" aria-hidden="true" />}
             <div>
               <strong>{q.title || "(no name yet)"}</strong>
-              {q.description && !(compact && q.processId) && <p>{q.description}</p>}
+              {q.description && !(compact && q.processId) && <p className="typed">{q.description}</p>}
               {q.url && <a href={q.url} target="_blank" rel="noopener noreferrer">More information<ArrowUpRight size={13} /></a>}
               {q.processId && (
                 <button className="prereq-link" onClick={() => src && go({ page: "process", id: src.id, tab: "flow" })} disabled={!src || !tickPre}>

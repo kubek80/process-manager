@@ -14,6 +14,7 @@ import { hasErrors, validateProcess, validateStandard } from "../lib/validate";
 import { openCount } from "./Feedback";
 import { DocCard, Marked } from "./DocCard";
 import { needsReview } from "../lib/lifecycle";
+import { searchedWords } from "./Lists";
 import { AskForIt, bookmarksUnknown, ChosenFilters, engagementKnown, FilterPanel, OrderControls, Pager, profileChosen, ResultsBar, ResultsFoot, SearchBox, toResults, TypeTabs, useLinkFilters, type Chosen, type FlagControl } from "./Lists";
 import { findServices } from "../lib/services";
 import "../search.css";
@@ -272,7 +273,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
 
   return (
     <div className="page search-page">
-      <h1 className="sr-only">Search standards, services and patterns</h1>
+      <h1 className="sr-only">Search {searchedWords((catalog.services ?? []).length > 0)}</h1>
       <div className="search-head">
         <SearchBox big value={text} onChange={type} onSubmit={submit} autoFocus={!q && !chosen.length} />
         {offered && <SearchModeSwitch mode={mode} onChange={setMode} provider={providerOf(me.search?.provider)} />}

@@ -17,7 +17,7 @@ import HardBreak from "@tiptap/extension-hard-break";
 import Link from "@tiptap/extension-link";
 import { Dropcursor, Gapcursor, Placeholder, UndoRedo } from "@tiptap/extensions";
 import { Bold as BoldIcon, Code as CodeIcon, Heading3, Heading4, Italic as ItalicIcon, Link2, List, ListOrdered, Quote, Redo2, SquareCode, Undo2 } from "lucide-react";
-import { cleanRichHtml, validHref } from "../lib/richText";
+import { charCount, cleanRichHtml, thousands, validHref } from "../lib/richText";
 import { headingPrompt } from "../lib/services";
 import "../services.css";
 
@@ -76,6 +76,7 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
   disabled?: string;
 }) {
   const sent = useRef(value); // what this editor last gave the page
+  const typed = useRef(false); // whether the person changed the text since it was last shown
   const linkId = useId();
   const editor = useEditor({
     injectCSS: false,
@@ -105,6 +106,7 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
     onUpdate: ({ editor: e }) => {
       const html = cleanRichHtml(e.getHTML());
       sent.current = html;
+      typed.current = true;
       onChange(html);
     },
   });
@@ -113,6 +115,7 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
   useEffect(() => {
     if (!editor || value === sent.current) return;
     sent.current = value;
+    typed.current = false;
     editor.commands.setContent(value || "", { emitUpdate: false });
     const now = editor.state;
     editor.view.updateState(EditorState.create({ doc: now.doc, plugins: now.plugins, selection: now.selection }));
@@ -169,7 +172,9 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
   };
   const typedLink = (linking ?? "").trim();
   const fixedLink = linkOf(typedLink);
-  const length = cleanRichHtml(editor.getHTML()).length;
+  // counted as the server counts (characters of what is stored), and what was stored, until it is
+  // changed: the editor's own way of writing the same text is never "to fix" just for being opened
+  const length = charCount(typed.current ? cleanRichHtml(editor.getHTML()) : value);
   return (
     <div className="rich-editor" onFocus={() => setWithin(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setWithin(false); }}>
       {/* the groups wrap together on a narrow screen, never one button apart from its group */}
@@ -212,7 +217,7 @@ export default function RichEditor({ value, onChange, labelledBy, max, disabled 
         </form>
       )}
       <EditorContent editor={editor} />
-      <span className={`rich-count ${length > max ? "over" : ""}`.trim()}>{length > max ? `${length} of ${max} characters with the formatting: shorten it` : `${length} of ${max} characters with the formatting`}</span>
+      <span className={`rich-count ${length > max ? "over" : ""}`.trim()}>{length > max ? `${thousands(length)} of ${thousands(max)} characters with the formatting: shorten it` : `${thousands(length)} of ${thousands(max)} characters with the formatting`}</span>
     </div>
   );
 }

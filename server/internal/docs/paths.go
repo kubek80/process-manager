@@ -45,26 +45,59 @@ func OtherNames(n Named) []string {
 // name, whatever its case, so that a search or an agent can tell which path is meant. In the
 // app's words (otherNameClashes in src/lib/paths.ts).
 func otherNameClashes(paths []Named) []string {
-	return nameClashes("paths", "path", "paths", paths)
+	return nameClashes("paths", "path", "paths", paths, false)
 }
 
 // otherPatternNameClashes: the same for the architecture patterns (patternNameClashes in
 // src/lib/patterns.ts).
 func otherPatternNameClashes(patterns []Named) []string {
-	return nameClashes("patterns", "architecture", "architectures", patterns)
+	return nameClashes("patterns", "architecture", "architectures", patterns, true)
 }
 
 // otherServiceNameClashes: the same for the services (otherNameClashes with the noun "service"
 // in src/lib/validate.ts).
 func otherServiceNameClashes(services []Named) []string {
-	return nameClashes("services", "service", "services", services)
+	return nameClashes("services", "service", "services", services, true)
 }
 
-func nameClashes(key, one, many string, entries []Named) []string {
+// nameClashes: the clashes of names in one list, in the app's words (otherNameClashes in
+// src/lib/paths.ts). Names are compared without case and outer spaces; accents stay different
+// ("Café" is not "Cafe"). Two entries of a list whose names must tell them apart (`unique`: the
+// services and the architectures, never the teams or tools, whose names may repeat in a real
+// organisation) may not have the same name; inside one entry, an other name is not its own name
+// and not given twice.
+func nameClashes(key, one, many string, entries []Named, unique bool) []string {
 	var out []string
 	k := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
 	for i, e := range entries {
-		for _, also := range OtherNames(e) {
+		if unique && k(e.Name) != "" {
+			for j := 0; j < i; j++ {
+				if k(entries[j].Name) == k(e.Name) {
+					out = append(out, fmt.Sprintf("%s[%d].name: Two %s are named “%s”: give one of them another name.", key, i, many, strings.TrimSpace(e.Name)))
+					break
+				}
+			}
+		}
+		// as typed: "Firewall " and "Firewall" are the same name twice (the same words twice are the format's own rule)
+		raw := e.AlsoCalled
+		for a, also := range raw {
+			if k(also) == "" {
+				continue
+			}
+			if k(also) == k(e.Name) {
+				out = append(out, fmt.Sprintf("%s[%d].alsoCalled: The %s “%s” is also called “%s”, which is its own name: take it off.", key, i, one, e.Name, strings.TrimSpace(also)))
+				continue
+			}
+			twice := false
+			for _, b := range raw[:a] {
+				twice = twice || (k(b) == k(also) && b != also)
+			}
+			if twice {
+				out = append(out, fmt.Sprintf("%s[%d].alsoCalled: The %s “%s” is also called “%s” twice: keep it once.", key, i, one, e.Name, strings.TrimSpace(also)))
+			}
+		}
+		others := OtherNames(e)
+		for _, also := range others {
 			for j, o := range entries {
 				if j == i {
 					continue

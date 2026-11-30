@@ -82,8 +82,11 @@ export function HomePage({ processes, standards, feedback, meta }: {
       <div className="home-layout">
         <div className="home-main">
           <section className="home-search" aria-labelledby="home-title">
-            <h1 id="home-title">Find a standard, a service or a pattern</h1>
-            <p className="lead">The rules your work must meet, what other teams do for you when you ask, and how to get something done yourself, step by step.</p>
+            {/* services are promised only when there are any */}
+            <h1 id="home-title">{nServices > 0 ? "Find a standard, a service or a pattern" : "Find a standard or a pattern"}</h1>
+            <p className="lead">{nServices > 0
+              ? "The rules your work must meet, what other teams do for you when you ask, and how to get something done yourself, step by step."
+              : "The rules your work must meet, and how to get something done yourself, step by step."}</p>
             <SearchBox big autoFocus value={text} onChange={setText} onSubmit={startSearch} />
           </section>
 

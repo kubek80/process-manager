@@ -324,8 +324,8 @@ export type AdminSection = "access" | "lists" | "skills" | "health" | "activity"
  * `src/lib/codemap.ts`). An unknown category or file is kept: the page says it is not there.
  */
 export interface CodeView { category?: string; file?: string; q?: string; at?: string }
-/** What the list of services shows: the words searched for and the team chosen (`#/services?q=dns&team=dns-team`). */
-export interface ServicesView { q?: string; team?: string }
+/** What the list of services shows: the words searched for, the team chosen and the page (`#/services?q=dns&team=dns-team&page=2`). */
+export interface ServicesView { q?: string; team?: string; at?: number }
 /** `item` is the step or the requirement that is open, so that a link can point at one. */
 export type Route =
   | { page: "home" } | ({ page: "search" } & SearchState)
@@ -390,6 +390,7 @@ function parseServicesQuery(query: string): ServicesView {
   for (const part of query.split("&")) {
     if (part.startsWith("q=")) { const q = decode(part.slice(2)); if (q.trim()) v.q = q; }
     if (part.startsWith("team=")) { const t = decodePart(part.slice(5)).trim(); if (/^[a-z0-9-]+$/.test(t)) v.team = t; }
+    if (part.startsWith("page=")) { const n = Number(part.slice(5)); if (Number.isInteger(n) && n > 1) v.at = n; }
   }
   return v;
 }
@@ -769,7 +770,7 @@ export const href = (r: Route): string => {
     case "pillar": case "tribe": case "domain": return `#/${r.page}/${r.id}`;
     case "architecture": return `#/architecture/${r.id}`;
     case "services": {
-      const q = [r.q?.trim() ? `q=${encodeURIComponent(r.q)}` : "", r.team ? `team=${encodeURIComponent(r.team)}` : ""].filter(Boolean).join("&");
+      const q = [r.q?.trim() ? `q=${encodeURIComponent(r.q)}` : "", r.team ? `team=${encodeURIComponent(r.team)}` : "", r.at && r.at > 1 ? `page=${r.at}` : ""].filter(Boolean).join("&");
       return `#/services${q ? `?${q}` : ""}`;
     }
     case "service": return `#/service/${r.id}`;
@@ -801,7 +802,12 @@ export function correctedListsAddress(hash: string): string | null {
  * of the lists (`correctedListsAddress`, also `#/tools/patterns/…`). Null when the address is
  * right already, so that a correction is never corrected again.
  */
-export function correctedAddress(hash: string): string | null {
+export function correctedAddress(hash: string, here: { noArchitectures?: boolean } = {}): string | null {
+  // an installation without architectures has no such list for readers: its address is Tools
+  if (here.noArchitectures) {
+    const r = parse(hash);
+    if (r.page === "catalog" && r.list === "patterns") return "#/tools";
+  }
   const lists = correctedListsAddress(hash);
   if (lists) return lists;
   // a reader's page with a word for a tab it does not have (`#/p/x/checklist`): the tab it means, or the first
@@ -824,8 +830,8 @@ export const go = (r: Route, opts: { replace?: boolean } = {}) => { void moveTo(
  * history). Worked out from the address itself, not from a route read earlier: the address may
  * have moved on since.
  */
-export function correctAddressInPlace(): void {
-  const right = correctedAddress(location.hash);
+export function correctAddressInPlace(here: { noArchitectures?: boolean } = {}): void {
+  const right = correctedAddress(location.hash, here);
   if (right) void moveTo(right, true);
 }
 

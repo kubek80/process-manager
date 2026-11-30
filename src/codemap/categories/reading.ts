@@ -376,7 +376,7 @@ export const reading: CodeCategory = {
       path: "src/components/SkillText.tsx",
       role: "The text of a skill or review agent wherever it is shown (the Skills tab, Admin › Skills, the workbench): Formatted, which opens, or Source, the whole file exactly as downloaded. The choice is a person's own default in this browser (`pm:skill-view`), never in the address; printing always prints the formatted text. Loads the Markdown renderer only when a skill is shown.",
       requirements: [
-        { text: "The renderer is loaded on demand, so no page without a skill carries it.", at: "const Markdown = lazy(() => import(\"./Markdown\"));" },
+        { text: "The renderer is loaded on demand, so no page without a skill carries it, through the one loader (`onDemand`): when it cannot be fetched the box says so and shows the text as it is, as Source does.", at: "const Markdown = onDemand(() => import(\"./Markdown\"), \"The formatted text\");" },
         { text: "Source is the whole file as downloaded, front matter included.", at: "? <pre className=\"skill-content\" tabIndex={0} aria-label={label}>{text}</pre>" },
       ],
       tests: ["e2e/skills.spec.ts", "e2e/workbench.spec.ts"],

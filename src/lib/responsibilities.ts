@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import type { Feedback, FeedbackByTarget, Perms, Process, Standard, TargetKind } from "../types";
 import { reviewOf, statusOf, type Dates, type ReviewInfo } from "./lifecycle";
 import { canPublish } from "./rights";
@@ -123,7 +124,7 @@ export function responsibilities(perms: Perms, only: string | null, processes: P
     ...processes.map((p) => item("process", p)),
     ...standards.map((s) => item("standard", s)),
   ].filter((o): o is Owned => o !== null)
-    .sort((a, b) => first(a).localeCompare(first(b)) || a.doc.title.localeCompare(b.doc.title));
+    .sort((a, b) => first(a).localeCompare(first(b)) || compareNames(a.doc.title, b.doc.title));
 
   const tasks: Task[] = [];
   for (const o of owned) {
@@ -148,7 +149,7 @@ export function responsibilities(perms: Perms, only: string | null, processes: P
   tasks.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)
     || (a.kind === "feedback" ? (a.feedback?.createdAt ?? "").localeCompare(b.feedback?.createdAt ?? "")
       : a.kind === "publish" ? (a.by?.at ?? "").localeCompare(b.by?.at ?? "") : due(a) - due(b))
-    || a.item.doc.title.localeCompare(b.item.doc.title));
+    || compareNames(a.item.doc.title, b.item.doc.title));
   return { owned, tasks };
 }
 

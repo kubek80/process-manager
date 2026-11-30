@@ -115,6 +115,7 @@
 .list-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-3); }
 
 /* ---------- the cards ---------- */
+.cards > li { min-width: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .card { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px 8px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-1); transition: box-shadow .15s, border-color .15s; }
 @media (hover: hover) { .card:hover { box-shadow: var(--shadow-2); border-color: var(--line-strong); } }

@@ -203,6 +203,9 @@ kbd.key { display: inline-block; padding: 0 5px; border: 1px solid var(--line-st
 /* the way back, the kind and who owns it share the first line: no row of their own for each */
 .doc-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-height: 26px; color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); }
 .doc-kicker .back { margin: 0 4px 0 0; padding-right: 14px; border-right: 1px solid var(--line); }
+/* who owns or performs it may be one long word: it wraps under the rest, never past the page */
+.doc-kicker > * { min-width: 0; max-width: 100%; }
+.doc-kicker .doc-owner .fact-text { white-space: normal; }
 .doc-marks { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .doc-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin-top: 6px; }
 .doc-head-text { flex: 1 1 520px; min-width: 0; display: grid; gap: 6px; }

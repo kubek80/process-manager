@@ -1,5 +1,6 @@
-import { KIND_ORDER } from "../lib/kinds";
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { compareNames } from "../lib/order";
+import { aWord, KIND_ORDER } from "../lib/kinds";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Boxes, CircleAlert, Code2, Compass, ConciergeBell, Server, ExternalLink, Layers, Network, Plus, Search, Shapes, Signpost, Tag, Trash2, Users, UsersRound, Wrench, Columns3 } from "lucide-react";
 import type { Catalog, Contacts, Issue, Membership, PathSymbol, Process, Standard } from "../types";
 import { PATH_SYMBOLS, PathMark, PathSymbolIcon } from "./marks";
@@ -23,12 +24,16 @@ import { checkerSummary, issueText, listIssueField, listIssuePlace, refusalText 
 import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
 import { addressedList, searchStays, tabAfterKey } from "../lib/listTabs";
 import { Field, IssueList, notify, unavailable, useScrollFade } from "./ui";
+import { onDemand } from "./OnDemand";
+import { RichText } from "./RichText";
 import { focusSoon } from "../lib/focus";
 import { announce } from "../lib/announce";
 import { plainOfHtml, RICH_MAX } from "../lib/richText";
 import { USUAL_HEADINGS } from "../lib/services";
 // the editor of a service's description is loaded only where it is used: Admin › Services
-const RichEditor = lazy(() => import("./RichEditor"));
+// the editor is fetched only here; when it cannot be, only this box says so: the description shows
+// as it is stored, the rest of the lists' one draft stays, and Save still works
+const RichEditor = onDemand(() => import("./RichEditor"), "The editor of the description", { loading: <p className="muted small">Loading the editor…</p> });
 
 type Key = "teams" | "pillars" | "tribes" | "domains" | "practices" | "platforms" | "categories" | "tools" | "patterns" | "tiers" | "paths" | "environments" | "languages" | "services";
 type Row = { id: string; name: string; contact?: string; contacts?: Contacts; url?: string; description?: string; icon?: string; symbol?: PathSymbol; alsoCalled?: string[]; pillar?: string; tribe?: string; domain?: string;
@@ -224,7 +229,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   useEffect(() => {
     if (!d.error) return;
     removedNotes.current.forEach((n) => notify.dismiss(n)); removedNotes.current = [];
-    notify.error("The lists could not be saved.", refusalText(d.error, "lists", clean)); d.clearError();
+    notify.error("The lists could not be saved.", refusalText(d.error, "lists", clean), undefined, "lists-save"); d.clearError();
   }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
   const [key, setKeyHere] = useState<Key>(routeList ?? PLACE_LISTS[routePlace ?? "teams"][0]);
   const [selected, setSelectedHere] = useState<string | null>(routeId ?? null);
@@ -309,7 +314,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const onlyHidden = !!drafted?.hidden && draftCount === drafted.hidden && !uses.length;
   // the teams of a tribe, the tribes of a domain, as the lists now have them
   const inner = INNER[key];
-  const innerOf = (id: string) => (inner ? ((draft[inner.of] ?? []) as Row[]).filter((r) => r[inner.field] === id).sort((a, b) => a.name.localeCompare(b.name)) : []);
+  const innerOf = (id: string) => (inner ? ((draft[inner.of] ?? []) as Row[]).filter((r) => r[inner.field] === id).sort((a, b) => compareNames(a.name, b.name)) : []);
   const grouped = current ? innerOf(current.id) : [];
   // people who are still members: the server refuses to remove an entry that roles point to
   const stillMembers = current && GROUP_OF[key] && members ? membersOf(members, GROUP_OF[key]!, current.id).length + membersOf(members, GROUP_OF[key]!, current.id, "member").length : 0;
@@ -351,7 +356,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     setSelected(next[Math.min(at, next.length - 1)]?.id ?? null);
     // the keyboard goes to the entry now shown in the list, never onto the next entry's Remove
     focusSoon(() => listBox.current?.querySelector<HTMLElement>(".cat-item.on") ?? listBox.current?.querySelector<HTMLElement>(".cat-list-bar input"));
-    removedNotes.current.push(notify.info(`${entry.name || `The ${KINDS[list].noun}`} removed`, {
+    removedNotes.current.push(notify.info(entry.name?.trim() ? `${entry.name.trim()} removed` : `The new ${KINDS[list].noun}, not yet named, removed`, {
       label: "Undo",
       run: () => {
         const now = latest.current, have = (now[list] ?? []) as Row[];
@@ -489,7 +494,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
             {dirty && <span className="cat-save-text" role="status"><b>Unsaved changes</b> to the lists</span>}
             <SaveBar d={d} editor blocked={viewOnly || (hasErrors(issues) ? "Fix the problems first" : undefined)}
               toFix={hasErrors(issues) ? { count: issues.filter((i) => i.level === "error").length, onShow: showIssues } : undefined}
-              onSaved={() => notify.info(`Saved. Everyone sees the change${place === "services" ? " on Services" : ""} now.`)} />
+              onSaved={() => notify.info(`Saved. Everyone sees the change${place === "services" ? " on Services" : ""} now.`, undefined, undefined, "lists-save")} />
           </div>
         )}
       </div>
@@ -510,10 +515,11 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
             {editor && <button className="btn" disabled={!!viewOnly} title={viewOnly || undefined} onClick={() => { setAdding(true); setNewName(""); }}><Plus size={16} />New {kind.noun}</button>}
           </div>
           {/* what the number beside each entry is, in words a finger can read (no title to point at) */}
-          <p className="cat-list-note">{inner ? `The number is how many ${inner.many} are in each.`
+          {/* with no entries there is no number to explain */}
+          {rows.length > 0 && <p className="cat-list-note">{inner ? `The number is how many ${inner.many} are in each.`
             : key === "services" ? "The number is how many patterns request each, drafts included."
             : key === "tools" ? "The number is how many patterns have steps done in each, drafts included."
-            : "The number is how many standards and patterns use each, drafts included."}</p>
+            : "The number is how many standards and patterns use each, drafts included."}</p>}
           {sections ? (
             <div className="cat-sections">
               {sections.map((sec, i) => (
@@ -749,7 +755,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               )}
             </>
           )}
-          {!adding && !current && <p className="muted cat-empty">Select a {kind.noun} on the left{editor ? `, or add a new one` : ""}.</p>}
+          {!adding && !current && <p className="muted cat-empty">Select {aWord(kind.noun)} on the left{editor ? `, or add a new one` : ""}.</p>}
         </section>
       </div>
 
@@ -800,7 +806,7 @@ function typeUnderFirstHeading() {
  * domain") first. One it names that is no longer in the list still shows, so that it can be changed.
  */
 function GroupChoice({ field, value, options, none, onChange }: { field: "pillar" | "tribe" | "domain"; value?: string; options: Row[]; none: string; onChange: (id: string | undefined) => void }) {
-  const sorted = [...options].sort((a, b) => a.name.localeCompare(b.name));
+  const sorted = [...options].sort((a, b) => compareNames(a.name, b.name));
   return (
     <select data-field={field} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
       <option value="">{none}</option>
@@ -881,9 +887,11 @@ function ServiceFields({ value, teams, onChange, blocked }: { value: Row; teams:
       </Field>
       <div className="field">
         <span className="field-label" id={`desc-${value.id}`}>Description{" "}<em aria-hidden="true">What people get, what to prepare, how long it takes. Pictures cannot be added.</em></span>
-        <Suspense fallback={<p className="muted small">Loading the editor…</p>}>
-          <RichEditor value={value.description ?? ""} labelledBy={`desc-${value.id}`} max={RICH_MAX} disabled={blocked} onChange={(html) => onChange({ description: html || undefined })} />
-        </Suspense>
+        <RichEditor value={value.description ?? ""} labelledBy={`desc-${value.id}`} max={RICH_MAX} disabled={blocked} onChange={(html) => onChange({ description: html || undefined })}
+          unsaved="Save the lists first: your other changes are kept until then."
+          failed={value.description?.trim()
+            ? <div className="rich-as-stored"><p className="muted small">The description as it is stored. It cannot be changed until the editor is loaded; everything else can be changed and saved.</p><RichText html={value.description} /></div>
+            : <p className="muted small">No description yet. It can be written once the editor is loaded; everything else can be changed and saved.</p>} />
         {/* offered, not filled in: the headings every sample service uses */}
         {!plainOfHtml(value.description).trim() && (
           <p className="field-suggestion">Suggested: describe {named}: what people get, what to prepare, how long it takes.{" "}

@@ -66,7 +66,7 @@ func TestCheckSaysWhatAndWhere(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 	long := "<p>" + strings.Repeat("a", richtext.MaxLength) + "</p>"
-	if got := richtext.Check(long, what); !strings.HasPrefix(got, "Shorten the description of the service “DNS record change” to at most 20000 characters") {
+	if got := richtext.Check(long, what); !strings.HasPrefix(got, "Shorten the description of the service “DNS record change” to at most 20,000 characters") {
 		t.Fatalf("got %q", got)
 	}
 	if got := richtext.Check("<p>fine</p>", what); got != "" {

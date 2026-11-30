@@ -575,7 +575,7 @@ const keyFor = (label: string, context: FieldContext | undefined, ...objects: un
 export function valueByName(key: string, v: unknown, catalog?: Catalog, actors: { id: string; name: string }[] = []): unknown {
   const LISTS: Record<string, keyof Catalog> = {
     owner: "teams", teamId: "teams", tool: "tools", category: "categories", practice: "practices", platform: "platforms",
-    tiers: "tiers", environments: "environments", languages: "languages", paths: "paths", patterns: "patterns",
+    tiers: "tiers", environments: "environments", languages: "languages", paths: "paths", patterns: "patterns", service: "services",
   };
   const name = (id: unknown): unknown => {
     if (typeof id !== "string" || !id) return id;

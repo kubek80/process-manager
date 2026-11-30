@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
 import { ArrowLeft, ArrowRight, Boxes, Compass, PencilLine, Plus, Users } from "lucide-react";
 import type { DocMeta, FeedbackByTarget, Membership, Process, Standard, TargetKind, Team } from "../types";
 import { docCount, useCatalog } from "../lib/catalog";
-import { KIND_ORDER, kindNoun } from "../lib/kinds";
+import { KIND_ORDER, kindNoun, kindNouns } from "../lib/kinds";
+import { focusSoon } from "../lib/focus";
 import { belongsHeading, contactsOk, contactView, groupEntry, groupFilter, KIND_WORD, LIST_OF, partOf, tidyContacts } from "../lib/groups";
 import { GROUP, hasMembers, type GroupKind } from "../lib/members";
 import { canChangeDetails, canCreate, canManageMembers, editsAll, groupRank, newDocPlaces, ownsServiceButCannotChange } from "../lib/rights";
@@ -29,6 +30,8 @@ import "../services.css";
 const ICON: Record<GroupKind, typeof Users> = { team: Users, platform: Boxes, practice: Compass };
 /** How many of what belongs to it are shown before "Show all". */
 const FIRST = 12;
+/** With standards and patterns both, how many of each the first view shows. */
+const FIRST_EACH = 6;
 
 /**
  * The page of a team, a platform or a practice: what it is, how to reach it, who is behind it, and
@@ -67,9 +70,56 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
   const services = kind === "team" ? servicesOfTeam(catalog, id) : [];
   const owns = useMemo(() => search({ processes, standards, catalog, filters: groupFilter(kind, id), drafts: true }).results.length > 0, [processes, standards, catalog, kind, id]);
   const servicesLead = services.length > 0 && !owns;
-  const serviceLinks = services.map((s, i) => <span key={s.id}>{i > 0 ? (i === services.length - 1 ? " and " : ", ") : ""}<a href={href({ page: "service", id: s.id })}>{s.name}</a></span>);
+  // named in a sentence while they are few; many are one link to all of them on Services
+  const serviceLinks = services.length > 3
+    ? <a href={href({ page: "services", team: id })}>all {services.length} services of this team</a>
+    : services.map((s, i) => <span key={s.id}>{i > 0 ? (i === services.length - 1 ? " and " : ", ") : ""}<a href={href({ page: "service", id: s.id })}>{s.name}</a></span>);
   const reachable = !contactView(entry).none || services.length > 0;
 
+  // a team that performs many services shows the first few here, and the way to all of them on Services
+  const SERVICES_SHOWN = 6;
+  const allServices = href({ page: "services", team: id });
+  const servicesSection = services.length > 0 && (
+    <section className={`group-services ${servicesLead ? "leads" : ""}`.trim()} aria-labelledby="group-services">
+      <div>
+        <h2 id="group-services" className="group-h">Services this team performs</h2>
+        <p className="group-count">{services.length} {services.length === 1 ? "service" : "services"}</p>
+      </div>
+      {/* the services' own cards, as on Services; who performs them is this page */}
+      <ol className="cards svc-cards">
+        {services.slice(0, SERVICES_SHOWN).map((s) => <ServiceCard key={s.id} service={s} heading="h3" />)}
+      </ol>
+      {services.length > SERVICES_SHOWN && <p className="group-more"><a href={allServices}>All {services.length} services of this team</a></p>}
+      {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
+    </section>
+  );
+  const docsSection = (
+    <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
+      empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
+      tools={news.map((noun) => (
+        <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
+      ))} />
+  );
+  const reachSection = (
+    <section className="group-reach" aria-labelledby="group-reach">
+      <h2 id="group-reach" className="group-h">How to reach them</h2>
+      <ContactList entry={entry} name={entry.name} empty={services.length
+        ? <>Through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.{mayDetails ? " Use Edit details to add other ways." : ""}</>
+        : mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
+      {/* with other ways known too, the services are named as a way as well */}
+      {services.length > 0 && !contactView(entry).none && <p className="contact-services">Or through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.</p>}
+    </section>
+  );
+  const peopleSection = (
+    <section className="group-people" aria-labelledby="group-people">
+      <h2 id="group-people" className="sr-only">People</h2>
+      <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h3" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
+      {hasMembers(kind) && (
+        <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h3"
+          members={members} membersError={membersError} onChanged={reloadMembers} />
+      )}
+    </section>
+  );
   return (
     <div className="page group-page" data-group={kind}>
       <a className="back" href={href({ page: "catalog", list: LIST_OF[kind], id })}><ArrowLeft size={16} aria-hidden="true" />Teams</a>
@@ -94,89 +144,8 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
       {/* read and tabbed in the order it is seen: the wide left column first (what it looks after, or
           its services when they lead), then the right one; on a narrow screen the same order */}
       <div className="group-body">
-        {servicesLead ? <>
-        {/* a team: the services it performs, only when there are any, each with the way to ask; the
-            section has the rank of "What this team looks after", and leads the page when the team
-            looks after nothing else */}
-        {services.length > 0 && (
-          <section className={`group-services ${servicesLead ? "leads" : ""}`.trim()} aria-labelledby="group-services">
-            <div>
-              <h2 id="group-services" className="group-h">Services this team performs</h2>
-              <p className="group-count">{services.length} {services.length === 1 ? "service" : "services"}</p>
-            </div>
-            {/* the services' own cards, as on Services; who performs them is this page */}
-            <ol className="cards svc-cards">
-              {services.map((s) => <ServiceCard key={s.id} service={s} heading="h3" />)}
-            </ol>
-            {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
-          </section>
-        )}
-
-        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
-          empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
-          tools={news.map((noun) => (
-            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
-          ))} />
-        <section className="group-reach" aria-labelledby="group-reach">
-          <h2 id="group-reach" className="group-h">How to reach them</h2>
-          <ContactList entry={entry} name={entry.name} empty={services.length
-            ? <>Through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.{mayDetails ? " Use Edit details to add other ways." : ""}</>
-            : mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
-          {/* with other ways known too, the services are named as a way as well */}
-          {services.length > 0 && !contactView(entry).none && <p className="contact-services">Or through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.</p>}
-        </section>
-
-        <section className="group-people" aria-labelledby="group-people">
-          <h2 id="group-people" className="sr-only">People</h2>
-          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h3" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
-          {hasMembers(kind) && (
-            <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h3"
-              members={members} membersError={membersError} onChanged={reloadMembers} />
-          )}
-        </section>
-
-        </> : <>
-        <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} quiet={servicesLead} processes={processes} standards={standards} feedback={feedback} meta={meta}
-          empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
-          tools={news.map((noun) => (
-            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
-          ))} />
-        <section className="group-reach" aria-labelledby="group-reach">
-          <h2 id="group-reach" className="group-h">How to reach them</h2>
-          <ContactList entry={entry} name={entry.name} empty={services.length
-            ? <>Through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.{mayDetails ? " Use Edit details to add other ways." : ""}</>
-            : mayDetails ? "Nothing is known yet. Use Edit details to add how people reach them." : "Nothing is known yet about how to reach them."} />
-          {/* with other ways known too, the services are named as a way as well */}
-          {services.length > 0 && !contactView(entry).none && <p className="contact-services">Or through its {services.length === 1 ? "service" : "services"}: {serviceLinks}.</p>}
-        </section>
-
-        {/* a team: the services it performs, only when there are any, each with the way to ask; the
-            section has the rank of "What this team looks after", and leads the page when the team
-            looks after nothing else */}
-        {services.length > 0 && (
-          <section className={`group-services ${servicesLead ? "leads" : ""}`.trim()} aria-labelledby="group-services">
-            <div>
-              <h2 id="group-services" className="group-h">Services this team performs</h2>
-              <p className="group-count">{services.length} {services.length === 1 ? "service" : "services"}</p>
-            </div>
-            {/* the services' own cards, as on Services; who performs them is this page */}
-            <ol className="cards svc-cards">
-              {services.map((s) => <ServiceCard key={s.id} service={s} heading="h3" />)}
-            </ol>
-            {ownsServiceButCannotChange(perms, id) && <p className="muted small svc-changed-by">{SERVICES_CHANGED_BY}</p>}
-          </section>
-        )}
-
-        <section className="group-people" aria-labelledby="group-people">
-          <h2 id="group-people" className="sr-only">People</h2>
-          <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h3" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
-          {hasMembers(kind) && (
-            <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h3"
-              members={members} membersError={membersError} onChanged={reloadMembers} />
-          )}
-        </section>
-
-        </>}
+        {servicesLead ? <>{servicesSection}{docsSection}{reachSection}{peopleSection}</> : <>{docsSection}{reachSection}{servicesSection}</>}
+        {!servicesLead && peopleSection}
       </div>
 
       {editing && <DetailsDialog kind={kind} id={id} name={entry.name} saved={entry} onClose={() => setEditing(false)}
@@ -201,7 +170,6 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
   const { catalog } = useCatalog();
   const perms = usePerms();
   const me = useMe();
-  const [all, setAll] = useState(false);
   const [view, setView] = useListView(me.user?.email);
   const key = JSON.stringify(filters);
   const out = useMemo(() => (filters ? search({ processes, standards, catalog, filters, drafts: true }).results : []), [processes, standards, catalog, key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -211,10 +179,34 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
   const nP = sorted.filter((r) => r.kind === "process").length;
   const nS = sorted.length - nP;
   const printing = usePrinting();
-  const shown = all || printing ? sorted : sorted.slice(0, FIRST);
+  const kinds = KIND_ORDER.filter((k) => sorted.some((r) => r.kind === k));
+  const [allOf, setAllOf] = useState<Partial<Record<TargetKind, boolean>>>({});
+  const boxes = useRef<Partial<Record<TargetKind, HTMLDivElement | null>>>({});
+  // Show all: the keyboard goes on to the first card it showed; Show fewer: it stays on the button,
+  // which is brought into view where the shorter list now ends
+  const toggle = (k: TargetKind, per: number) => {
+    const opening = !allOf[k];
+    setAllOf({ ...allOf, [k]: opening });
+    focusSoon(() => {
+      const box = boxes.current[k];
+      if (opening) return box?.querySelectorAll<HTMLElement>(".cards > li")[per]?.querySelector<HTMLElement>("a[href]") ?? null;
+      const b = box?.querySelector<HTMLElement>(".group-more") ?? null;
+      b?.scrollIntoView({ block: "nearest" });
+      return b;
+    });
+  };
   const ids = useMemo(() => ({ processIds: processes.map((p) => p.id), standardIds: standards.map((s) => s.id), catalog }), [processes, standards, catalog]);
   const usedBy = (pid: string) => processes.filter((p) => Array.isArray(p.steps) && p.steps.some((s) => s && s.subProcessId === pid)).length;
   const extra = tools ?? [];
+  const card = (r: (typeof sorted)[number]) => {
+    const edits = canDraft(perms, r.kind, r.doc);
+    const broken = edits && hasErrors(r.kind === "process" ? validateProcess(r.doc, ids) : validateStandard(r.doc, ids));
+    return (
+      <DocCard key={`${r.kind}:${r.doc.id}`} kind={r.kind} doc={r.doc} rigour={r.rigour} rules={r.rules} view={view} level={3}
+        openFeedback={openCount(feedback?.[r.kind]?.[r.doc.id] ?? [])} mayEdit={edits} manages={canManage(perms, r.kind, r.doc)} broken={broken}
+        meta={metaOf(meta, r.kind, r.doc.id)} usedBy={r.kind === "process" ? usedBy(r.doc.id) : undefined} />
+    );
+  };
   if (quiet && sorted.length === 0) return (
     <section className="group-docs quiet" aria-label={heading}>
       <p className="muted">{empty}</p>
@@ -240,22 +232,25 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
         <p className="muted group-empty">{empty}</p>
       ) : (
         <>
-          <ol className={`cards ${view === "rows" ? "rows" : ""}`.trim()}>
-            {shown.map((r) => {
-              const edits = canDraft(perms, r.kind, r.doc);
-              const broken = edits && hasErrors(r.kind === "process" ? validateProcess(r.doc, ids) : validateStandard(r.doc, ids));
-              return (
-                <DocCard key={`${r.kind}:${r.doc.id}`} kind={r.kind} doc={r.doc} rigour={r.rigour} rules={r.rules} view={view} level={3}
-                  openFeedback={openCount(feedback?.[r.kind]?.[r.doc.id] ?? [])} mayEdit={edits} manages={canManage(perms, r.kind, r.doc)} broken={broken}
-                  meta={metaOf(meta, r.kind, r.doc.id)} usedBy={r.kind === "process" ? usedBy(r.doc.id) : undefined} />
-              );
-            })}
-          </ol>
-          {sorted.length > FIRST && (
-            <button type="button" className="btn small group-more" aria-expanded={all} onClick={() => setAll(!all)}>
-              {all ? "Show fewer" : `Show all ${sorted.length}`}
-            </button>
-          )}
+          {/* standards first, then patterns: with both, a few of each in the first view, each kind
+              with its own Show all, so that neither is hidden behind the other */}
+          {kinds.map((k) => {
+            const list = sorted.filter((r) => r.kind === k);
+            const per = kinds.length > 1 ? FIRST_EACH : FIRST;
+            const open = allOf[k] || printing;
+            return (
+              <div key={k} className="group-docs-kind" ref={(el) => { boxes.current[k] = el; }}>
+                <ol className={`cards ${view === "rows" ? "rows" : ""}`.trim()} aria-label={kinds.length > 1 ? `${list.length} ${list.length === 1 ? kindNoun(k) : kindNouns(k)}` : undefined}>
+                  {(open ? list : list.slice(0, per)).map(card)}
+                </ol>
+                {list.length > per && (
+                  <button type="button" className="btn small group-more" aria-expanded={!!allOf[k]} onClick={() => toggle(k, per)}>
+                    {allOf[k] ? "Show fewer" : `Show all ${list.length} ${kinds.length > 1 ? kindNouns(k) : ""}`.trim()}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </>
       )}
     </section>

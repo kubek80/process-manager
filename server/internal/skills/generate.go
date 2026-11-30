@@ -180,7 +180,7 @@ func (c Context) appliesTo(tiers, languages, environments []string) string {
 		if len(ids) == 0 {
 			return all
 		}
-		return label + " " + strings.Join(docs.Names(list, ids), ", ")
+		return label + " " + Line(strings.Join(docs.Names(list, ids), ", "))
 	}
 	return strings.Join([]string{
 		part("tiers", c.Lists.Tiers, tiers, "all tiers"),
@@ -193,7 +193,7 @@ func (c Context) appliesTo(tiers, languages, environments []string) string {
 // (it applies whatever the path, and the skill stays as it was before there were paths).
 func (c Context) paths(b *strings.Builder, ids []string) {
 	if len(ids) > 0 {
-		fmt.Fprintf(b, "- Meant for the paths: %s\n", docs.PathNames(c.Lists.Paths, ids))
+		fmt.Fprintf(b, "- Meant for the paths: %s\n", Line(docs.PathNames(c.Lists.Paths, ids)))
 	}
 }
 
@@ -204,7 +204,7 @@ func (c Context) pathExample(ids []string) string {
 		for _, n := range c.Lists.Paths {
 			if n.ID == id && strings.TrimSpace(n.Description) != "" {
 				d := strings.TrimRight(strings.Join(strings.Fields(n.Description), " "), ".")
-				return " (for example " + n.Name + ": " + strings.ToLower(d[:1]) + d[1:] + ")"
+				return " (for example " + Line(n.Name) + ": " + strings.ToLower(d[:1]) + d[1:] + ")"
 			}
 		}
 	}
@@ -215,8 +215,54 @@ func (c Context) pathExample(ids []string) string {
 // when it names none (the skill stays as it was before there were patterns).
 func (c Context) patterns(b *strings.Builder, ids []string) {
 	if len(ids) > 0 {
-		fmt.Fprintf(b, "- Architectures: %s\n", docs.PatternNames(c.Lists.Patterns, ids))
+		fmt.Fprintf(b, "- Architectures: %s\n", c.architectures(ids))
 	}
+}
+
+// architectures names the architectures of a document in the order of the list (as the page's
+// head does), each with its other names; when a name holds a comma they are parted by semicolons,
+// so that the line still says where one ends.
+func (c Context) architectures(ids []string) string {
+	ordered := make([]string, 0, len(ids))
+	seen := map[string]bool{}
+	for _, n := range c.Lists.Patterns {
+		for _, id := range ids {
+			if id == n.ID && !seen[id] {
+				ordered = append(ordered, id)
+				seen[id] = true
+			}
+		}
+	}
+	for _, id := range ids {
+		if !seen[id] {
+			ordered = append(ordered, id)
+			seen[id] = true
+		}
+	}
+	names := make([]string, len(ordered))
+	comma := false
+	for i, id := range ordered {
+		names[i] = docs.PatternNames(c.Lists.Patterns, []string{id})
+		if n, ok := find(c.Lists.Patterns, id); ok {
+			for _, w := range append([]string{n.Name}, docs.OtherNames(n)...) {
+				comma = comma || strings.Contains(w, ",")
+			}
+		}
+	}
+	sep := ", "
+	if comma {
+		sep = "; "
+	}
+	return Line(strings.Join(names, sep))
+}
+
+func find(list []docs.Named, id string) (docs.Named, bool) {
+	for _, n := range list {
+		if n.ID == id {
+			return n, true
+		}
+	}
+	return docs.Named{}, false
 }
 
 func (c Context) team(id string) string {
@@ -225,7 +271,7 @@ func (c Context) team(id string) string {
 		if id == "" {
 			return "no owner set"
 		}
-		return id
+		return Line(id)
 	}
 	return withReach(t)
 }
@@ -234,9 +280,9 @@ func (c Context) team(id string) string {
 // "Cloud Platform team (Group email: cloud@example.com; Slack: #cloud-platform)".
 func withReach(n docs.Named) string {
 	if reach := n.Reach(); reach != "" {
-		return n.Name + " (" + reach + ")"
+		return Line(n.Name + " (" + reach + ")")
 	}
-	return n.Name
+	return Line(n.Name)
 }
 
 // named is an entry of a list by name, with how to reach it; the id when it is not in the list.
@@ -246,7 +292,7 @@ func named(list []docs.Named, id string) string {
 			return withReach(n)
 		}
 	}
-	return id
+	return Line(id)
 }
 
 // rigour says in plain words how binding a process is.
@@ -260,7 +306,7 @@ var rigour = map[string]string{
 // practice and platform, by name, each only when it is set.
 func (c Context) placement(b *strings.Builder, category, practice, platform string) {
 	if category != "" {
-		fmt.Fprintf(b, "- Category: %s\n", docs.Name(c.Lists.Categories, category))
+		fmt.Fprintf(b, "- Category: %s\n", Line(docs.Name(c.Lists.Categories, category)))
 	}
 	if practice != "" {
 		fmt.Fprintf(b, "- Practice: %s\n", named(c.Lists.Practices, practice))
@@ -274,7 +320,7 @@ func extraSection(extra string) string {
 	if strings.TrimSpace(extra) == "" {
 		return ""
 	}
-	return "\n## Extra guidance\n\n" + strings.TrimSpace(extra) + "\n"
+	return "\n## Extra guidance\n\n" + guidance(extra) + "\n"
 }
 
 func writeResources(b *strings.Builder, indent string, list []resource) {
@@ -287,9 +333,9 @@ func writeResources(b *strings.Builder, indent string, list []resource) {
 				title = strings.TrimSpace(t[6:])
 			}
 		}
-		fmt.Fprintf(b, "%s- %s: %s <%s>", indent, label, title, r.URL)
-		if r.Description != "" {
-			b.WriteString(" - " + r.Description)
+		fmt.Fprintf(b, "%s- %s: %s <%s>", indent, label, Line(title), r.URL)
+		if strings.TrimSpace(r.Description) != "" {
+			b.WriteString(" - " + After(r.Description, indent+"  "))
 		}
 		b.WriteString("\n")
 	}
@@ -316,7 +362,7 @@ func ForProcess(body []byte, c Context, extra map[string]string) ([]Generated, e
 
 	var b strings.Builder
 	b.WriteString(frontMatter(id, fmt.Sprintf("Follow the company pattern “%s” on behalf of a person: %s Use when someone asks for this, or asks how to get it.", p.Title, p.Summary)))
-	fmt.Fprintf(&b, "# Pattern: %s\n\n%s\n\n", p.Title, p.Summary)
+	fmt.Fprintf(&b, "# Pattern: %s\n\n%s\n\n", Heading(p.Title), Text(p.Summary, ""))
 	fmt.Fprintf(&b, "- Owner: %s\n", c.team(p.Owner))
 	c.placement(&b, p.Category, p.Practice, p.Platform)
 	if text := rigour[p.Rigour]; text != "" {
@@ -326,7 +372,7 @@ func ForProcess(body []byte, c Context, extra map[string]string) ([]Generated, e
 	c.paths(&b, p.Paths)
 	c.patterns(&b, p.Patterns)
 	if p.EstimatedDuration != "" {
-		fmt.Fprintf(&b, "- Typical lead time: %s\n", p.EstimatedDuration)
+		fmt.Fprintf(&b, "- Typical lead time: %s\n", Line(p.EstimatedDuration))
 	}
 	b.WriteString(`
 ## How to use this skill
@@ -345,14 +391,14 @@ You act for the person who needs the result. In the steps below they are **You**
 	if len(p.Prerequisites) > 0 {
 		b.WriteString("## Before you start\n\nConfirm each of these with the person first.\n\n")
 		for _, q := range p.Prerequisites {
-			b.WriteString("- " + q.Title)
-			if q.Description != "" {
-				b.WriteString(" - " + q.Description)
+			b.WriteString("- " + LineStart(q.Title))
+			if strings.TrimSpace(q.Description) != "" {
+				b.WriteString(" - " + After(q.Description, "  "))
 			} else if q.ProcessID != "" {
 				b.WriteString(" -") // "Title - If missing: …", as after a description
 			}
 			if q.ProcessID != "" {
-				fmt.Fprintf(&b, " If missing: follow the pattern “%s”%s.", c.title(docs.Process, q.ProcessID), c.skill(docs.Process, q.ProcessID, ProcessSkillID(q.ProcessID)))
+				fmt.Fprintf(&b, " If missing: follow the pattern “%s”%s.", Line(c.title(docs.Process, q.ProcessID)), c.skill(docs.Process, q.ProcessID, ProcessSkillID(q.ProcessID)))
 			}
 			if q.URL != "" {
 				fmt.Fprintf(&b, " <%s>", q.URL)
@@ -369,22 +415,22 @@ You act for the person who needs the result. In the steps below they are **You**
 
 	b.WriteString("## Steps\n\n")
 	for i, s := range p.Steps {
-		who := actor[s.Actor]
+		who := Line(actor[s.Actor])
 		if s.Actor == "me" {
 			who = "You"
 		} else if who == "" {
-			who = s.Actor
+			who = Line(s.Actor)
 		}
 		if i > 0 {
 			b.WriteString("\n") // a blank line between steps, as between the paragraphs inside one
 		}
-		fmt.Fprintf(&b, "%d. **%s** - %s", i+1, who, s.Title)
+		fmt.Fprintf(&b, "%d. **%s** - %s", i+1, who, Line(s.Title))
 		meta := []string{stepWord(s.Type)}
 		if s.Tool != "" {
-			meta = append(meta, "in "+docs.Name(c.Lists.Tools, s.Tool))
+			meta = append(meta, "in "+Line(docs.Name(c.Lists.Tools, s.Tool)))
 		}
 		if s.Duration != "" {
-			meta = append(meta, s.Duration)
+			meta = append(meta, Line(s.Duration))
 		}
 		fmt.Fprintf(&b, " (%s)\n", strings.Join(meta, ", "))
 		// what belongs to the step is indented by the width of its number ("1. " three, "10. " four),
@@ -392,20 +438,20 @@ You act for the person who needs the result. In the steps below they are **You**
 		in := strings.Repeat(" ", len(strconv.Itoa(i+1))+2)
 		if d := strings.TrimSpace(s.Description); d != "" {
 			// its own paragraph under the title line, not run on into it
-			fmt.Fprintf(&b, "\n%s%s\n", in, indentRest(in, d))
+			fmt.Fprintf(&b, "\n%s%s\n", in, Text(d, in))
 		}
 		// the lines under the step, after a blank line when the step has a description
 		var sb strings.Builder
 		if s.Actor == "me" {
 			for _, ins := range s.Instructions {
-				fmt.Fprintf(&sb, "%s- %s\n", in, indentRest(in+"  ", ins))
+				fmt.Fprintf(&sb, "%s- %s\n", in, Text(ins, in+"  "))
 			}
 		}
 		if s.SubProcessID != "" {
 			if c.skill(docs.Process, s.SubProcessID, "") != "" {
-				fmt.Fprintf(&sb, "%s- This step is the pattern “%s”: follow the skill `%s`.\n", in, c.title(docs.Process, s.SubProcessID), ProcessSkillID(s.SubProcessID))
+				fmt.Fprintf(&sb, "%s- This step is the pattern “%s”: follow the skill `%s`.\n", in, Line(c.title(docs.Process, s.SubProcessID)), ProcessSkillID(s.SubProcessID))
 			} else {
-				fmt.Fprintf(&sb, "%s- This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", in, c.title(docs.Process, s.SubProcessID))
+				fmt.Fprintf(&sb, "%s- This step is the pattern “%s”, which has no skill at the moment: ask the person how to do it.\n", in, Line(c.title(docs.Process, s.SubProcessID)))
 			}
 		}
 		if s.Service != "" {
@@ -416,11 +462,11 @@ You act for the person who needs the result. In the steps below they are **You**
 			if label == "" {
 				label = "Open"
 			}
-			fmt.Fprintf(&sb, "%s- %s: <%s>\n", in, label, s.URL)
+			fmt.Fprintf(&sb, "%s- %s: <%s>\n", in, Line(label), s.URL)
 		}
 		writeResources(&sb, in, s.Resources)
 		if s.Outcome != "" {
-			fmt.Fprintf(&sb, "%s- Result: %s\n", in, indentRest(in+"  ", s.Outcome))
+			fmt.Fprintf(&sb, "%s- Result: %s\n", in, After(s.Outcome, in+"  "))
 		}
 		switch len(s.Next) {
 		case 0:
@@ -432,7 +478,7 @@ You act for the person who needs the result. In the steps below they are **You**
 		default:
 			for _, n := range s.Next {
 				if n.Label != "" {
-					fmt.Fprintf(&sb, "%s- If “%s”: go to step %d.\n", in, n.Label, number[n.To])
+					fmt.Fprintf(&sb, "%s- If “%s”: go to step %d.\n", in, Line(n.Label), number[n.To])
 				} else {
 					fmt.Fprintf(&sb, "%s- Also continue with step %d (in parallel).\n", in, number[n.To])
 				}
@@ -449,7 +495,7 @@ You act for the person who needs the result. In the steps below they are **You**
 	if len(p.Standards) > 0 {
 		b.WriteString("\n## Standards this pattern helps to meet\n\n")
 		for _, sid := range p.Standards {
-			fmt.Fprintf(&b, "- %s%s\n", c.title(docs.Standard, sid), c.skill(docs.Standard, sid, StandardSkillID(sid)))
+			fmt.Fprintf(&b, "- %s%s\n", LineStart(c.title(docs.Standard, sid)), c.skill(docs.Standard, sid, StandardSkillID(sid)))
 		}
 	}
 	b.WriteString(extraSection(extra[id]))
@@ -482,20 +528,20 @@ func (c Context) narrowing(r requirement) string {
 	}
 	var parts []string
 	if len(r.Tiers) > 0 {
-		parts = append(parts, "tiers "+strings.Join(docs.Names(c.Lists.Tiers, r.Tiers), ", "))
+		parts = append(parts, "tiers "+Line(strings.Join(docs.Names(c.Lists.Tiers, r.Tiers), ", ")))
 	}
 	if len(r.Languages) > 0 {
-		parts = append(parts, "languages "+strings.Join(docs.Names(c.Lists.Languages, r.Languages), ", "))
+		parts = append(parts, "languages "+Line(strings.Join(docs.Names(c.Lists.Languages, r.Languages), ", ")))
 	}
 	if len(r.Environments) > 0 {
-		parts = append(parts, "environments "+strings.Join(docs.Names(c.Lists.Environments, r.Environments), ", "))
+		parts = append(parts, "environments "+Line(strings.Join(docs.Names(c.Lists.Environments, r.Environments), ", ")))
 	}
 	return strings.Join(parts, "; ")
 }
 
 func codeBlocks(b *strings.Builder, label string, examples []string) {
 	for _, e := range examples {
-		fmt.Fprintf(b, "%s:\n\n```\n%s\n```\n\n", label, strings.TrimRight(e, "\n"))
+		fmt.Fprintf(b, "%s:\n\n%s\n\n", label, Fenced(e))
 	}
 }
 
@@ -512,7 +558,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 	team := c.team(s.Owner)
 	exception := "Ask " + team + "."
 	if s.ExceptionProcessID != "" {
-		exception = fmt.Sprintf("Follow the pattern “%s”%s.", c.title(docs.Process, s.ExceptionProcessID), c.skill(docs.Process, s.ExceptionProcessID, ProcessSkillID(s.ExceptionProcessID)))
+		exception = fmt.Sprintf("Follow the pattern “%s”%s.", Line(c.title(docs.Process, s.ExceptionProcessID)), c.skill(docs.Process, s.ExceptionProcessID, ProcessSkillID(s.ExceptionProcessID)))
 	}
 	head := func(b *strings.Builder) {
 		fmt.Fprintf(b, "- Issued by: %s\n", team)
@@ -521,7 +567,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 		c.paths(b, s.Paths)
 		c.patterns(b, s.Patterns)
 		if s.Scope != "" {
-			fmt.Fprintf(b, "- Scope: %s\n", s.Scope)
+			fmt.Fprintf(b, "- Scope: %s\n", After(s.Scope, "  "))
 		}
 	}
 
@@ -529,7 +575,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 	skillID := StandardSkillID(s.ID)
 	var b strings.Builder
 	b.WriteString(frontMatter(skillID, fmt.Sprintf("Apply the company standard “%s” while writing or changing code and configuration: %s Use whenever the work is in its scope.", s.Title, s.Summary)))
-	fmt.Fprintf(&b, "# Standard: %s\n\n%s\n\n", s.Title, s.Summary)
+	fmt.Fprintf(&b, "# Standard: %s\n\n%s\n\n", Heading(s.Title), Text(s.Summary, ""))
 	head(&b)
 	b.WriteString(`
 ## How to use this skill
@@ -548,29 +594,29 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 
 `)
 	for _, r := range s.Requirements {
-		fmt.Fprintf(&b, "### %s · %s · %s\n\n%s\n\n", r.ID, r.Title, strings.ToUpper(r.Level), r.Statement)
+		fmt.Fprintf(&b, "### %s · %s · %s\n\n%s\n\n", Line(r.ID), Line(r.Title), strings.ToUpper(r.Level), Text(r.Statement, ""))
 		if n := c.narrowing(r); n != "" {
 			fmt.Fprintf(&b, "Applies only to: %s.\n\n", n)
 		}
 		if r.Rationale != "" {
-			fmt.Fprintf(&b, "Why: %s\n\n", r.Rationale)
+			fmt.Fprintf(&b, "Why: %s\n\n", After(r.Rationale, ""))
 		}
 		if len(r.Guidance) > 0 {
 			b.WriteString("How to comply:\n\n")
 			for _, g := range r.Guidance {
-				fmt.Fprintf(&b, "- %s\n", g)
+				fmt.Fprintf(&b, "- %s\n", Text(g, "  "))
 			}
 			b.WriteString("\n")
 		}
 		codeBlocks(&b, "Good", r.Examples.Good)
 		codeBlocks(&b, "Bad", r.Examples.Bad)
-		check := r.Verification.Method
-		if r.Verification.Description != "" {
-			check += " - " + r.Verification.Description
+		check := Line(r.Verification.Method)
+		if strings.TrimSpace(r.Verification.Description) != "" {
+			check += " - " + After(r.Verification.Description, "")
 		}
 		fmt.Fprintf(&b, "Checked: %s\n\n", check)
 		if r.ProcessID != "" {
-			fmt.Fprintf(&b, "Helpful pattern: “%s”%s.\n\n", c.title(docs.Process, r.ProcessID), c.skill(docs.Process, r.ProcessID, ProcessSkillID(r.ProcessID)))
+			fmt.Fprintf(&b, "Helpful pattern: “%s”%s.\n\n", Line(c.title(docs.Process, r.ProcessID)), c.skill(docs.Process, r.ProcessID, ProcessSkillID(r.ProcessID)))
 		}
 	}
 	fmt.Fprintf(&b, "## Exceptions\n\nA MUST can only be waived by the team that issued the standard. %s\n", exception)
@@ -602,7 +648,7 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 	a.WriteString(frontMatter(agentID,
 		fmt.Sprintf("Reviews a pull request or a diff against the company standard “%s”. Use when reviewing changes that fall in its scope, or when asked to check compliance with it.", s.Title),
 		"tools: Read, Grep, Glob, Bash"))
-	fmt.Fprintf(&a, "You review changes against the standard **%s**. You only read; you never change files.\n\n", s.Title)
+	fmt.Fprintf(&a, "You review changes against the standard **%s**. You only read; you never change files.\n\n", Line(s.Title))
 	head(&a)
 	a.WriteString(`
 ## What to do
@@ -616,18 +662,22 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 
 `)
 	for _, r := range checked {
-		fmt.Fprintf(&a, "### %s · %s · %s · report as %s\n\n%s\n\nLook for:\n\n", r.ID, r.Title, strings.ToUpper(r.Level), severity(r), r.Statement)
+		fmt.Fprintf(&a, "### %s · %s · %s · report as %s\n\n%s\n\nLook for:\n\n", Line(r.ID), Line(r.Title), strings.ToUpper(r.Level), Line(severity(r)), Text(r.Statement, ""))
 		for _, l := range r.Review.LookFor {
-			fmt.Fprintf(&a, "- %s\n", l)
+			fmt.Fprintf(&a, "- %s\n", Text(l, "  "))
 		}
 		if len(r.Review.Paths) > 0 {
-			fmt.Fprintf(&a, "\nFiles: `%s`\n", strings.Join(r.Review.Paths, "`, `"))
+			files := make([]string, len(r.Review.Paths))
+			for i, f := range r.Review.Paths {
+				files[i] = CodeSpan(f)
+			}
+			fmt.Fprintf(&a, "\nFiles: %s\n", strings.Join(files, ", "))
 		}
 		if n := c.narrowing(r); n != "" {
 			fmt.Fprintf(&a, "\nOnly for: %s.\n", n)
 		}
 		if len(r.Guidance) > 0 {
-			fmt.Fprintf(&a, "\nSuggest as the fix: %s\n", r.Guidance[0])
+			fmt.Fprintf(&a, "\nSuggest as the fix: %s\n", After(r.Guidance[0], ""))
 		}
 		a.WriteString("\n")
 	}
@@ -638,12 +688,12 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 			if r.Verification.Description != "" {
 				how += ": " + r.Verification.Description
 			}
-			fmt.Fprintf(&a, "- %s %s (%s)\n", r.ID, r.Title, how)
+			fmt.Fprintf(&a, "- %s %s (%s)\n", LineStart(r.ID), Line(r.Title), Line(how))
 		}
 		a.WriteString("\n")
 	}
 	a.WriteString("## How to report\n\nOne line per finding, most severe first:\n\n```\n[blocker|warning|info] REQUIREMENT-ID path/to/file:line - what is wrong - how to fix it\n```\n\n")
-	fmt.Fprintf(&a, "Then one closing line: `Blocks merge: yes` if there is at least one blocker, otherwise `Blocks merge: no`.\nIf you find nothing, say: `No violations of “%s” found.`\n\nNever invent a requirement or an id. A blocker can only be waived through an exception: %s\n", s.Title, exception)
+	fmt.Fprintf(&a, "Then one closing line: `Blocks merge: yes` if there is at least one blocker, otherwise `Blocks merge: no`.\nIf you find nothing, say: %s\n\nNever invent a requirement or an id. A blocker can only be waived through an exception: %s\n", CodeSpan("No violations of “"+s.Title+"” found."), exception)
 	a.WriteString(extraSection(extra[agentID]))
 	return append(out, Generated{ID: agentID, Kind: KindReview, Title: "Review: " + s.Title, Body: a.String()}), nil
 }
@@ -652,10 +702,10 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 func serviceLine(l docs.Lists, id, in string) string {
 	sv, ok := l.Service(id)
 	if !ok {
-		return fmt.Sprintf("%s- This step requests the service “%s”, which is not in the lists at the moment: ask the person how to request it.\n", in, id)
+		return fmt.Sprintf("%s- This step requests the service “%s”, which is not in the lists at the moment: ask the person how to request it.\n", in, Line(id))
 	}
 	// every text on one line: a line break in a name or summary cannot start a heading or a list of its own
-	one := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	one := Line
 	line := fmt.Sprintf("%s- Request the service “%s” from the team “%s” through its request form: <%s>", in, one(sv.Name), one(docs.Name(l.Teams, sv.Team)), sv.Form)
 	if s := one(sv.Summary); s != "" {
 		line += " (" + s + ")"
@@ -674,16 +724,4 @@ func stepWord(kind string) string {
 		return "service request"
 	}
 	return kind
-}
-
-// indentRest indents every line of a text but the first, so that a text written over several
-// lines stays inside the list item it starts in.
-func indentRest(in, text string) string {
-	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
-	for i := 1; i < len(lines); i++ {
-		if strings.TrimSpace(lines[i]) != "" {
-			lines[i] = in + lines[i]
-		}
-	}
-	return strings.Join(lines, "\n")
 }

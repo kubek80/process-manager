@@ -177,8 +177,8 @@ describe("the other names of a path", () => {
     expect(otherNameClashes(PATHS)).toEqual([]);
     const two = [...PATHS, { id: "lift", name: "Lift", alsoCalled: ["Golden Path", "brownfield"] }];
     expect(otherNameClashes(two)).toEqual([
-      { index: 3, message: "The paths “Paved path” and “Lift” are both also called “Golden Path”: keep it on one of them." },
-      { index: 3, message: "The path “Lift” is also called “brownfield”, which is the name of the path “Brownfield”: take it off “Lift”." },
+      { index: 3, field: "alsoCalled", message: "The paths “Paved path” and “Lift” are both also called “Golden Path”: keep it on one of them." },
+      { index: 3, field: "alsoCalled", message: "The path “Lift” is also called “brownfield”, which is the name of the path “Brownfield”: take it off “Lift”." },
     ]);
     const issues = validateCatalog({ ...catalog, paths: two });
     expect(issues.filter((i) => i.path === "paths[3].alsoCalled").map((i) => issueText(i, "lists", { ...catalog, paths: two }))).toEqual(otherNameClashes(two).map((c) => c.message));

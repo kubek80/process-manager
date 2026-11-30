@@ -288,10 +288,13 @@ export function richProblem(html: string): string {
   return "";
 }
 
+/** A number as people read it, with a comma between thousands ("20,004"), as the server writes it (`richtext.Thousands`). */
+export const thousands = (n: number): string => String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
 /** The rule for one stored description as a sentence of the lists (the server's `richtext.Check`); `what` names the service. */
 export function richCheck(html: string, what: string): string {
   const n = charCount(html);
-  if (n > RICH_MAX) return `Shorten the description of ${what} to at most ${RICH_MAX} characters (with its formatting): it has ${n}.`;
+  if (n > RICH_MAX) return `Shorten the description of ${what} to at most ${thousands(RICH_MAX)} characters (with its formatting): it has ${thousands(n)}.`;
   const p = richProblem(html);
   return p ? `The description of ${what} contains ${p}, which cannot be shown: remove it, or paste the text again.` : "";
 }

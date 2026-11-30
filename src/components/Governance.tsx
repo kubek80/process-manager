@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { compareNames } from "../lib/order";
+import { useRef, useState, type ReactNode } from "react";
+import { focusSoon } from "../lib/focus";
 import { Alert } from "./Alert";
 import { ArrowLeft, CalendarCheck, Code2, Compass, Layers, Rows3, Server, Shapes } from "lucide-react";
 import type { DocMeta, Governed, Rigour, TargetKind } from "../types";
@@ -102,7 +104,7 @@ export function PatternsEditor({ value, onChange }: { value: string[] | undefine
   const perms = usePerms();
   const picked = value ?? [];
   // by name, as Tools and Admin list them (a new one is not last because it was added last)
-  const all: { id: string; name: string; alsoCalled?: string[]; description?: string }[] = [...(catalog.patterns ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const all: { id: string; name: string; alsoCalled?: string[]; description?: string }[] = [...(catalog.patterns ?? [])].sort((a, b) => compareNames(a.name, b.name));
   for (const id of picked) if (!all.some((x) => x.id === id)) all.push({ id, name: `${id} (not in the list)` });
   if (!all.length) {
     return (
@@ -229,13 +231,36 @@ export function WhereFacts({ doc, links }: { doc: Governed; links?: boolean }) {
       <Fact icon={Rows3} label="Application tiers">{tierLabel(catalog, doc.tiers)}</Fact>
       {!!doc.environments?.length && <Fact icon={Server} label="Environments">{environmentLabel(catalog, doc.environments)}</Fact>}
       {!!doc.languages?.length && <Fact icon={Code2} label="Languages">{languageLabel(catalog, doc.languages)}</Fact>}
-      {tags.length > 0 && (
-        <Fact icon={Shapes} label={patternFactName(tags.length)} title={`${patternFactName(tags.length)}: ${tags.map(patternTitle).join("; ")}`}>
-          {/* on the reader's page each leads to the architecture's page */}
-          {links ? tags.map((t, i) => <span key={t.id}>{i > 0 && ", "}<a className="group-link" href={href({ page: "architecture", id: t.id })}>{t.name}</a></span>) : patternLabel(catalog, doc.patterns)}
-        </Fact>
-      )}
+      {tags.length > 0 && (links
+        ? <ArchitecturesFact tags={tags} />
+        : <Fact icon={Shapes} label={patternFactName(tags.length)} title={`${patternFactName(tags.length)}: ${tags.map(patternTitle).join("; ")}`}>{patternLabel(catalog, doc.patterns)}</Fact>)}
     </>
+  );
+}
+
+/** How many architectures the head of a page names before "+N more". */
+const TAGS_SHOWN = 3;
+
+/**
+ * The architectures in the head of the reader's page, each leading to its page: the first few and
+ * "+17 more", which shows the rest in place. The fact wraps, so that no link is ever cut off or
+ * scrolled out of sight when it takes the keyboard.
+ */
+function ArchitecturesFact({ tags }: { tags: { id: string; name: string; alsoCalled?: string[] }[] }) {
+  const [all, setAll] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const shown = all || tags.length <= TAGS_SHOWN + 1 ? tags : tags.slice(0, TAGS_SHOWN);
+  return (
+    <span ref={box} className="fact-wrap-box">
+      <Fact icon={Shapes} label={patternFactName(tags.length)} className="fact-wrap" title={`${patternFactName(tags.length)}: ${tags.map(patternTitle).join("; ")}`}>
+        {shown.map((t, i) => <span key={t.id}>{i > 0 && ", "}<a className="group-link" href={href({ page: "architecture", id: t.id })}>{t.name}</a></span>)}
+        {shown.length < tags.length && <>{" "}<button type="button" className="link-btn fact-more" onClick={() => {
+          setAll(true);
+          // the keyboard goes on to the first architecture it showed
+          focusSoon(() => box.current?.querySelectorAll<HTMLElement>("a.group-link")[TAGS_SHOWN] ?? null);
+        }}>+{tags.length - shown.length} more</button></>}
+      </Fact>
+    </span>
   );
 }
 
@@ -293,7 +318,7 @@ export function DocHead({ kind, doc, meta, review, facts, actions, notice, onBac
       <div className="doc-head-row">
         <div className="doc-head-text">
           <h1>{doc.title}</h1>
-          {doc.summary && <p className="lead">{doc.summary}</p>}
+          {doc.summary && <p className="lead typed">{doc.summary}</p>}
         </div>
         {actions && <div className="head-actions">{actions}</div>}
       </div>

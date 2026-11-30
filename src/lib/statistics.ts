@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import type { Catalog, TargetKind } from "../types";
 import { addDays, formatShortDay } from "./dates";
 
@@ -47,8 +48,8 @@ export type SortDir = "asc" | "desc";
 export function sortRows(rows: StatRow[], key: SortKey, dir: SortDir): StatRow[] {
   const sign = dir === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
-    const by = key === "title" ? a.title.localeCompare(b.title) : (a[key] ?? 0) - (b[key] ?? 0);
-    return by * sign || a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+    const by = key === "title" ? compareNames(a.title, b.title) : (a[key] ?? 0) - (b[key] ?? 0);
+    return by * sign || compareNames(a.title, b.title) || a.id.localeCompare(b.id);
   });
 }
 
@@ -84,7 +85,7 @@ export function groupTotals(stats: Pick<Statistics, "rows" | "groups">, by: Grou
     groups = [...sum.values()];
   }
   return groups.map((g) => ({ ...g, id: g.id || NONE, name: !g.id ? NONE_LABEL[by] : g.name || nameOf(g.id) }))
-    .sort((a, b) => Number(!a.id) - Number(!b.id) || b.views - a.views || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(!a.id) - Number(!b.id) || b.views - a.views || compareNames(a.name, b.name));
 }
 
 // ---------- the trend chart

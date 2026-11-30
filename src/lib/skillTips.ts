@@ -129,6 +129,15 @@ export function groupTips(tips: SkillTip[]): TipGroupShown[] {
 /** How many groups are open before "Show all": so that the skill starts on the first screen. */
 export const TIP_GROUPS_SHOWN = 3;
 
+/** How many places a group of tips shows before "and N more", whatever the size of the document. */
+export const TIP_PLACES_SHOWN = 4;
+
+/** The places a group shows, and how many more it holds ("and 57 more"); all of them once opened. */
+export function placesOf<T>(places: T[], open: boolean): { shown: T[]; more: number } {
+  if (open || places.length <= TIP_PLACES_SHOWN + 1) return { shown: places, more: 0 };
+  return { shown: places.slice(0, TIP_PLACES_SHOWN), more: places.length - TIP_PLACES_SHOWN };
+}
+
 /** How the switch names the workbench: "The skill · 3 tips", "The skill" when there is none. */
 export const workbenchLabel = (tips: number): string => (tips ? `The skill · ${tips} ${tips === 1 ? "tip" : "tips"}` : "The skill");
 

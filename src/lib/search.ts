@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import type { Catalog, Level, Process, Rigour, Standard, TargetKind } from "../types";
 import type { SearchState } from "./store";
 import { appliesTo, type Profile } from "./edit";
@@ -247,7 +248,7 @@ const passes = (d: Doc, filters: Filters, flags: Record<string, Flag>, skip?: st
     return k === skip || !chosen?.length || d.values[k].some((v) => (chosen as string[]).includes(v));
   }) && Object.entries(flags).every(([k, f]) => k === skip || !f.on || d.flags[k]);
 
-const byTitle = (a: Result, b: Result) => str(a.doc.title).localeCompare(str(b.doc.title)) || str(a.doc.id).localeCompare(str(b.doc.id));
+const byTitle = (a: Result, b: Result) => compareNames(str(a.doc.title), str(b.doc.title)) || str(a.doc.id).localeCompare(str(b.doc.id));
 
 export function search(input: SearchInput): SearchOutput {
   const { catalog: c, drafts } = input;
@@ -297,7 +298,7 @@ export function search(input: SearchInput): SearchOutput {
     return all.some((o) => o.value !== NO_PATH) ? all : [];
   };
   const named = (l?: { id: string; name: string }[]) =>
-    [...(l ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map((x) => ({ value: x.id, label: x.name }));
+    [...(l ?? [])].sort((a, b) => compareNames(a.name, b.name)).map((x) => ({ value: x.id, label: x.name }));
 
   return {
     results,

@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import { useCallback, useState } from "react";
 import type { DocMeta, TargetKind } from "../types";
 import { dayOf, daysBetween, isDay, today } from "./dates";
@@ -43,7 +44,7 @@ export function sortResults<T extends Sortable>(results: T[], key: SortKey, meta
   const when = (r: T) => time(at(meta?.[r.kind]?.[r.doc.id]));
   return results
     .map((r, i) => ({ r, i, t: when(r) }))
-    .sort((a, b) => (b.t === a.t ? 0 : b.t > a.t ? 1 : -1) || title(a.r).localeCompare(title(b.r)) || a.i - b.i)
+    .sort((a, b) => (b.t === a.t ? 0 : b.t > a.t ? 1 : -1) || compareNames(title(a.r), title(b.r)) || a.i - b.i)
     .map((x) => x.r);
 }
 
@@ -82,7 +83,7 @@ export function recentlyUpdated<T extends Listed>(results: T[], meta: MetaByKind
   return results.filter(shownOnHome)
     .map((r) => ({ item: r, at: updatedAt(meta?.[r.kind]?.[r.doc.id]) }))
     .filter((x) => Number.isFinite(Date.parse(x.at)))
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || title(a.item).localeCompare(title(b.item)))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || compareNames(title(a.item), title(b.item)))
     .slice(0, n);
 }
 
@@ -91,7 +92,7 @@ export function mostViewed<T extends Listed>(results: T[], views: (r: T) => numb
   return results.filter(shownOnHome)
     .map((r) => ({ item: r, views: views(r) }))
     .filter((x) => x.views > 0)
-    .sort((a, b) => b.views - a.views || title(a.item).localeCompare(title(b.item)))
+    .sort((a, b) => b.views - a.views || compareNames(title(a.item), title(b.item)))
     .slice(0, n);
 }
 

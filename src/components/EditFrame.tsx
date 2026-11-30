@@ -994,7 +994,9 @@ export function PublishDialog({ noun, first, changes, version, blocked, onPublis
       subtitle={words.audience ? `${words.subtitle}Until now only ${draftAudience(noun === "standard" ? "standard" : "process")} could see it.` : words.subtitle}
       onClose={onClose}
       footer={<><span className="spacer" /><button className="btn" onClick={onClose}>Not yet</button>
-        <button className="btn primary" disabled={!!blocked || busy} onClick={go} title={blocked}><Send size={15} />{busy ? "Publishing…" : "Publish"}</button></>}>
+        {/* never native disabled: while it works and after a failure the keyboard stays on it */}
+        <button className="btn primary" {...unavailable(blocked || (busy && "Publishing, a moment."), "publish-why").props} onClick={go}><Send size={15} />{busy ? "Publishing…" : "Publish"}</button>
+        <UnavailableWhy id="publish-why" reason={blocked || (busy && "Publishing, a moment.")} /></>}>
       <div className="publish-body">
         {first
           ? <p>Everybody who signs in to the portal will be able to find and read it. Its skill is generated, and search and AI agents find it.</p>

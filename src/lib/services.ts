@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import type { Catalog, Process, Service } from "../types";
 import { plainOfHtml } from "./richText";
 import { otherNames } from "./paths";
@@ -23,7 +24,7 @@ export const serviceOf = (c: Pick<Catalog, "services">, id: string | undefined):
 
 /** The services a team performs, by name. */
 export const servicesOfTeam = (c: Pick<Catalog, "services">, team: string): Service[] =>
-  (c.services ?? []).filter((s) => s.team === team).sort((a, b) => a.name.localeCompare(b.name));
+  (c.services ?? []).filter((s) => s.team === team).sort((a, b) => compareNames(a.name, b.name));
 
 /** A service's other names ("DNS change"), trimmed, without empty ones. */
 export const serviceOtherNames = (s: Pick<Service, "alsoCalled">): string[] => otherNames(s);
@@ -43,7 +44,7 @@ export function findServices(c: Pick<Catalog, "teams" | "services">, q: string |
   return (c.services ?? [])
     .filter((s) => !team || s.team === team)
     .filter((s) => { const starts = wordsOf(serviceWords(c, s)); return words.every((w) => forms(w).some((f) => starts.some((t) => t.startsWith(f)))); })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => compareNames(a.name, b.name));
 }
 
 const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -63,7 +64,7 @@ function forms(w: string): string[] {
 export function serviceTeams(c: Pick<Catalog, "teams" | "services">): { id: string; name: string; count: number }[] {
   const count = new Map<string, number>();
   for (const s of c.services ?? []) if (s.team) count.set(s.team, (count.get(s.team) ?? 0) + 1);
-  return [...count].map(([id, n]) => ({ id, name: c.teams.find((t) => t.id === id)?.name ?? id, count: n })).sort((a, b) => a.name.localeCompare(b.name));
+  return [...count].map(([id, n]) => ({ id, name: c.teams.find((t) => t.id === id)?.name ?? id, count: n })).sort((a, b) => compareNames(a.name, b.name));
 }
 
 /**
@@ -80,7 +81,7 @@ export function serviceUses(processes: Process[], id: string): { process: Proces
       steps: p.steps.map((s, i) => ({ s, i })).filter(({ s }) => s && s.service === id).map(({ s, i }) => ({ id: s.id, title: s.title, number: i + 1 })),
     }))
     .filter((u) => u.steps.length > 0)
-    .sort((a, b) => Number(a.retired) - Number(b.retired) || a.process.title.localeCompare(b.process.title));
+    .sort((a, b) => Number(a.retired) - Number(b.retired) || compareNames(a.process.title, b.process.title));
 }
 
 /**

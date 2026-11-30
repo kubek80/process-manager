@@ -55,7 +55,8 @@ export function chosenSummary(options: Option[]): string {
   return on.length ? on.map((o) => o.label).join(", ") : "Any";
 }
 
-const SEARCH_PLACEHOLDER = "Search standards, services and patterns, e.g. logging or GCP project";
+/** What the one search box searches, in words: services only when there are any (it promises nothing that is not there). */
+export const searchedWords = (services: boolean) => (services ? "standards, services and patterns" : "standards and patterns");
 /** On a phone the box is narrow: a placeholder that fits whole (the heading above says what is searched). */
 const SHORT_PLACEHOLDER = "e.g. GCP project or logging";
 /** Where the box is too narrow for the long placeholder. */
@@ -79,7 +80,7 @@ function useNarrow(): boolean {
  * The one search box, full width at the top: on Home and the results page it searches when
  * Enter or Search is pressed; on the lists (`live`) the results follow the typing.
  */
-export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, placeholder = SEARCH_PLACEHOLDER, shortPlaceholder = SHORT_PLACEHOLDER, label = "Search standards, services and patterns" }: {
+export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, placeholder: asked, shortPlaceholder = SHORT_PLACEHOLDER, label: named }: {
   value: string; onChange: (v: string) => void; onSubmit?: () => void; big?: boolean; autoFocus?: boolean;
   /** Searches as you type: no Search button. */
   live?: boolean;
@@ -90,6 +91,9 @@ export function SearchBox({ value, onChange, onSubmit, big, autoFocus, live, pla
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const narrow = useNarrow();
+  const services = (useCatalog().catalog.services ?? []).length > 0;
+  const placeholder = asked ?? `Search ${searchedWords(services)}, e.g. logging or GCP project`;
+  const label = named ?? `Search ${searchedWords(services)}`;
   useEffect(() => {
     // on a desktop the box is ready for typing; on a phone the keyboard would cover the page
     if (autoFocus && window.matchMedia?.("(min-width: 768px) and (pointer: fine)").matches) ref.current?.focus();

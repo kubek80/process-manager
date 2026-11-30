@@ -298,11 +298,26 @@ func shorten(s string) string {
 	return string([]rune(s)[:40]) + "…"
 }
 
+// Thousands writes a number as people read it, with a comma between thousands ("20,004"), as the
+// app does (`thousands` in src/lib/richText.ts).
+func Thousands(n int) string {
+	s := fmt.Sprint(n)
+	neg := strings.HasPrefix(s, "-")
+	s = strings.TrimPrefix(s, "-")
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	if neg {
+		return "-" + s
+	}
+	return s
+}
+
 // Check is the rule for one stored description, as a sentence in the lists' family (issueText
 // in src/lib/editing.ts): what names the entry (`the service “DNS record change”`).
 func Check(in, what string) string {
 	if n := utf8.RuneCountInString(in); n > MaxLength {
-		return fmt.Sprintf("Shorten the description of %s to at most %d characters (with its formatting): it has %d.", what, MaxLength, n)
+		return fmt.Sprintf("Shorten the description of %s to at most %s characters (with its formatting): it has %s.", what, Thousands(MaxLength), Thousands(n))
 	}
 	if p := Problem(in); p != "" {
 		return fmt.Sprintf("The description of %s contains %s, which cannot be shown: remove it, or paste the text again.", what, p)

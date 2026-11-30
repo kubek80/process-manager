@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Archive, CalendarCheck, ChartColumn, CodeXml, Flag, KeyRound, List, Palette, Search, Server, ShieldCheck, Sparkles, Users, Workflow, Wrench, ConciergeBell } from "lucide-react";
 import type { AuditEntry, FeedbackByTarget, Process, Skill, Standard, TargetKind } from "../types";
 import { teamName, useCatalog } from "../lib/catalog";
@@ -15,6 +15,11 @@ import { SKILL_KIND, SkillPanel } from "./SkillPanel";
 import { StatisticsSection } from "./StatisticsPage";
 import { ThemeSection } from "./ThemeSection";
 import { LoadError, Loading, useScrollFade } from "./ui";
+import { onDemand } from "./OnDemand";
+import { compareNames } from "../lib/order";
+
+/** A skill's title as a row of Admin › Skills says it: without the kind the row already names. */
+export const rowTitle = (title: string) => title.replace(/^(Pattern|Standard): /, "");
 import { formatDate, formatDateTime } from "../lib/dates";
 import { kindNoun } from "../lib/kinds";
 import { withdrawnCount, withdrawnWords } from "../lib/skillTips";
@@ -23,7 +28,7 @@ import { announce } from "../lib/announce";
 export { ROLES } from "../lib/users";
 
 // the code map and its categories are loaded only when the section is opened
-const CodeMapPage = lazy(() => import("./CodeMapPage").then((m) => ({ default: m.CodeMapPage })));
+const CodeMapPage = onDemand(() => import("./CodeMapPage").then((m) => ({ default: m.CodeMapPage })), "The code map", { pick: "CodeMapPage" });
 
 const SECTIONS: { id: AdminSection; label: string; icon: typeof List; admin?: boolean; hint: string }[] = [
   { id: "access", label: "Access", icon: KeyRound, admin: true, hint: "Who may do what" },
@@ -48,7 +53,10 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
   const [error, setError] = useState("");
   const reload = useCallback(() => { setError(""); loadSkills().then(setSkills, (e) => setError(e.message)); }, []);
   useEffect(reload, [reload]);
-  const matching = (skills ?? []).filter((s) => `${s.title} ${s.id}`.toLowerCase().includes(q.trim().toLowerCase()));
+  // ordered by what the row says: the title without "Pattern: " or "Standard: ", which the row's own
+  // "from the pattern" already says (a review agent keeps its "Review: ", which tells it from the skill)
+  const matching = (skills ?? []).filter((s) => `${s.title} ${s.id}`.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => compareNames(rowTitle(a.title), rowTitle(b.title)) || a.id.localeCompare(b.id));
   const shown = matching.filter((s) => kind === "all" || s.kind === kind);
   // the skill in the address stays open while the search filters the list (the list says so);
   // with none in the address, the first shown is opened and put there, so that a link shows it
@@ -91,9 +99,9 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
               return (
                 <li key={s.id}>
                   <button className={`cat-item ${current?.id === s.id ? "on" : ""} ${s.active ? "" : "withdrawn"}`} onClick={() => setOpen(s.id)}
-                    aria-current={current?.id === s.id ? "true" : undefined} aria-label={`${s.title}${s.active ? "" : ", withdrawn"}, version ${s.version}`}>
+                    aria-current={current?.id === s.id ? "true" : undefined} aria-label={`${rowTitle(s.title)}, ${s.kind === "review-agent" ? "review agent" : "skill"} from the ${kindNoun(s.sourceKind)}${s.active ? "" : ", withdrawn"}, version ${s.version}`}>
                     <span className={`skill-icon small ${s.kind}`}><K.icon size={15} /></span>
-                    <span className="cat-item-text"><strong>{s.title}</strong>{s.active ? <em>{`from the ${kindNoun(s.sourceKind)} · ${formatDate(s.updatedAt)}`}</em> : <em className="cat-withdrawn"><Archive size={12} aria-hidden="true" />withdrawn</em>}</span>
+                    <span className="cat-item-text"><strong>{rowTitle(s.title)}</strong>{s.active ? <em>{`from the ${kindNoun(s.sourceKind)} · ${formatDate(s.updatedAt)}`}</em> : <em className="cat-withdrawn"><Archive size={12} aria-hidden="true" />withdrawn</em>}</span>
                     <span className="cat-uses" title="Version">v{s.version}</span>
                   </button>
                 </li>
@@ -231,7 +239,7 @@ function SystemSection() {
   const [error, setError] = useState("");
   const load = useCallback(() => { setError(""); loadSystem().then(setInfo, (e) => setError(e.message)); }, []);
   useEffect(load, [load]);
-  if (error) return <LoadError what="The set-up of this installation could not be loaded." error={error} onRetry={load} />;
+  if (error) return <LoadError page what="The set-up of this installation could not be loaded." error={error} onRetry={load} />;
   if (!info) return <Loading />;
   const provider = { dev: "Local development (user picker)", entra: "Microsoft Entra ID", google: "Google" }[info.provider] ?? info.provider;
   return (
@@ -313,7 +321,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
         {current.id === "statistics" && <StatisticsSection />}
         {current.id === "theming" && <ThemeSection processes={processes} standards={standards} />}
         {current.id === "system" && <SystemSection />}
-        {current.id === "code" && <Suspense fallback={<Loading />}><CodeMapPage label={current.label} hint={current.hint} /></Suspense>}
+        {current.id === "code" && <CodeMapPage label={current.label} hint={current.hint} />}
       </div>
     </div>
   );

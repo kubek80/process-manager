@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, SearchX, Users } from "lucide-react";
 import type { Process, Service } from "../types";
 import { useCatalog } from "../lib/catalog";
@@ -9,7 +9,8 @@ import { go, href, type ServicesView } from "../lib/store";
 import { GroupLink } from "./GroupParts";
 import { RichText } from "./RichText";
 import { itemWords } from "../lib/diff";
-import { ChosenFilters, SearchBox } from "./Lists";
+import { ChosenFilters, PageSize, Pager, ResultsFoot, SearchBox, toResults } from "./Lists";
+import { PAGE_SIZES, pageOf, usePageSize } from "../lib/paging";
 import { RequestButton, ServiceCard } from "./ServiceBox";
 import { Fact } from "./marks";
 import "../lists.css";
@@ -29,19 +30,25 @@ export function ServiceMark() {
  * team that performs it; each with the team as a link and the button that opens its front-door
  * form. The search and the team chosen are in the address.
  */
-export function ServicesPage({ q, team }: ServicesView) {
+export function ServicesPage({ q, team, at }: ServicesView) {
   const { catalog } = useCatalog();
   const perms = usePerms();
   const [text, setText] = useState(q ?? "");
   // the address wins when it changes (Back, a link); typing changes the address in place
   useEffect(() => { setText(q ?? ""); }, [q]);
+  // a new search or team starts again on the first page; the page is in the address, so a link and Back show the same
   const set = (next: ServicesView) => go({ page: "services", ...next }, { replace: true });
+  const [size, setSize] = usePageSize();
+  const results = useRef<HTMLParagraphElement>(null);
   // a team that performs no service (an old link, a typo) is dropped, and the address with it
   const known = knownServicesView(catalog, { q, team });
   useEffect(() => { if (known) set(known); }, [known?.q, known?.team, !!known]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = catalog.services ?? [];
   const teams = serviceTeams(catalog);
-  const shown = findServices(catalog, text, known ? undefined : team);
+  const found = findServices(catalog, text, known ? undefined : team);
+  const page = pageOf(found.length, at ?? 1, size);
+  const shown = found.slice(page.start, page.end);
+  const toPage = (n: number) => { go({ page: "services", q: text, team, at: n }); toResults(results.current); };
   const manager = canManageLists(perms);
   const chosenTeam = !known && team ? teams.find((t) => t.id === team) : undefined;
   return (
@@ -54,7 +61,7 @@ export function ServicesPage({ q, team }: ServicesView) {
       </div>
       {all.length === 0 ? (
         <div className="svc-empty">
-          <p>No services are listed yet.</p>
+          <p>No services are listed yet. A service is work another team does for you when you ask, through its request form; the people who manage the lists add them.</p>
           {manager && <p className="muted">Add the first one in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>: its name, the team that performs it and its request form.</p>}
         </div>
       ) : (
@@ -74,8 +81,14 @@ export function ServicesPage({ q, team }: ServicesView) {
             )}
           </div>
           {chosenTeam && <ChosenFilters chosen={[{ key: "team", name: "Performed by", value: chosenTeam.name, remove: () => set({ q: text, team: undefined }) }]} onClear={() => set({ q: text })} clearAll={false} fallback={() => document.querySelector<HTMLElement>(".svc-team-filter select")} />}
-          <p className="svc-count muted" role="status">{shown.length === all.length ? `${all.length} service${all.length === 1 ? "" : "s"}` : `${shown.length} of ${all.length} services`}</p>
-          {shown.length === 0
+          <div className="svc-results-bar">
+            <p ref={results} tabIndex={-1} className="svc-count muted" role="status">{page.pages > 1
+              ? `Showing ${page.first}–${page.last} of ${found.length === all.length ? `${all.length} services` : `${found.length} services (of ${all.length})`}`
+              : found.length === all.length ? `${all.length} service${all.length === 1 ? "" : "s"}` : `${found.length} of ${all.length} services`}</p>
+            {found.length > PAGE_SIZES[0] && <PageSize size={size} onSize={(n) => { setSize(n); set({ q: text, team }); }} label="Services per page" />}
+            <Pager page={page} onPage={toPage} label="Pages of services" compact />
+          </div>
+          {found.length === 0
             ? (
               <div className="list-empty search-empty svc-none">
                 <span className="list-empty-icon" aria-hidden="true"><SearchX size={22} /></span>
@@ -90,6 +103,7 @@ export function ServicesPage({ q, team }: ServicesView) {
                 ))}
               </ol>
             )}
+          <ResultsFoot page={page} onPage={toPage} label="Pages of services, at the end" size={size} onSize={(n) => { setSize(n); set({ q: text, team }); }} />
         </>
       )}
     </div>

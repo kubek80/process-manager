@@ -27,4 +27,4 @@ export const patternLabel = (c: Pick<Catalog, "patterns">, ids: unknown): string
 export const patternFactName = (n: number): string => (n === 1 ? "Architecture" : "Architectures");
 
 /** Other names that two patterns claim, or that are another pattern's name (see `otherNameClashes`). */
-export const patternNameClashes = (patterns: PatternEntry[] | undefined) => otherNameClashes(patterns, { one: PATTERN_WORDS.one, many: PATTERN_WORDS.many });
+export const patternNameClashes = (patterns: PatternEntry[] | undefined) => otherNameClashes(patterns, { one: PATTERN_WORDS.one, many: PATTERN_WORDS.many }, true);

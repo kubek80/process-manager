@@ -153,6 +153,17 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--text); font: var(--fs-md)/var(--lh-md) var(--font-family); -webkit-font-smoothing: antialiased; }
+/* Rule 4: text people typed never widens a page or leaves its box. A word longer than its line breaks
+   anywhere (only then: a word that fits is never cut); text blocks break so even inside a flex or grid
+   child, which can then shrink; a button is never wider than what holds it, and one whose words
+   people typed (a request button) wraps them. A box that scrolls sideways on purpose (code, a table
+   in a skill) keeps its words whole. */
+body { overflow-wrap: break-word; }
+main, #main, .modal, .edit-bar, :is(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, label, legend, summary, .typed-words) { overflow-wrap: anywhere; }
+.btn, select, input, textarea { max-width: 100%; }
+.btn.typed-words { white-space: normal; height: auto; min-height: 36px; padding-block: 6px; text-align: start; }
+.btn.small.typed-words { min-height: 30px; padding-block: 4px; }
+:is(pre, td, th) { overflow-wrap: normal; }
 h1, h2, h3, h4, p { margin: 0; }
 h1 { font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -.02em; font-weight: var(--fw-strong); text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -205,6 +216,8 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 /* behind the Menu (below 1120), by measure (menuBarLayout): the Menu's word for where the person is gives
    way first, then the portal's name, which is left out whole, never cut; both stay laid out unseen */
 .topbar.no-here .menu-here, .topbar.no-name .brand-name { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+/* the name left out is still measured (by its scrollWidth), but takes no width: a long one-word name never widens the page */
+.topbar.no-name .brand-name { max-width: 100%; }
 /* the menu: a labelled button that also says where the person is, and a sheet with the places by name */
 .menu-btn { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); }
 .menu-btn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--line-strong); }
@@ -255,6 +268,9 @@ a.btn { color: var(--action-other, var(--accent)); }
 
 /* ---------- page ---------- */
 .page { max-width: 1360px; margin: 0 auto; padding: 28px 24px 80px; }
+/* text a person typed in a box of several lines (a summary, a scope, a rule, why, a step's description):
+   their line breaks are kept, as the skill keeps them; a word longer than the line breaks anywhere */
+.typed { white-space: pre-line; overflow-wrap: anywhere; }
 .lead { color: var(--text-2); font-size: var(--fs-lg); line-height: var(--lh-lg); max-width: 68ch; margin-top: 8px; text-wrap: pretty; }
 @media (max-width: 520px) { .page { padding: 20px 14px 72px; } }
 
@@ -1200,8 +1216,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .toast p span { color: var(--text-2); }
 .toast .icon-btn, .toast .btn { flex: none; }
 .toast .icon-btn { width: 24px; height: 24px; margin: -2px 0; }
-.load-error { align-items: center; flex-wrap: wrap; }
-.load-error > span { flex: 1 1 220px; }
+.load-error-place:focus { outline: none; }
 .load-error .btn { color: var(--text); }
 .crash { max-width: 720px; }
 .crash-detail { margin-top: 18px; color: var(--text-3); font-size: var(--fs-sm); line-height: var(--lh-sm); }

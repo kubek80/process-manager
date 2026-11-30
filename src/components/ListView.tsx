@@ -25,7 +25,7 @@ export function StepBody({ step, process, all, onSelect, compact, service = true
   const title = (id: string) => process.steps.find((s) => s.id === id)?.title ?? id;
   return (
     <div className="step-body">
-      {step.description && <p className="step-desc">{step.description}</p>}
+      {step.description && <p className="step-desc typed">{step.description}</p>}
       {!!step.instructions?.length && (
         <ol className="instructions">
           {step.instructions.map((ins, i) => <li key={i}><span>{String.fromCharCode(97 + i)}</span>{ins}</li>)}

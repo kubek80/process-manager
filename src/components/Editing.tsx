@@ -13,6 +13,7 @@ import { announce } from "../lib/announce";
 import { cap } from "../lib/diff";
 import { useMe } from "../lib/session";
 import { draftAudience } from "../lib/rights";
+import { isLoadFailure } from "../lib/store";
 import { LoadError, Modal, notify, unavailable, UnavailableWhy, type NoticeAction } from "./ui";
 import { kindNoun, kindNouns } from "../lib/kinds";
 
@@ -23,8 +24,8 @@ const when = formatDateTime;
 export { savedWhen };
 
 /**
- * The editing screen's own messages - what a delete, a move, Undo or Redo did: a new one replaces
- * the one before (an old "Undo" would undo something else by now), and they end when the screen
+ * The editing screen's own messages - what a delete, a move, Undo or Redo did, and what failed: a
+ * new one replaces the one before (an old "Undo" would undo something else by now), and they end when the screen
  * is left (`clear`, when the editing session closes).
  */
 let editMessage: number | null = null;
@@ -32,6 +33,12 @@ export const editNotice = {
   info(text: string, action?: NoticeAction, detail?: string): number {
     if (editMessage !== null) notify.dismiss(editMessage);
     editMessage = notify.info(text, action, detail);
+    return editMessage;
+  },
+  /** A failure on the editing screen: one message at a time holds for failures too. */
+  error(text: string, detail?: unknown, action?: NoticeAction): number {
+    if (editMessage !== null) notify.dismiss(editMessage);
+    editMessage = notify.error(text, detail, action, "edit");
     return editMessage;
   },
   clear() {
@@ -297,6 +304,7 @@ export class EditingBoundary extends Component<{
     const { error, saved } = this.state;
     if (!error) return this.props.children;
     const { noun, onUndo, onSave, onBack } = this.props;
+    const fetching = isLoadFailure(error.message);
     const save = async () => {
       if (!onSave) return;
       this.setState({ saved: "saving" });
@@ -308,10 +316,13 @@ export class EditingBoundary extends Component<{
         <div className="edit-failed-box">
           <TriangleAlert size={22} aria-hidden="true" />
           <h1>The editing screen could not show this</h1>
-          <p>This is a fault in the portal, not in your work. <b>Your changes are still here.</b> Undoing the last change usually brings the screen back; you can also try again or save the draft first.</p>
+          {/* a part that could not be fetched is no fault of the last change: undoing it would throw work away for nothing */}
+          {fetching
+            ? <p>A part of the screen could not be fetched from the portal. <b>Your changes are still here.</b> Check your connection and try again, or save the draft first.</p>
+            : <p>This is a fault in the portal, not in your work. <b>Your changes are still here.</b> Undoing the last change usually brings the screen back; you can also try again or save the draft first.</p>}
           <div className="edit-failed-actions">
-            {onUndo && <button className="btn primary" onClick={onUndo}><Undo2 size={15} />Undo the last change</button>}
-            <button className={`btn ${onUndo ? "" : "primary"}`} onClick={() => this.setState({ error: null, saved: "" })}><RotateCcw size={15} />Try again</button>
+            {onUndo && !fetching && <button className="btn primary" onClick={onUndo}><Undo2 size={15} />Undo the last change</button>}
+            <button className={`btn ${onUndo && !fetching ? "" : "primary"}`} onClick={() => this.setState({ error: null, saved: "" })}><RotateCcw size={15} />Try again</button>
             {onSave && saved !== "saved" && <button className="btn" disabled={saved === "saving"} onClick={save}><Save size={15} />{saved === "saving" ? "Saving…" : "Save draft"}</button>}
             <button className="btn ghost" onClick={onBack}><ArrowLeft size={15} />Back to reading this {noun}</button>
           </div>

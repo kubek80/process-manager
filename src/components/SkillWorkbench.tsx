@@ -1,14 +1,15 @@
-import { announce } from "../lib/announce";
+import { announce, sentences } from "../lib/announce";
 import { focusSoon } from "../lib/focus";
 import { useEffect, useId, useRef, useState } from "react";
 import { Bot, Check, ChevronRight, FileText, Lightbulb, Pencil } from "lucide-react";
 import type { SkillPreview, SkillPreviewFile, TargetKind } from "../types";
 import { ApiError, previewSkill, putSkillExtra } from "../lib/store";
 import { kindNoun } from "../lib/kinds";
-import { groupTips, TIP_GROUPS_SHOWN, type SkillTip, type TipGroupShown } from "../lib/skillTips";
+import { groupTips, placesOf, TIP_GROUPS_SHOWN, TIP_PLACES_SHOWN, type SkillTip, type TipGroupShown } from "../lib/skillTips";
 import { useChangeBlocked } from "../lib/session";
 import { MarkdownText, SkillPicker, SkillText } from "./SkillText";
-import { CopyButton, scrollBehavior } from "./ui";
+import { guidanceBase } from "../lib/markdown";
+import { CopyButton, scrollBehavior, unavailable, UnavailableWhy } from "./ui";
 import { placeInView } from "../lib/fieldMarks";
 
 /** How long after the last change the preview is asked for again. */
@@ -74,6 +75,12 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
   // to the extra guidance: the first file's box opens, and it and its buttons come into view
   const [wantExtra, setWantExtra] = useState(0);
   const toExtra = () => setWantExtra((n) => n + 1);
+  const toSkill = () => {
+    const h = document.getElementById("wb-skill");
+    if (!h) return;
+    h.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+    h.focus({ preventScroll: true });
+  };
   return (
     <div className="workbench">
       <p className="workbench-lead">{kind === "standard"
@@ -86,7 +93,9 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
           ? <p className="workbench-none"><Check size={15} aria-hidden="true" />The skill has what it needs from this {noun}.</p>
           : (
             <>
-              <p className="workbench-tips-lead">None of these is needed to save or publish. Each place goes to its field.</p>
+              <p className="workbench-tips-lead">None of these is needed to save or publish. Each place goes to its field.{" "}
+                {/* the skill is one key away, however many tips there are */}
+                <button type="button" className="link-btn workbench-to-skill" onClick={toSkill}>To the skill</button></p>
               {shown.filter((g) => !g.agent).map((g) => <TipGroupView key={g.group} g={g} goTo={goTo} />)}
               {shown.some((g) => g.agent) && <h3 className="workbench-tips-agent"><Bot size={14} aria-hidden="true" />For the review agent</h3>}
               {shown.filter((g) => g.agent).map((g) => <TipGroupView key={g.group} g={g} goTo={goTo} />)}
@@ -100,7 +109,7 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
       </section>
 
       <section className="workbench-skill" aria-labelledby="wb-skill">
-        <h2 id="wb-skill">The skill</h2>
+        <h2 id="wb-skill" tabIndex={-1}>The skill</h2>
         <p className="workbench-state" role="status">
           {updating ? "Updating…" : problem ? "" : !preview ? "" : files.length === 0 ? "" : state === "draft"
             ? `This is what the ${files.length > 1 ? "skill and the review agent" : "skill"} will say once the ${noun} is published.`
@@ -114,7 +123,8 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
             <ul>{changed.map((c, i) => <li key={i}>{c}</li>)}</ul>
           </details>
         )}
-        {problem && (
+        {/* while a new try is on its way, the previous failure is not said beside "Updating…" */}
+        {problem && !updating && (
           <p className="workbench-problem">{preview ? "Showing the last skill that could be made. " : ""}{problem.text}
             {problem.retry && <> <button type="button" className="btn small" onClick={() => setRefresh((n) => n + 1)}>Try again</button></>}</p>
         )}
@@ -147,11 +157,19 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes }: {
 /** One kind of tip: its sentence once, then the places it applies to, each a button to its field. */
 function TipGroupView({ g, goTo }: { g: TipGroupShown; goTo: (path: string) => void }) {
   const id = useId();
+  const [open, setOpen] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const { shown, more } = placesOf(g.tips, open);
   return (
     <div className="tip-group">
       <p id={id}>{g.text}</p>
-      <ul className="tip-places">
-        {g.tips.map((t) => <li key={t.key}><button type="button" className="workbench-tip" aria-describedby={id} title={t.where} onClick={() => goTo(t.path)}>{t.where}</button></li>)}
+      <ul className="tip-places" ref={list}>
+        {shown.map((t) => <li key={t.key}><button type="button" className="workbench-tip" aria-describedby={id} title={t.where} onClick={() => goTo(t.path)}>{t.where}</button></li>)}
+        {/* opens in place; the keyboard goes on to the first place it showed */}
+        {more > 0 && <li><button type="button" className="btn small ghost tip-more" onClick={() => {
+          setOpen(true);
+          focusSoon(() => list.current?.querySelectorAll<HTMLElement>(".workbench-tip")[TIP_PLACES_SHOWN] ?? null);
+        }}>and {more} more</button></li>}
       </ul>
     </div>
   );
@@ -193,7 +211,11 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
       // said, and the keyboard on the button that now shows it ("Change the guidance for the skill")
       announce(`Saved. The ${word} carries this guidance from now on.`);
       focusSoon(() => box.current?.querySelector<HTMLElement>(".btn.small"));
-    } catch (e) { setError(`${(e as Error).message} What you typed is still here.`); } finally { setSaving(false); }
+    } catch (e) {
+      // said every time, and the keyboard stays on Save (it was never disabled under it)
+      setError(sentences((e as Error).message, "What you typed is still here"));
+      announce(sentences("The guidance was not saved", (e as Error).message, "What you typed is still here"), "assertive");
+    } finally { setSaving(false); }
   };
   return (
     <div ref={box} className="workbench-extra-file" role="group" aria-label={name}>
@@ -204,13 +226,14 @@ function ExtraGuidance({ fileId, word, own, extra, published, retired, canEdit, 
           <textarea rows={5} value={value} maxLength={8000} onChange={(e) => setValue(e.target.value)} aria-label={name} placeholder={placeholder} />
           {error && <p className="workbench-problem">{error}</p>}
           <div className="btn-row">
-            <button type="button" className="btn" disabled={saving || !!blocked} title={blocked || undefined} onClick={save}><Check size={15} />Save to the published {word}</button>
+            <button type="button" className="btn" {...unavailable(blocked || (saving && "Saving, a moment."), `${fileId}-save-why`).props} onClick={() => { if (!saving && !blocked) save(); }}><Check size={15} />{saving ? "Saving…" : `Save to the published ${word}`}</button>
+            <UnavailableWhy id={`${fileId}-save-why`} reason={blocked || (saving && "Saving, a moment.")} />
             <button type="button" className="btn ghost" onClick={() => { setEditing(false); setValue(extra); setError(""); }}>Cancel</button>
           </div>
         </>
       ) : (
         <>
-          {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={4} /></div> : published && canEdit && <p className="muted">None yet.</p>}
+          {extra ? <div className="skill-extra-text"><MarkdownText text={extra} base={guidanceBase(extra, own ? 3 : 2)} /></div> : published && canEdit && <p className="muted">None yet.</p>}
           {published && !retired && canEdit && <button type="button" className="btn small" onClick={() => { setValue(extra); setEditing(true); }}><Pencil size={14} />{extra ? `Change the guidance for the ${word}` : `Add guidance for the ${word}`}</button>}
           {published && !canEdit && !extra && <p className="muted small">None. Editors and the owners of its platform or practice write it.</p>}
         </>

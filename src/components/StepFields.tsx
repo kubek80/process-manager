@@ -1,3 +1,4 @@
+import { compareNames } from "../lib/order";
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CornerUpLeft, GitBranch, Plus, X } from "lucide-react";
 import type { Feedback, Issue, NextLink, Process, Step, StepType } from "../types";
@@ -10,7 +11,7 @@ import { ResourceEditor } from "./Resources";
 import { EntryIcon } from "./EntryIcon";
 import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample, Visiting } from "./EditFrame";
 import { visitedKey } from "../lib/editing";
-import { Field, TypeIcon, notify, useLayer } from "./ui";
+import { Field, TypeIcon, notify, unavailable, UnavailableWhy, useLayer } from "./ui";
 import { editNotice } from "./Editing";
 import { href } from "../lib/store";
 
@@ -261,6 +262,12 @@ function KindPop({ type, onPick, onClose }: { type: StepType; onPick: (t: StepTy
     return () => document.removeEventListener("mousedown", away);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [hint, setHint] = useState<StepType>(type);
+  // with no services in the lists, a service request has nothing to request: unavailable, with its reason
+  const { catalog } = useCatalog();
+  const perms = usePerms();
+  const noServices = (catalog.services ?? []).length === 0 && type !== "service";
+  const whyNot = (t: StepType) => (t === "service" && noServices ? noServicesYet(perms.admin || perms.catalog) : "");
+  const whyId = useId();
   // one stop for Tab: the arrow keys move through the kinds (up and down by rows), Enter chooses
   const [stop, setStop] = useState<StepType>(type);
   const roam = (e: React.KeyboardEvent<HTMLButtonElement>, t: StepType) => {
@@ -281,13 +288,15 @@ function KindPop({ type, onPick, onClose }: { type: StepType; onPick: (t: StepTy
       <div className="type-grid">
         {STEP_TYPES.map((t) => (
           <button key={t} className={`type-opt ${type === t ? "on" : ""}`} aria-pressed={type === t} title={stepHelp(t)} tabIndex={t === stop ? 0 : -1}
-            style={{ "--c": STEP_META[t].color, "--c-bg": STEP_META[t].tile } as React.CSSProperties} onClick={() => onPick(t)} onKeyDown={(e) => roam(e, t)}
+            style={{ "--c": STEP_META[t].color, "--c-bg": STEP_META[t].tile } as React.CSSProperties} onClick={() => { if (!whyNot(t)) onPick(t); }} onKeyDown={(e) => roam(e, t)}
+            {...unavailable(whyNot(t), whyId).props}
             onMouseEnter={() => setHint(t)} onFocus={() => { setHint(t); setStop(t); }}>
             <TypeIcon type={t} size={24} /><span>{STEP_META[t].label}</span>
           </button>
         ))}
       </div>
-      <p className="kind-hint"><b>{STEP_META[hint].label}:</b> {kindHint(hint)}</p>
+      <p className="kind-hint"><b>{STEP_META[hint].label}:</b> {whyNot(hint) || kindHint(hint)}</p>
+      <UnavailableWhy id={whyId} reason={noServices && noServicesYet(perms.admin || perms.catalog)} />
     </div>
   );
 }
@@ -466,6 +475,11 @@ function ToolField({ step, onChange, autoFocus }: { step: Step; onChange: (p: Pa
   );
 }
 
+/** Why a step cannot request a service: the lists have none yet, and who adds them. */
+export const noServicesYet = (manager: boolean) => manager
+  ? "There are no services yet. Add the first one in Admin › Services, then choose it here."
+  : "There are no services yet. The people who manage the lists add them in Admin › Services.";
+
 /**
  * The service a service step requests: a choice of the list, grouped by the team that performs
  * it. Choosing one names the step after it while the step has no name of its own yet; the name
@@ -476,13 +490,20 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
   const perms = usePerms();
   const services = catalog.services ?? [];
   const byTeam = new Map<string, { name: string; list: typeof services }>();
-  for (const s of [...services].sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const s of [...services].sort((a, b) => compareNames(a.name, b.name))) {
     const team = catalog.teams.find((t) => t.id === s.team)?.name ?? s.team;
     if (!byTeam.has(s.team)) byTeam.set(s.team, { name: team, list: [] });
     byTeam.get(s.team)!.list.push(s);
   }
-  const groups = [...byTeam.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const groups = [...byTeam.values()].sort((a, b) => compareNames(a.name, b.name));
   const unnamed = !step.title.trim() || step.title === EXAMPLE.newStep || step.title === EXAMPLE.firstStep;
+  // nothing to choose: said in place of an empty chooser
+  if (services.length === 0 && !step.service) return (
+    <div className="field">
+      <span className="field-label">Service</span>
+      <p className="muted field-note" data-field="service" tabIndex={-1}>{noServicesYet(perms.admin || perms.catalog)}</p>
+    </div>
+  );
   return (
     <Field label="Service" hint="The service this step requests from the team that performs it; readers get its request form">
       <select data-field="service" value={step.service ?? ""} onChange={(e) => {

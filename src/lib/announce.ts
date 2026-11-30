@@ -4,14 +4,29 @@
  * its words is often not read). Every message a person should hear goes through `announce`: the
  * floating messages (`notify`), the editing screen's messages, "Copied", Undo and Redo, moving and
  * deleting an item, going to the next one with Alt + Page Up / Down, the counts of a search, a save.
- * The same words are not said twice in a row within a moment.
+ * One event is said once (the same words within a quarter of a second are one event, such as two
+ * parts of the page reporting the same thing); a person who presses again hears it again, also
+ * when it fails in the same words.
  */
 
 export const ANNOUNCE_IDS = { polite: "announce-polite", assertive: "announce-assertive" } as const;
 export type Politeness = keyof typeof ANNOUNCE_IDS;
 
-/** How long the same words are not said again. */
-export const REPEAT_MS = 1500;
+/** How long the same words count as one event, said once. */
+export const REPEAT_MS = 250;
+
+/**
+ * The one way the parts of a message are joined: each part a sentence that ends with its own full
+ * stop (or ? or !), one space between them, never ". ." ("The lists could not be saved. Could not
+ * reach the portal."). Empty parts are left out.
+ */
+export function sentences(...parts: (string | undefined | null | false)[]): string {
+  return parts
+    .map((p) => (p || "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .map((p) => (/[.!?…]$/.test(p) ? p.replace(/([^.])\.{2}$/, "$1.") : `${p}.`))
+    .join(" ");
+}
 
 interface Region { textContent: string | null }
 let find: (how: Politeness) => Region | null = (how) => (typeof document === "undefined" ? null : document.getElementById(ANNOUNCE_IDS[how]));

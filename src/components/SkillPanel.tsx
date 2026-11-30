@@ -1,18 +1,19 @@
 import { focusSoon } from "../lib/focus";
-import { announce } from "../lib/announce";
+import { announce, sentences } from "../lib/announce";
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "./Alert";
 import { Bot, Check, Download, FileText, Pencil, Sparkles } from "lucide-react";
 import type { Skill, SkillDetail, TargetKind } from "../types";
 import { loadSkill, loadSkills, loadSkillVersion, putSkillExtra } from "../lib/store";
-import { CopyButton, LoadError, Loading, notify } from "./ui";
+import { CopyButton, LoadError, Loading, notify, unavailable, UnavailableWhy } from "./ui";
 import { formatDate } from "../lib/dates";
 import { useChangeBlocked, usePerms } from "../lib/session";
 import { canDraft, type Belongs } from "../lib/rights";
 import { href } from "../lib/store";
 import { askForWorkbench, withdrawnWords } from "../lib/skillTips";
-import { kindNoun, kindNouns } from "../lib/kinds";
+import { kindNoun } from "../lib/kinds";
 import { MarkdownText, SKILL_KIND, SkillPicker, SkillText } from "./SkillText";
+import { guidanceBase } from "../lib/markdown";
 
 export { SKILL_KIND, SkillPicker } from "./SkillText";
 
@@ -77,7 +78,10 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
       setDetail(d); setContent(d.content); setVersion(0); setEditing(false); onChanged?.();
       announce(`Saved. The ${word} carries this guidance from now on.`);
       focusSoon(() => document.querySelector<HTMLElement>(".skill-extra .btn.small"));
-    } catch (e) { setSaveError((e as Error).message); /* what was typed stays in the field */ } finally { setSaving(false); }
+    } catch (e) {
+      setSaveError((e as Error).message); // what was typed stays in the field
+      announce(sentences("The guidance was not saved", (e as Error).message, "What you typed is still here"), "assertive");
+    } finally { setSaving(false); }
   };
   const shownVersion = versions.find((v) => v.version === (version || skill.version));
 
@@ -133,13 +137,14 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve }:
               {!skill.active && <p className="muted small">This {word} is withdrawn: the guidance is kept and goes into it once its {noun} is published again.</p>}
               {saveError && <LoadError what="The guidance was not saved." error={`${saveError} What you typed is still here.`} />}
               <div className="btn-row">
-                <button className="btn" disabled={saving || !!blocked} title={blocked || undefined} onClick={saveExtra}><Check size={15} />{skill.active ? `Save to the published ${word}` : "Save the guidance"}</button>
+                <button className="btn" {...unavailable(blocked || (saving && "Saving, a moment."), "extra-save-why").props} onClick={() => { if (!saving && !blocked) saveExtra(); }}><Check size={15} />{saving ? "Saving…" : skill.active ? `Save to the published ${word}` : "Save the guidance"}</button>
+                <UnavailableWhy id="extra-save-why" reason={blocked || (saving && "Saving, a moment.")} />
                 <button className="btn ghost" onClick={() => { setEditing(false); setExtra(skill.extra); setSaveError(""); }}>Cancel</button>
               </div>
             </>
           ) : (
             <>
-              {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={4} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
+              {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={guidanceBase(skill.extra, 3)} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
               {canEdit && <button className="btn small" onClick={() => setEditing(true)}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
             </>
           )}
@@ -174,7 +179,7 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   if (list.length === 0) return (
     <div className="skills-empty">
       <Sparkles size={22} />
-      <p><b>No skill yet.</b> A skill is made when the {kindNoun(kind)} is published. Drafts and retired {kindNouns(kind)} have none.
+      <p><b>No skill yet.</b> A skill is made when the {kindNoun(kind)} is first published.
         {improve && improveLink("See the skill it will become")}</p>
     </div>
   );

@@ -236,6 +236,7 @@ export function validateProcess(data: unknown, ctx: CheckContext = {}): Issue[] 
  * sentences as the server's (`docs.Check`). Null when it is fine.
  */
 export function serviceStepIssue(s: { type?: string; service?: string }, cat?: Pick<Catalog, "services"> | null): string | null {
+  if (s.type === "service" && !s.service && cat && !(cat.services ?? []).length) return "A service step needs the service it requests, and there are no services yet: make it another kind of step.";
   if (s.type === "service" && !s.service) return "A service step needs the service it requests: choose it under “Service”.";
   if (s.service && s.type !== "service") return "Only a step of the kind Service requests a service: make it a Service step, or remove the service.";
   if (s.service && cat && !(cat.services ?? []).some((x) => x.id === s.service)) return `The service “${s.service}” is not in the list of services: choose one of the list.`;
@@ -297,7 +298,7 @@ export function validateCatalog(data: unknown): Issue[] {
     });
   });
   // an other name of a path belongs to one path only (the server says the same: docs.Check)
-  for (const clash of otherNameClashes(c.paths)) issues.push({ level: "error", path: `paths[${clash.index}].alsoCalled`, message: clash.message });
+  for (const clash of otherNameClashes(c.paths)) issues.push({ level: "error", path: `paths[${clash.index}].${clash.field}`, message: clash.message });
   // a team's tribe and a tribe's domain are entries of their lists (all optional)
   c.teams.forEach((t, i) => { if (t.pillar && !(c.pillars ?? []).some((x) => x.id === t.pillar)) issues.push({ level: "error", path: `teams[${i}].pillar`, message: unknownGroupSentence("team", t, t.pillar) }); });
   (c.pillars ?? []).forEach((p, i) => { if (p.tribe && !(c.tribes ?? []).some((x) => x.id === p.tribe)) issues.push({ level: "error", path: `pillars[${i}].tribe`, message: unknownGroupSentence("pillar", p, p.tribe) }); });
@@ -313,9 +314,9 @@ export function validateCatalog(data: unknown): Issue[] {
     if (problem) issues.push({ level: "error", path: `services[${i}].description`, message: problem });
   });
   // and of an architecture pattern to one pattern only
-  for (const clash of patternNameClashes(c.patterns)) issues.push({ level: "error", path: `patterns[${clash.index}].alsoCalled`, message: clash.message });
+  for (const clash of patternNameClashes(c.patterns)) issues.push({ level: "error", path: `patterns[${clash.index}].${clash.field}`, message: clash.message });
   // and of a service to one service only
-  for (const clash of otherNameClashes(c.services, { one: "service", many: "services" })) issues.push({ level: "error", path: `services[${clash.index}].alsoCalled`, message: clash.message });
+  for (const clash of otherNameClashes(c.services, { one: "service", many: "services" }, true)) issues.push({ level: "error", path: `services[${clash.index}].${clash.field}`, message: clash.message });
   return issues;
 }
 

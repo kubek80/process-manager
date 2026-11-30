@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Shapes, BookOpen, ClipboardCheck, LayoutGrid, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, Users, Wrench, X, ConciergeBell } from "lucide-react";
 import { Lightbulb } from "lucide-react";
 import type { Catalog, DocMeta, Feedback, FeedbackByTarget, Me, Process, Standard, TargetKind } from "./types";
@@ -8,9 +8,9 @@ import {
   removeProcess, removeStandard, savedMeta, setAlsoHit, setResolved, SIGNED_OUT, forgetUnsaved, hasUnsaved, unsavedSaver, unsavedWork, useRoute, type MetaById,
 } from "./lib/store";
 import { CatalogContext, EMPTY_CATALOG, useCatalog } from "./lib/catalog";
-import { EngagementProvider } from "./lib/engagement";
+import { EngagementProvider, failedOn } from "./lib/engagement";
 import { canOpenAdmin, FeedbackContext, MeContext, usePerms, type FeedbackActions } from "./lib/session";
-import { belongsRefused, canDraft, draftAudience, editsAll, newDocPlaces, pageWhileViewing } from "./lib/rights";
+import { belongsRefused, canDraft, canManageLists, draftAudience, editsAll, newDocPlaces, pageWhileViewing } from "./lib/rights";
 import { blankProcess, blankStandard, slugify, tidy, tidyStandard, today, uniqueId, type BelongsTo } from "./lib/edit";
 import { CatalogPage } from "./components/CatalogPage";
 import { Library } from "./components/Library";
@@ -23,6 +23,7 @@ import { accountRoles, minePlace } from "./lib/responsibilities";
 import { platformName, practiceName } from "./lib/catalog";
 import { clusterEntry, groupEntry } from "./lib/groups";
 import type { GroupKind } from "./lib/members";
+import { onDemand } from "./components/OnDemand";
 import { chooseDialog, confirmDialog, ErrorBoundary, Field, LoadError, Loading, Modal, Notices, notify, useLayer } from "./components/ui";
 import { BrandLogo } from "./components/Brand";
 import { ViewAsBand, ViewingWatch } from "./components/ViewAsBand";
@@ -36,19 +37,20 @@ import { kindNoun, sortedPlaces } from "./lib/kinds";
 startLook();
 
 // loaded when first opened: most visits never need them
-const AdminPage = lazy(() => import("./components/AdminPage").then((m) => ({ default: m.AdminPage })));
-const GuidePage = lazy(() => import("./components/GuidePage").then((m) => ({ default: m.GuidePage })));
-const HomePage = lazy(() => import("./components/HomePage").then((m) => ({ default: m.HomePage })));
-const SearchPage = lazy(() => import("./components/SearchPage").then((m) => ({ default: m.SearchPage })));
-const GroupPage = lazy(() => import("./components/GroupPage").then((m) => ({ default: m.GroupPage })));
-const ClusterPage = lazy(() => import("./components/ClusterPage").then((m) => ({ default: m.ClusterPage })));
-const ArchitecturePage = lazy(() => import("./components/ArchitecturePage").then((m) => ({ default: m.ArchitecturePage })));
-const ServicesPage = lazy(() => import("./components/ServicesPage").then((m) => ({ default: m.ServicesPage })));
-const ServicePage = lazy(() => import("./components/ServicesPage").then((m) => ({ default: m.ServicePage })));
-const RequestsPage = lazy(() => import("./components/RequestsPage").then((m) => ({ default: m.RequestsPage })));
-const EditProcessPage = lazy(() => import("./components/EditProcessPage").then((m) => ({ default: m.EditProcessPage })));
-const EditStandardPage = lazy(() => import("./components/EditStandardPage").then((m) => ({ default: m.EditStandardPage })));
-const AiDialog = lazy(() => import("./components/AiDialog").then((m) => ({ default: m.AiDialog }))) as typeof import("./components/AiDialog").AiDialog;
+const AdminPage = onDemand(() => import("./components/AdminPage").then((m) => ({ default: m.AdminPage })), "Admin", { page: true, pick: "AdminPage" });
+const GuidePage = onDemand(() => import("./components/GuidePage").then((m) => ({ default: m.GuidePage })), "The Guide", { page: true, pick: "GuidePage" });
+const HomePage = onDemand(() => import("./components/HomePage").then((m) => ({ default: m.HomePage })), "The start page", { page: true, pick: "HomePage" });
+const SearchPage = onDemand(() => import("./components/SearchPage").then((m) => ({ default: m.SearchPage })), "The search", { page: true, pick: "SearchPage" });
+const GroupPage = onDemand(() => import("./components/GroupPage").then((m) => ({ default: m.GroupPage })), "This page", { page: true, pick: "GroupPage" });
+const ClusterPage = onDemand(() => import("./components/ClusterPage").then((m) => ({ default: m.ClusterPage })), "This page", { page: true, pick: "ClusterPage" });
+const ArchitecturePage = onDemand(() => import("./components/ArchitecturePage").then((m) => ({ default: m.ArchitecturePage })), "This page", { page: true, pick: "ArchitecturePage" });
+const ServicesPage = onDemand(() => import("./components/ServicesPage").then((m) => ({ default: m.ServicesPage })), "Services", { page: true, pick: "ServicesPage" });
+const ServicePage = onDemand(() => import("./components/ServicesPage").then((m) => ({ default: m.ServicePage })), "This page", { page: true, pick: "ServicePage" });
+const RequestsPage = onDemand(() => import("./components/RequestsPage").then((m) => ({ default: m.RequestsPage })), "Requests", { page: true, pick: "RequestsPage" });
+const EditProcessPage = onDemand(() => import("./components/EditProcessPage").then((m) => ({ default: m.EditProcessPage })), "The editing screen", { page: true, pick: "EditProcessPage" });
+const EditStandardPage = onDemand(() => import("./components/EditStandardPage").then((m) => ({ default: m.EditStandardPage })), "The editing screen", { page: true, pick: "EditStandardPage" });
+const AiDialog = onDemand(() => import("./components/AiDialog").then((m) => ({ default: m.AiDialog as ComponentType<any> })), "The AI chat", // eslint-disable-line @typescript-eslint/no-explicit-any
+  { pick: "AiDialog", loading: null, frame: (c, p) => <Modal title="Create with AI" onClose={p.onClose}>{c}</Modal> });
 
 /**
  * A page for something that is not there (deleted, or never existed). The lists in memory may be
@@ -95,7 +97,7 @@ export default function App() {
   useEffect(() => { if (!me?.authenticated) document.title = name; }, [me, name]);
 
   let body;
-  if (error) body = <main className="login"><div className="login-card"><h1>{name}</h1><LoadError what="The portal could not be opened." error={error} onRetry={refresh} /></div></main>;
+  if (error) body = <main className="login"><div className="login-card"><h1>{name}</h1><LoadError page what="The portal could not be opened." error={error} onRetry={refresh} /></div></main>;
   else if (!me || !known) body = null;
   else if (!me.authenticated) body = <Login me={me} onSignedIn={refresh} />;
   else body = <MeContext.Provider value={me}><EngagementProvider key={me.user!.email}><Shell key={me.user!.email} me={me} onSignedOut={refresh} /></EngagementProvider>{me.viewedBy && <ViewAsBand me={me} />}<ViewingWatch me={me} /></MeContext.Provider>;
@@ -459,7 +461,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
     // describes the feedback as it was, and would bring a fixed item back as open.
     const wrote = <T,>(p: Promise<T>): Promise<T> => { writes.current++; return p.finally(() => { writes.current++; }); };
     return {
-      add: (spec) => wrote(createFeedback(spec)).then((item) => { put(item); return true; }, (e) => { notify.error("Your feedback could not be sent.", e); return false; }),
+      add: (spec) => wrote(createFeedback(spec)).then((item) => { put(item); return true; }, (e) => { failedOn("Your feedback could not be sent.", spec.targetKind, e); return false; }),
       alsoHit: (item, on) => { wrote(setAlsoHit(item.id, on)).then(put, (e) => notify.error("That could not be recorded.", e)); },
       resolve: function resolve(item, resolved) {
         wrote(setResolved(item.id, resolved)).then((saved) => {
@@ -635,9 +637,11 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
 
   // an address of the lists that is not the right one (the wrong place, an unknown list, an older
   // address) is replaced by the right one, in place: never a new entry of the history
+  // (for a reader, an installation without architectures has no list of them: such an address is Tools)
+  const noArchitectures = catalog !== EMPTY_CATALOG && !(catalog.patterns ?? []).length && !canManageLists(perms);
   useEffect(() => {
-    correctAddressInPlace();
-  }, [route]);
+    correctAddressInPlace({ noArchitectures });
+  }, [route, noArchitectures]);
   const group = route.page === "group" ? groupEntry(catalog, route.kind, route.id)
     : route.page === "pillar" || route.page === "tribe" || route.page === "domain" ? clusterEntry(catalog, route.page, route.id)
     : route.page === "architecture" ? (catalog.patterns ?? []).find((p) => p.id === route.id) : undefined;
@@ -666,7 +670,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       </header>}
 
       <Main id="main" className="main-region" tabIndex={-1}>
-      {error && <div className="page"><LoadError what="The content could not be loaded." error={error} onRetry={load} /></div>}
+      {error && <div className="page"><LoadError page what="The content could not be loaded." error={error} onRetry={load} /></div>}
       {!processes && !error && <Loading page />}
       <ErrorBoundary resetKey={href(route)}>
       <Suspense fallback={<Loading page />}>
@@ -690,7 +694,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       {processes && route.page === "architecture" && ((catalog.patterns ?? []).some((p) => p.id === route.id)
         ? <ArchitecturePage key={route.id} id={route.id} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
         : <NotFound key={`a/${route.id}`} noun="architecture" recheck={refreshAll} />)}
-      {processes && route.page === "services" && <ServicesPage q={route.q} team={route.team} />}
+      {processes && route.page === "services" && <ServicesPage q={route.q} team={route.team} at={route.at} />}
       {processes && route.page === "service" && (service
         ? <ServicePage key={route.id} id={route.id} processes={all} />
         : <NotFound key={`sv/${route.id}`} noun="service" recheck={refreshAll} />)}
@@ -725,8 +729,8 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       </ErrorBoundary>
       </Main>
       <Suspense fallback={null}>
-        {ai === "process" && <AiDialog spec={processAiSpec(undefined, all, standards, catalog)} onClose={() => setAi(null)} onImport={(p) => { createProcess(p).catch(() => {}); }} />}
-        {ai === "standard" && <AiDialog spec={standardAiSpec(undefined, standards, all, catalog)} onClose={() => setAi(null)} onImport={(s) => { createStandard(s).catch(() => {}); }} />}
+        {ai === "process" && <AiDialog spec={processAiSpec(undefined, all, standards, catalog)} onClose={() => setAi(null)} onImport={(p: Process) => { createProcess(p).catch(() => {}); }} />}
+        {ai === "standard" && <AiDialog spec={standardAiSpec(undefined, standards, all, catalog)} onClose={() => setAi(null)} onImport={(s: Standard) => { createStandard(s).catch(() => {}); }} />}
       </Suspense>
       {naming && <NameDialog noun={naming} from={pending ?? undefined} preset={preset} onClose={() => { setNaming(null); setPending(null); setPreset(undefined); }}
         onCreate={(title, choice) => createNamed(naming, title, choice)} />}

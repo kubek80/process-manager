@@ -20,7 +20,7 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
       return to ? <a href={to} target="_blank" rel="noopener noreferrer">{children}<span className="sr-only"> (opens in a new tab)</span></a> : <span className="md-link-words">{children}</span>;
     },
     img: ({ alt, src }) => <span className="md-image">{alt ? `${alt} ` : ""}({typeof src === "string" ? src : ""})</span>,
-    table: ({ children }) => <div className="md-table"><table>{children}</table></div>,
+    table: ({ children }) => <TableFrame>{children}</TableFrame>,
     pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
   };
   return (
@@ -53,8 +53,8 @@ function context(pre: HTMLElement | null): string {
   return /^(good|bad)$/i.test(before) ? `${before} example, ` : `${before}, `;
 }
 
-function CodeBlock({ children }: { children?: ReactNode }) {
-  const ref = useRef<HTMLPreElement>(null);
+/** Which sides of a box that may scroll sideways have more behind them, from the browser's own size and scroll events. */
+function useMore(ref: React.RefObject<HTMLElement | null>) {
   const [more, setMore] = useState({ left: false, right: false });
   useEffect(() => {
     const el = ref.current;
@@ -68,14 +68,33 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     watch?.observe(el);
     el.addEventListener("scroll", check, { passive: true });
     return () => { watch?.disconnect(); el.removeEventListener("scroll", check); };
-  }, []);
-  const scrolls = more.left || more.right;
-  // the fade is drawn by the frame over the block's edge, never as a mask on the block: a mask would
-  // cut away the focus ring of the block, which takes the keyboard exactly when it scrolls
+  }, [ref]);
+  // the fade is drawn by the frame over the box's edge, never as a mask on the box: a mask would
+  // cut away the focus ring of the box, which takes the keyboard exactly when it scrolls
   const fade = [more.left ? "start" : "", more.right ? "end" : ""].filter(Boolean).join(" ");
+  return { scrolls: more.left || more.right, fade: fade || undefined };
+}
+
+function CodeBlock({ children }: { children?: ReactNode }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const { scrolls, fade } = useMore(ref);
   return (
-    <div className="fade-frame md-code-frame" data-fade={fade || undefined}>
+    <div className="fade-frame md-code-frame" data-fade={fade}>
       <pre ref={ref} className="md-code" {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": `${context(ref.current)}code, scrolls sideways` } : {})}>{children}</pre>
+    </div>
+  );
+}
+
+/**
+ * A table of a skill: its words stay whole, and a table wider than its box scrolls sideways inside
+ * its own frame (as a code block does: then, and only then, it takes the keyboard, with a name).
+ */
+function TableFrame({ children }: { children?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrolls, fade } = useMore(ref);
+  return (
+    <div className="fade-frame md-table-frame" data-fade={fade}>
+      <div ref={ref} className="md-table" {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Table, scrolls sideways" } : {})}><table>{children}</table></div>
     </div>
   );
 }

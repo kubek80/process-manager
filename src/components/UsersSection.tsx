@@ -1,3 +1,4 @@
+import { compareNames } from "../lib/order";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "./Alert";
 import { Lock, Pencil, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
@@ -37,7 +38,7 @@ export function UsersSection() {
   const load = useCallback(() => { setError(""); loadUsers().then(setUsers, (e) => setError(e.message)); }, []);
   useEffect(load, [load]);
 
-  const sorted = useMemo(() => [...(users ?? [])].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)), [users]);
+  const sorted = useMemo(() => [...(users ?? [])].sort((a, b) => compareNames((a.name || a.email), b.name || b.email)), [users]);
   const shown = sorted.filter((u) => userMatches(u, q, groups));
 
   const remove = async (u: AdminUser) => {

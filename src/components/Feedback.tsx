@@ -111,7 +111,7 @@ export function FeedbackItem({ item, target, onSelect, hideItem }: {
     if (yes) actions.remove(item);
   };
   return (
-    <li className={`fb-item ${item.kind} ${item.resolved ? "resolved" : ""}`}>
+    <li className={`fb-item ${item.kind} ${item.resolved ? "resolved" : ""}`} tabIndex={-1}>
       <div className="fb-meta">
         <span className={`fb-kind ${item.kind}`}>{FEEDBACK_KINDS[item.kind]?.label ?? item.kind}</span>
         {!hideItem && item.itemId && (part
@@ -143,6 +143,9 @@ export function FeedbackItem({ item, target, onSelect, hideItem }: {
   );
 }
 
+/** How many items of feedback the tab shows at a time. */
+export const FEEDBACK_PAGE = 20;
+
 export function FeedbackTab({ target, feedback, onSelect, focus, onFocused }: {
   target: FeedbackTarget; feedback: Feedback[]; onSelect: (id: string) => void;
   /** Arrived to give feedback: the form is brought into view and the cursor put in it. */
@@ -154,6 +157,8 @@ export function FeedbackTab({ target, feedback, onSelect, focus, onFocused }: {
     form.current?.scrollIntoView({ block: "nearest" });
     onFocused?.();
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [shown, setShown] = useState(FEEDBACK_PAGE);
+  const list = useRef<HTMLUListElement>(null);
   // open first, most reported first, then newest
   const sorted = [...feedback].sort((a, b) =>
     Number(a.resolved) - Number(b.resolved) || b.alsoHit - a.alsoHit || b.createdAt.localeCompare(a.createdAt));
@@ -167,9 +172,17 @@ export function FeedbackTab({ target, feedback, onSelect, focus, onFocused }: {
       <section>
         <h2>{openCount(feedback)} open <span className="muted">· {feedback.length - openCount(feedback)} handled</span></h2>
         {feedback.length === 0 && <p className="muted">No feedback yet.</p>}
-        <ul className="fb-list">
-          {sorted.map((f) => <FeedbackItem key={f.id} item={f} target={target} onSelect={onSelect} />)}
+        <ul className="fb-list" ref={list}>
+          {sorted.slice(0, shown).map((f) => <FeedbackItem key={f.id} item={f} target={target} onSelect={onSelect} />)}
         </ul>
+        {/* very many: a page at a time, open first; the keyboard goes on to the first item it showed */}
+        {sorted.length > shown && (
+          <button type="button" className="btn small fb-more" onClick={() => {
+            const from = shown;
+            setShown(shown + FEEDBACK_PAGE);
+            focusSoon(() => list.current?.querySelectorAll<HTMLElement>(":scope > li")[from] ?? null);
+          }}>Show {Math.min(FEEDBACK_PAGE, sorted.length - shown)} more of {sorted.length - shown}</button>
+        )}
       </section>
     </div>
   );

@@ -64,7 +64,7 @@ function RequirementDrawer({ r, standard, feedback, reporting, setReporting, onC
         <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
       </header>
       <div className="drawer-body">
-        <p className="req-statement">{r.statement}</p>
+        <p className="req-statement typed">{r.statement}</p>
         <section className="drawer-fb">
           {mine.length > 0 && <ul className="fb-list">{mine.map((f) => <FeedbackItem key={f.id} item={f} target={target} hideItem />)}</ul>}
           {reporting
@@ -175,7 +175,7 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
       <div className="tabs-row">
         <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["doc", "Requirements", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, open:</span><span className="tab-count">{openCount(feedback)}</span></>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, </span><span className="tab-count">{openCount(feedback)}</span><span className="sr-only"> open</span></>}</button>
           ))}
         </div>
         {actionsOnTabs && status !== "draft" && <DocActions kind="standard" id={standard.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
@@ -230,7 +230,7 @@ export function StandardIntro({ standard, processes, helpers, background }: { st
   const reading = background ? [...(standard.resources ?? [])].sort((a, b) => Number(b.kind === "skill") - Number(a.kind === "skill")) : [];
   return (
     <section className="standard-intro" aria-label="About this standard">
-      {standard.scope && <div className="intro-scope"><h2>Scope</h2><p>{standard.scope}</p></div>}
+      {standard.scope && <div className="intro-scope"><h2>Scope</h2><p className="typed">{standard.scope}</p></div>}
       <div className="intro-exceptions">
         <h2>Exceptions</h2>
         <p>A mandatory requirement can only be waived by {teamName(catalog, standard.owner)}.{" "}

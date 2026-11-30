@@ -94,9 +94,9 @@ describe("the tips shown", () => {
 
 describe("the tips", () => {
   it("each stand on a line the generator writes only when the field is there", () => {
-    for (const line of ["- Typical lead time:", "If missing: follow the pattern", "fmt.Fprintf(&b, \" <%s>\", q.URL)", "- Result:", "\"in \"+docs.Name(c.Lists.Tools",
+    for (const line of ["- Typical lead time:", "If missing: follow the pattern", "fmt.Fprintf(&b, \" <%s>\", q.URL)", "- Result:", "\"in \"+Line(docs.Name(c.Lists.Tools",
       "%s: <%s>", "- Scope:", "Why: %s", "How to comply:", "Suggest as the fix:", "codeBlocks(&b, \"Good\"",
-      "Not checked in this review", "Files: `%s`", "if s.Actor == \"me\""]) expect(generator).toContain(line);
+      "Not checked in this review", "Files: %s", "if s.Actor == \"me\""]) expect(generator).toContain(line);
   });
   it("are counted on the switch", () => {
     expect([workbenchLabel(0), workbenchLabel(1), workbenchLabel(3)]).toEqual(["The skill", "The skill · 1 tip", "The skill · 3 tips"]);

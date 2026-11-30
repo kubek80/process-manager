@@ -50,8 +50,8 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
               aria-label={`${flags ? `${flags} open feedback. ` : ""}Report a problem with requirement ${r.id}`}><Flag size={14} />{flags || ""}</button>
           : flags > 0 && <span className="report has" title={`${flags} open feedback`}><Flag size={14} />{flags}</span>}
       </header>
-      <p className="req-statement">{r.statement}</p>
-      {r.rationale && <p className="req-why"><b>Why</b> {r.rationale}</p>}
+      <p className="req-statement typed">{r.statement}</p>
+      {r.rationale && <p className="req-why typed"><b>Why</b> {r.rationale}</p>}
       {!!r.guidance?.length && (
         <div className="req-block"><b>How to comply</b>
           <ul>{r.guidance.map((g, i) => <li key={i}>{g}</li>)}</ul>

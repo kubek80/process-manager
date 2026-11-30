@@ -50,20 +50,20 @@
 .eb-save { border-color: color-mix(in srgb, var(--action-other-on-dark, var(--eb-text)) 30%, transparent); color: var(--action-other-on-dark, var(--eb-text)); }
 .eb-discard { background: transparent; color: var(--eb-muted); }
 /* the title keeps its words while there is room: the state line beside it gives way first */
-.eb-title { min-width: min(100px, 100%); flex: 0 1 auto; display: grid; }
+.eb-title { min-width: min(100px, 100%); flex: 0 1000 auto; display: grid; }
 .eb-kicker { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); letter-spacing: .06em; text-transform: uppercase; color: var(--eb-muted); }
 .eb-title h1 { font-size: var(--fs-lg); line-height: var(--lh-lg); letter-spacing: -.01em; font-weight: var(--fw-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
-/* the state keeps its natural width; the title gives way */
-.eb-state { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 0 4 auto; min-width: 150px; max-width: 300px; padding-left: 14px; border-left: 1px solid var(--eb-line); }
-.eb-state-top { max-width: 100%; overflow: hidden; }
-.eb-state-top { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+/* the state is never cut: the title gives way first (it shrinks a thousand times faster), and the
+   state's sentence ("Readers still see version 3") wraps rather than end in "…" */
+.eb-state { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 0 1 auto; min-width: 150px; max-width: 300px; padding-left: 14px; border-left: 1px solid var(--eb-line); }
+.eb-state-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; white-space: nowrap; max-width: 100%; }
 .eb-saved { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); color: var(--eb-muted); }
 .eb-saved.unsaved { color: var(--eb-warn); }
 .state-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 999px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); white-space: nowrap; color: var(--eb-pill-ink); background: var(--st-color); }
 .state-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .6; }
 .state-pill.draft { --st-color: var(--st-draft); } .state-pill.published { --st-color: var(--st-published); }
 .state-pill.changes { --st-color: var(--st-changes); } .state-pill.retired { --st-color: var(--st-retired); }
-.eb-sentence { max-width: 100%; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--eb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eb-sentence { max-width: 100%; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--eb-muted); white-space: normal; overflow-wrap: anywhere; }
 /* changes not saved yet: a dot on Save draft, where they are saved */
 .eb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-draft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-draft) 25%, transparent); }
 .eb-tools, .eb-actions { display: flex; align-items: center; gap: 6px; flex: none; }
@@ -158,6 +158,8 @@
 .outline-item.long-n { flex-wrap: wrap; row-gap: 2px; }
 .outline-item.long-n .outline-label { flex: 1 0 100%; order: 3; }
 .outline-item.long-n .outline-flag, .outline-item.long-n .outline-mark { margin-left: auto; }
+/* a long id is cut with "…" in the outline (its whole id is in the item's name and title), never past the column */
+.outline-item.long-n .outline-n { display: block; flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .outline-item.long-n .outline-flag + .outline-mark { margin-left: 0; }
 /* the handle to drag a step or requirement: shown on the selected one and while pointing at a row */
 .outline-grip { position: absolute; left: -2px; top: 50%; z-index: 1; width: 16px; height: 26px; margin-top: -13px; display: grid; place-items: center; border-radius: 5px; color: var(--text-3); cursor: grab; touch-action: none; opacity: 0; }

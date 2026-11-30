@@ -8,13 +8,16 @@
 /* ---------- the place: the search and the choice of team as on the other lists, the app's cards ---------- */
 .svc-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 18px; }
 .svc-bar .search-box { flex: 1 1 360px; max-width: none; margin: 0; }
-.svc-team-filter { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
+.svc-team-filter { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
 /* the choice of team is as tall as the search box beside it, at every width and with touch */
-.svc-team-filter select { width: auto; min-width: 0; max-width: 100%; height: 46px; border-radius: 12px; }
+.svc-team-filter select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; height: 46px; border-radius: 12px; }
 @media (max-width: 520px) { .svc-team-filter select { height: 50px; } }
 @media (pointer: coarse) { .svc-team-filter select { height: 54px; } }
 .services-page .filter-chosen { margin-top: 10px; }
 .svc-count { margin: 12px 0 8px; }
+.svc-results-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.svc-results-bar .svc-count { margin-right: auto; }
+.svc-count:focus { outline: none; }
 /* two columns of cards when the page is wide enough for them to read well */
 .svc-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
 .svc-card { padding-bottom: 14px; }
@@ -60,13 +63,15 @@
 
 /* ---------- the box of a service step (its panel, the checklist, print): the sub-pattern box's structure in the service's tint ---------- */
 .svc-box { border: 1px solid var(--kind-service-line); background: var(--kind-service-bg); border-radius: 12px; padding: 10px 12px; }
-.svc-box-head { display: flex; align-items: center; gap: 10px; }
+/* the name and the button side by side while both fit; else each on a line of its own (a long name
+   or long button words never squeeze the other, and nothing goes past the box) */
+.svc-box-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .svc-box-head > svg { color: var(--kind-service); flex: none; }
-.svc-box-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.svc-box-head > div { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; }
 .svc-box-name { color: var(--text); overflow-wrap: anywhere; }
 .svc-box-name:hover { color: var(--accent); }
 .svc-box-ask { color: var(--text-2); overflow-wrap: anywhere; }
-.svc-box .svc-request { flex: none; }
+.svc-box .svc-request { flex: 0 1 auto; max-width: 100%; }
 /* a phone: the request button goes under the words, lined up with them, never squeezing them */
 @media (max-width: 760px) {
   .svc-box-head { flex-wrap: wrap; }

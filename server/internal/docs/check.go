@@ -240,6 +240,8 @@ func Check(kind string, body []byte, l Lists) error {
 			}
 			// a service step requests a service of the list (serviceStepIssues in src/lib/validate.ts)
 			switch {
+			case s.Type == "service" && s.Service == "" && len(l.Services) == 0:
+				add("steps[%d].service: A service step needs the service it requests, and there are no services yet: make it another kind of step.", i)
 			case s.Type == "service" && s.Service == "":
 				add("steps[%d].service: A service step needs the service it requests: choose it under “Service”.", i)
 			case s.Service != "" && s.Type != "service":

@@ -4,8 +4,8 @@ import { ClipboardList, GitPullRequest, Stamp, Eye, Hourglass, Send, Users, Bot,
 import type { Issue, StepType } from "../types";
 import { STEP_META } from "../lib/stepMeta";
 import { copyText, isLoadFailure } from "../lib/store";
-import { announce } from "../lib/announce";
-import { focusNear } from "../lib/focus";
+import { announce, sentences } from "../lib/announce";
+import { focusNear, focusSoon } from "../lib/focus";
 
 export const STEP_ICON: Record<StepType, LucideIcon> = {
   form: ClipboardList, code: GitPullRequest, approval: Stamp, review: Eye, wait: Hourglass,
@@ -194,7 +194,12 @@ export interface ConfirmOptions {
 export interface ChoiceOptions extends ConfirmOptions { preferredLabel: string }
 export type Choice = "preferred" | "confirm" | "cancel";
 export interface NoticeAction { label: string; run: () => void }
-interface Notice { id: number; kind: "error" | "info"; title: string; detail?: string; action?: NoticeAction }
+/**
+ * `key` names the action a message is about ("publish", "lists"): a newer message of the same action
+ * replaces the older ones, so a failure is gone once the next try succeeds or fails again. Without
+ * one, a failure's own title is its key.
+ */
+interface Notice { id: number; kind: "error" | "info"; title: string; detail?: string; action?: NoticeAction; key?: string }
 interface Question extends ConfirmOptions { preferredLabel?: string; answer: (choice: Choice) => void }
 
 let ui: { question: Question | null; notices: Notice[] } = { question: null, notices: [] };
@@ -228,15 +233,19 @@ function ask(options: ConfirmOptions & { preferredLabel?: string }): Promise<Cho
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : e == null ? undefined : String(e));
 const dismiss = (id: number) => setUi({ notices: ui.notices.filter((n) => n.id !== id) });
 function push(n: Omit<Notice, "id">): number {
-  const same = ui.notices.find((x) => x.kind === n.kind && x.title === n.title && x.detail === n.detail && !x.action && !n.action);
-  if (same) return same.id; // the same message is not stacked
+  const key = n.key ?? (n.kind === "error" ? n.title : undefined);
   const id = nextId++;
-  // a confirmation replaces the confirmation before it: each action confirms itself, and an old
-  // "done" never stands beside a newer one (errors and messages with a button stay)
-  const kept = n.kind === "info" && !n.action ? ui.notices.filter((x) => x.kind !== "info" || !!x.action) : ui.notices;
+  // a newer message of the same action replaces the older ones; a confirmation replaces the
+  // confirmation before it, so an old "done" never stands beside a newer one
+  const kept = ui.notices.filter((x) => {
+    const xKey = x.key ?? (x.kind === "error" ? x.title : undefined);
+    if (key && xKey === key) return false;
+    return !(n.kind === "info" && !n.action && x.kind === "info" && !x.action);
+  });
   setUi({ notices: [...kept, { ...n, id }].slice(-MAX_NOTICES) });
-  // heard through the one lasting live region (the message itself is not a status born with its words)
-  announce(`${n.title}${n.detail ? `. ${n.detail}` : ""}${n.action ? `. ${n.action.label} is in the message.` : ""}`, n.kind === "error" ? "assertive" : "polite");
+  // heard through the one lasting live region (the message itself is not a status born with its
+  // words), every time: a person who tries again and fails again hears it again
+  announce(sentences(n.title, n.detail, n.action && `${n.action.label} is in the message`), n.kind === "error" ? "assertive" : "polite");
   // what went wrong stays until it is closed; the rest goes away by itself
   if (n.kind === "info") setTimeout(() => dismiss(id), n.action ? 8000 : 4500);
   return id;
@@ -244,8 +253,8 @@ function push(n: Omit<Notice, "id">): number {
 
 /** Small messages in the corner of the screen. `detail` may be the error that was caught. */
 export const notify = {
-  error: (title: string, detail?: unknown, action?: NoticeAction) => push({ kind: "error", title, detail: messageOf(detail), action }),
-  info: (text: string, action?: NoticeAction, detail?: string) => push({ kind: "info", title: text, action, detail }),
+  error: (title: string, detail?: unknown, action?: NoticeAction, key?: string) => push({ kind: "error", title, detail: messageOf(detail), action, key }),
+  info: (text: string, action?: NoticeAction, detail?: string, key?: string) => push({ kind: "info", title: text, action, detail, key }),
   dismiss,
 };
 
@@ -311,13 +320,38 @@ export function Loading({ page, label = "Loading…" }: { page?: boolean; label?
   return page ? <div className="page">{text}</div> : text;
 }
 
-/** Something could not be loaded: say so, and offer to try again. Never looks like an empty list. */
-export function LoadError({ what, error, onRetry }: { what: string; error?: string; onRetry?: () => void }) {
+/**
+ * Something could not be loaded: say so, and offer to try again. Never looks like an empty list. It
+ * is the problem alert (icon beside the title, Try again under it), said through the one announcer
+ * when it appears (a region born with its words is often not read), and, when it is all the page
+ * has (`page`), it takes the keyboard, so that the person is not left on what they pressed before.
+ */
+export function LoadError({ what, error, onRetry, page }: { what: string; error?: string; onRetry?: () => void; page?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    announce(sentences(what, error), "assertive");
+    if (page) focusSoon(() => box.current);
+  }, [what, error, page]);
   return (
-    <Alert tone="problem" className="load-error" role="alert" title={what}
-      actions={onRetry && <button className="btn small" onClick={onRetry}><RotateCcw size={14} />Try again</button>}>
-      {error}
-    </Alert>
+    <div ref={box} className="load-error-place" tabIndex={page ? -1 : undefined}>
+      <Alert tone="problem" className="load-error" title={what}
+        actions={onRetry && <button className="btn small" onClick={onRetry}><RotateCcw size={14} aria-hidden="true" />Try again</button>}>
+        {error}
+      </Alert>
+    </div>
+  );
+}
+
+/** The page shown for a fault in a page: its heading takes the keyboard, and it is said. */
+function Crash({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { announce(sentences(title, lead), "assertive"); focusSoon(() => head.current); }, [title, lead]);
+  return (
+    <div className="page crash">
+      <h1 ref={head} tabIndex={-1}>{title}</h1>
+      <p className="lead">{lead}</p>
+      {children}
+    </div>
   );
 }
 
@@ -331,15 +365,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: u
   }
   render() {
     if (!this.state.error) return this.props.children;
+    const loading = isLoadFailure(this.state.error.message);
     return (
-      <div className="page crash" role="alert">
-        {isLoadFailure(this.state.error.message) ? <>
-          <h1>This page could not be loaded</h1>
-          <p className="lead">Could not reach the portal. Check your connection, then reload the page. Nothing you saved is lost.</p>
-        </> : <>
-          <h1>Something went wrong on this page</h1>
-          <p className="lead">The page could not be shown. Nothing you saved is lost. Reload the page, or go back to the start and try again.</p>
-        </>}
+      <Crash title={loading ? "This page could not be loaded" : "Something went wrong on this page"}
+        lead={loading ? "Could not reach the portal. Check your connection, then reload the page. Nothing you saved is lost." : "The page could not be shown. Nothing you saved is lost. Reload the page, or go back to the start and try again."}>
         <div className="btn-row">
           <button className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} />Reload</button>
           <button className="btn" onClick={() => { window.location.hash = "#/"; this.setState({ error: null }); }}>Back to the start</button>
@@ -348,7 +377,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: u
           <summary>Details</summary>
           <p className="muted small">For support: {this.state.error.message}</p>
         </details>
-      </div>
+      </Crash>
     );
   }
 }

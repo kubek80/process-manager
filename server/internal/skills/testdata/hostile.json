@@ -1,0 +1,33 @@
+{
+  "about": "Text a person may type into any plain field of a pattern, a standard or the lists. Shared by the Go test of the generator (hostile_test.go) and the app's test that renders what it wrote (src/lib/__tests__/skillHostile.test.ts): whatever a field holds, the skill keeps the structure the template gives it.",
+  "values": [
+    "Line one\n---\nafter the rule",
+    "Title above equals\n===",
+    "Two dashes under\n--",
+    "# Not a heading",
+    "###### Six deep",
+    "#hashtag with no space",
+    "Ends with a closing ##",
+    "- a list item\n* a star item\n+ a plus item",
+    "-",
+    "1. numbered\n2) also numbered\n10. ten",
+    "> a quote",
+    "| a | b |\n| - | - |\n| 1 | 2 |",
+    "col one | col two\n--- | ---",
+    "```\nfenced\n```",
+    "````bash\nfour ticks\n````",
+    "~~~\ntildes\n~~~",
+    "```",
+    "    four spaces make code",
+    "\tA tab makes code",
+    "***\n___\n- - -",
+    "<div>an HTML block</div>",
+    "<!-- a comment -->",
+    "[ref]: https://example.com/a-link-definition",
+    "Inline stays: `tick` ``two`` *star* _under_ **bold** a\\backslash *.go and a | pipe",
+    "&amp; an entity",
+    "line\n\n\n\nafter blank lines",
+    "---",
+    "  leading spaces\n     and more"
+  ]
+}

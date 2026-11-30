@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TargetKind } from "../types";
-import { loadEngagement, recordViewOn, setBookmark, setUpvote, type EngagementData } from "./store";
+import { ApiError, loadEngagement, recordViewOn, setBookmark, setUpvote, type EngagementData } from "./store";
+import { kindNoun, kindNouns } from "./kinds";
 import { notify } from "../components/ui";
 import { useMe } from "./session";
 import { isViewingAs } from "./rights";
@@ -40,6 +41,19 @@ export interface EngagementApi {
 export const EMPTY_ENGAGEMENT: EngagementData = { counts: { process: {}, standard: {} }, mine: { bookmarks: [], upvotes: [] } };
 
 // ---- pure helpers (tested)
+
+/**
+ * What a failed bookmark or upvote says: the reason, or, when the document was deleted while its
+ * page was open, that it was, with the way back to its list (never "That does not exist.").
+ */
+export function failedOn(title: string, kind: TargetKind, e: unknown) {
+  if (e instanceof ApiError && e.status === 404 && (kind === "process" || kind === "standard")) {
+    const list = kind === "process" ? "#/patterns" : "#/standards";
+    notify.error(title, `This ${kindNoun(kind)} was deleted.`, { label: `Back to the ${kindNouns(kind)}`, run: () => { window.location.hash = list; } });
+    return;
+  }
+  notify.error(title, e);
+}
 
 export const keyOf = (kind: TargetKind, id: string) => `${kind}/${id}`;
 
@@ -166,7 +180,7 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
       settle(key);
     } catch (e) {
       undo(key, (d) => withBookmark(d, kind, id, !on));
-      notify.error(on ? "The bookmark could not be added." : "The bookmark could not be removed.", e);
+      failedOn(on ? "The bookmark could not be added." : "The bookmark could not be removed.", kind, e);
     } finally { busy.current.delete(key); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -182,7 +196,7 @@ export function EngagementProvider({ children }: { children: ReactNode }) {
       settle(key, n === undefined ? undefined : (d) => withUpvote(d, kind, id, on, n));
     } catch (e) {
       undo(key, (d) => withUpvote(d, kind, id, !on));
-      notify.error(on ? "Your upvote could not be recorded." : "Your upvote could not be taken back.", e);
+      failedOn(on ? "Your upvote could not be recorded." : "Your upvote could not be taken back.", kind, e);
     } finally { busy.current.delete(key); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

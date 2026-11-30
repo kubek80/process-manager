@@ -1,3 +1,4 @@
+import { compareNames } from "./order";
 import type { Status, TargetKind } from "../types";
 
 /**
@@ -100,7 +101,7 @@ export function similarTitles<T extends { title: string }>(title: string, candid
     const shared = want.filter((w) => have.has(w)).length;
     if (shared >= need) out.push({ item, shared });
   }
-  return out.sort((a, b) => b.shared - a.shared || a.item.title.localeCompare(b.item.title)).slice(0, limit);
+  return out.sort((a, b) => b.shared - a.shared || compareNames(a.item.title, b.item.title)).slice(0, limit);
 }
 
 // ---------- the address: #/requests?state=done&kind=pattern (the earlier kind=process is read too)
@@ -147,7 +148,7 @@ export function answerOf(r: Pick<DocRequest, "linkedId" | "linkedGone">, docs: {
 
 /** What may answer a request: published processes or standards only (not drafts, not retired ones), by title. */
 export function answerChoices<T extends { id: string; title: string; status?: Status }>(docs: T[]): T[] {
-  return docs.filter((d) => (d.status ?? "active") === "active").sort((a, b) => a.title.localeCompare(b.title));
+  return docs.filter((d) => (d.status ?? "active") === "active").sort((a, b) => compareNames(a.title, b.title));
 }
 
 /** One wording per action: the button and the title of its dialog say the same. */

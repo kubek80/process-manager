@@ -1,5 +1,5 @@
 import { focusSoon } from "../lib/focus";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert } from "./Alert";
 import { ArrowLeft, Archive, Braces, EyeOff, History, RotateCcw, Sparkles, Trash2, Undo2 } from "lucide-react";
 import type { DocMeta, Issue, Membership, Process, Standard, TargetKind } from "../types";
@@ -17,6 +17,7 @@ import {
 } from "../lib/store";
 import type { AiSpec } from "./AiDialog";
 import { BehindBanner, ChangeList, ConflictDialog, editNotice, EditingBoundary, HistoryDialog, savedWhen } from "./Editing";
+import { onDemand } from "./OnDemand";
 import { type BarAction, type MenuItem, type Panel, PublishDialog } from "./EditFrame";
 import { useBelongsWarning } from "./Governance";
 import { confirmDialog, LoadError, Loading, Modal, notify } from "./ui";
@@ -24,8 +25,10 @@ import { SentenceParts } from "./PersonLink";
 import { kindNoun } from "../lib/kinds";
 
 // the JSON editor and the AI dialog are loaded when they are first opened
-const JsonView = lazy(() => import("./JsonView").then((m) => ({ default: m.JsonView }))) as typeof import("./JsonView").JsonView;
-const AiDialog = lazy(() => import("./AiDialog").then((m) => ({ default: m.AiDialog }))) as typeof import("./AiDialog").AiDialog;
+// fetched on demand by the one loader: a part that cannot be fetched fails alone, the fields stay
+const JsonView = onDemand(() => import("./JsonView").then((m) => ({ default: m.JsonView as ComponentType<any> })), "The JSON view", { pick: "JsonView" }); // eslint-disable-line @typescript-eslint/no-explicit-any
+const AiDialog = onDemand(() => import("./AiDialog").then((m) => ({ default: m.AiDialog as ComponentType<any> })), "The AI chat", // eslint-disable-line @typescript-eslint/no-explicit-any
+  { pick: "AiDialog", loading: null, frame: (c, p) => <Modal title="Create with AI" onClose={p.onClose}>{c}</Modal> });
 
 type Doc = Process | Standard;
 
@@ -116,7 +119,7 @@ export function EditSession<T extends Doc>({ o, children }: { o: SessionOptions<
   }, [loadKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
 
-  if (error) return <div className="page"><LoadError what="The unpublished changes could not be loaded." error={error} onRetry={load} /></div>;
+  if (error) return <div className="page"><LoadError page what="The unpublished changes could not be loaded." error={error} onRetry={load} /></div>;
   if (loaded?.key !== loadKey) return <Loading page />;
   return (
     <SessionInner key={loadKey} o={o} draftKind={draftKind} initial={loaded.working} meanwhile={meanwhile} setMeanwhile={setMeanwhile}
@@ -214,7 +217,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   const keptAsDraft = (e: unknown) => {
     const why = e instanceof Error ? e.message : String(e);
     setRefusal(why);
-    notify.error(`Saved as a draft, not yet as the ${noun} itself.`, `${why} Fix this before publishing.`);
+    editNotice.error(`Saved as a draft, not yet as the ${noun} itself.`, `${why} Fix this before publishing.`);
   };
   // the version the changes on screen were made from, for a save made from a conflict dialog
   const baseNow = useRef<number>(0);
@@ -304,7 +307,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   useEffect(() => { if (d.conflict?.draft) void opts.current.onRefresh().catch(() => {}); }, [d.conflict]);
   // an ordinary save refused because it was deleted (a draft that was never published)
   useEffect(() => { if (d.conflict && !d.conflict.exists && !d.conflict.draft) markGone(); }, [d.conflict]);
-  useEffect(() => { if (d.error) { notify.error(`The ${noun} could not be saved.`, d.error); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d.error) { editNotice.error(`The ${noun} could not be saved.`, d.error); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const drawable = useMemo(() => o.drawable(d.draft), [d.draft, o.drawable]); // eslint-disable-line react-hooks/exhaustive-deps
   // the checker's findings, and the example texts of something new (to fix before publishing only)
@@ -484,6 +487,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   const published = async (newVersion?: number) => {
     await opts.current.onRefresh().catch(() => {});
     opts.current.onDraftMeta(null);
+    editNotice.clear();
     notify.info(newVersion ? `Published. Readers now see version ${newVersion}.` : "Published.");
     // the screen starts afresh on the published version: the keyboard on a control that lasts
     focusSoon(() => document.querySelector<HTMLElement>(".edit-bar .eb-back"), { tries: 80 });
@@ -493,7 +497,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
     if (unpublished) {
       // a draft that was never published: an ordinary save, with the status "active"
       const ok = await d.save(note, (doc) => ({ ...doc, status: "active" }));
-      if (ok) { notify.info(`Published. Everybody can now find this ${noun}.`); focusSoon(() => document.querySelector<HTMLElement>(".edit-bar .eb-back"), { tries: 80 }); }
+      if (ok) { editNotice.clear(); notify.info(`Published. Everybody can now find this ${noun}.`); focusSoon(() => document.querySelector<HTMLElement>(".edit-bar .eb-back"), { tries: 80 }); }
       return ok;
     }
     // what is on screen goes into the working draft first; when that is refused, the conflict
@@ -509,7 +513,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       return true;
     } catch (e) {
       const c = conflictOf(e);
-      if (!c) { notify.error("The changes could not be published.", whyNot(e, noun)); return false; }
+      if (!c) { editNotice.error("The changes could not be published.", whyNot(e, noun)); return false; }
       // refused because somebody else saved or discarded the draft, or because a newer version was published
       setDialog(null);
       if (c.draft) { d.raiseConflict(c); return false; }
@@ -537,7 +541,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       notify.info(unpublished ? `The newer changes were discarded. The draft is back to how it was last stored as the ${noun} itself.` : `The unpublished changes were discarded. Readers see version ${version}.`);
       restart();
     } catch (e) {
-      notify.error("The draft could not be discarded.", conflictOf(e) ? "Somebody else saved the draft in the meantime. Look at their changes first." : e);
+      editNotice.error("The draft could not be discarded.", conflictOf(e) ? "Somebody else saved the draft in the meantime. Look at their changes first." : e);
       if (conflictOf(e)) void d.takeTheirs();
     } finally { setBusy(false); }
   };
@@ -550,7 +554,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       notify.info(done);
       return true;
     } catch (e) {
-      notify.error(`The ${noun} could not be changed.`, whyNot(e, noun));
+      editNotice.error(`The ${noun} could not be changed.`, whyNot(e, noun));
       if (conflictOf(e)) void opts.current.onRefresh();
       return false;
     } finally { setBusy(false); }
@@ -631,12 +635,12 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       {dialog === "versions" && <HistoryDialog<T> kind={kind} id={id} title={stored.title} onClose={() => setDialog(null)} draftKept={!unpublished}
         onRestore={(doc, v) => { d.change(keepStatus({ ...doc, id })); setDialog(null); notify.info(`Version ${v} is now in your draft. Save the draft or publish it to keep it; Undo takes it back.`); }} />}
       {dialog === "ai" && (
-        <Suspense fallback={null}>
-          <AiDialog spec={o.aiSpec(d.clean)} onClose={() => setDialog(null)} onImport={(doc) => {
+        <>
+          <AiDialog spec={o.aiSpec(d.clean)} onClose={() => setDialog(null)} onImport={(doc: T) => {
             d.change(keepStatus({ ...doc, id })); setDialog(null);
             editNotice.info("The changes from the AI chat are in your draft, not saved yet.", { label: "Undo", run: () => d.undo() }, "Check them on the screen; Save draft keeps them.");
           }} />
-        </Suspense>
+        </>
       )}
       {dialog === "retire" && <RetireDialog noun={noun} title={stored.title} others={replaceable} onClose={() => setDialog(null)}
         onRetire={async (replacedBy) => {
@@ -666,12 +670,12 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   );
 
   const jsonView = json ? (
-    <Suspense fallback={<Loading />}>
+    <>
       {!drawable
         ? <Alert tone="warning" className="banner" role="alert">This {noun} cannot be shown until the problems in its JSON are fixed.</Alert>
         : <div className="json-head"><button className="btn small" onClick={() => void leaveJson()}><ArrowLeft size={14} />Back to the editor</button><span className="muted small">The text of the whole {noun}. Changes that pass the checks go into the draft as you type.</span></div>}
-      <JsonView doc={d.clean} noun={noun} validate={o.json.validate} schema={o.json.schema} schemaFile={o.json.schemaFile} onChange={(doc) => d.change(doc)} onPending={setJsonPending} />
-    </Suspense>
+      <JsonView doc={d.clean} noun={noun} validate={o.json.validate} schema={o.json.schema} schemaFile={o.json.schemaFile} onChange={(doc: T) => d.change(doc)} onPending={setJsonPending} />
+    </>
   ) : null;
 
   const back = () => go(kind === "process" ? { page: "process", id, tab: "flow" } : { page: "standard", id, tab: "doc" });

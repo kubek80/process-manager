@@ -32,17 +32,31 @@ export function pathTitle(entry: Pick<PathEntry, "name" | "alsoCalled">): string
  * search or an agent could not tell which is meant. One sentence each, naming both. The paths and
  * the architecture patterns have other names; `noun` names the list ("path" by default).
  */
-export function otherNameClashes(entries: Pick<PathEntry, "id" | "name" | "alsoCalled">[] | undefined, noun: { one: string; many: string } = { one: "path", many: "paths" }): { index: number; message: string }[] {
-  const out: { index: number; message: string }[] = [];
+export function otherNameClashes(entries: Pick<PathEntry, "id" | "name" | "alsoCalled">[] | undefined, noun: { one: string; many: string } = { one: "path", many: "paths" }, unique = false): { index: number; message: string; field: "name" | "alsoCalled" }[] {
+  const out: { index: number; message: string; field: "name" | "alsoCalled" }[] = [];
   const list = entries ?? [];
+  // without case and outer spaces; accents stay different ("Café" is not "Cafe")
   const key = (s: string) => s.trim().toLowerCase();
   list.forEach((e, i) => {
-    for (const also of otherNames(e)) {
+    // two entries of a list whose names must tell them apart (services, architectures) are not named the same
+    if (unique && key(e.name ?? "") && list.slice(0, i).some((x) => key(x.name ?? "") === key(e.name ?? ""))) {
+      out.push({ index: i, field: "name", message: `Two ${noun.many} are named “${(e.name ?? "").trim()}”: give one of them another name.` });
+    }
+    // as typed: "Firewall " and "Firewall" are the same name twice (the same words twice are the format's own rule)
+    const raw = (e.alsoCalled ?? []).filter((x): x is string => typeof x === "string");
+    raw.forEach((also, a) => {
+      if (!key(also)) return;
+      // inside one entry: not its own name, not twice
+      if (key(also) === key(e.name ?? "")) { out.push({ index: i, field: "alsoCalled", message: `The ${noun.one} “${e.name}” is also called “${also.trim()}”, which is its own name: take it off.` }); return; }
+      if (raw.slice(0, a).some((b) => key(b) === key(also) && b !== also)) out.push({ index: i, field: "alsoCalled", message: `The ${noun.one} “${e.name}” is also called “${also.trim()}” twice: keep it once.` });
+    });
+    const others = otherNames(e);
+    for (const also of others) {
       const other = list.findIndex((x, j) => j !== i && (key(x.name ?? "") === key(also) || (j < i && otherNames(x).some((y) => key(y) === key(also)))));
       if (other < 0) continue;
       const o = list[other];
       out.push({
-        index: i,
+        index: i, field: "alsoCalled",
         message: key(o.name ?? "") === key(also)
           ? `The ${noun.one} “${e.name}” is also called “${also}”, which is the name of the ${noun.one} “${o.name}”: take it off “${e.name}”.`
           : `The ${noun.many} “${o.name}” and “${e.name}” are both also called “${also}”: keep it on one of them.`,

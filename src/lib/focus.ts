@@ -98,18 +98,39 @@ function keeper() {
 
 /** What had the keyboard on each address, for coming back with Back or Forward. */
 const leftFrom = new Map<string, Identity>();
-/** The page's main heading takes the keyboard on a new page; coming back, what had it. */
+/** How long a new page may take to arrive (its code, its content) before its heading takes the keyboard. */
+export const NEW_PAGE_WAIT_MS = 8000;
+
+/**
+ * The page's main heading takes the keyboard on a new page; coming back, what had it. A page whose
+ * code or content comes late is waited for (seconds, not a few tries), unless the person or the page
+ * has moved the keyboard meanwhile; the heading it focuses is brought into view (a page that scrolls
+ * to the entry it shows may have left its heading above the window).
+ */
 export function focusNewPage(address: string) {
   pageChanged();
-  focusSoon(() => {
-    if (!lost() && document.activeElement?.closest("main")) return document.activeElement as HTMLElement; // the page took it itself (a step's panel)
+  const from = document.activeElement;
+  const until = Date.now() + NEW_PAGE_WAIT_MS;
+  const attempt = () => {
+    const now = document.activeElement;
+    // the page took it itself (a step's panel), or the person went on meanwhile
+    if (now && now !== document.body && now !== from && now.isConnected) return;
+    const main = document.querySelector("main, #main");
     const before = leftFrom.get(address);
-    const again = before && findAgain(before, document.querySelector("main") ?? document);
-    if (again) return again;
-    const h1 = document.querySelector<HTMLElement>("main h1, #main h1");
+    const again = before && main && findAgain(before, main);
+    const h1 = again ? null : document.querySelector<HTMLElement>("main h1, #main h1");
+    const target = again ?? h1;
+    if (!target || (h1 && !h1.offsetParent && h1.getClientRects().length === 0)) {
+      if (Date.now() < until) setTimeout(attempt, 50);
+      return;
+    }
     if (h1 && !h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
-    return h1;
-  }, { tries: 30 });
+    target.focus({ preventScroll: true });
+    const r = target.getBoundingClientRect();
+    const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (r.top < top || r.bottom > innerHeight) target.scrollIntoView({ block: "nearest" });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(attempt));
 }
 
 /** What sticks across the page's width, to the top or the bottom of the window. */
@@ -124,7 +145,13 @@ function stuckBars() {
       const s = getComputedStyle(el);
       if ((s.position !== "sticky" && s.position !== "fixed") || el.offsetParent === null && s.position !== "fixed") continue;
       const r = el.getBoundingClientRect();
-      if (s.top !== "auto") t = Math.max(t, parseFloat(s.top) + r.height);
+      if (s.position === "fixed") {
+        // a fixed bar's computed top is always a length, also for one fixed to the bottom (the
+        // View-as band): where it really is decides, by its rectangle against the window
+        if (r.height === 0 || r.bottom <= 0 || r.top >= innerHeight) continue;
+        if (r.top + r.height / 2 > innerHeight / 2) b = Math.max(b, innerHeight - r.top);
+        else t = Math.max(t, r.bottom);
+      } else if (s.top !== "auto") t = Math.max(t, parseFloat(s.top) + r.height);
       else if (s.bottom !== "auto") b = Math.max(b, parseFloat(s.bottom) + r.height);
     }
     if (t !== top) { top = t; root.style.setProperty("--stuck-top", `${Math.ceil(t)}px`); }

@@ -67,3 +67,7 @@
 .seg-item.on .level-bars i { background: var(--ocean-35); }
 .seg-item.on .level-bars i.on { background: var(--accent); }
 .seg-item.on .seg-n { color: inherit; }
+/* a fact of several links (the architectures in a page's head) wraps: no link is ever cut off */
+.fact.fact-wrap, .doc-facts .fact.fact-wrap { max-width: 100%; align-items: flex-start; }
+.fact.fact-wrap .fact-text { white-space: normal; overflow: visible; }
+.fact-wrap .fact-icon { margin-top: 3px; }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ALEX, DANA, RILEY, SAM, open, signIn } from "./helpers";
+import { ALEX, CSRF, DANA, RILEY, SAM, open, signIn } from "./helpers";
 
 // Rule 1: whatever takes the keyboard is wholly visible, never under the top bar, the tabs, Admin's
 // save bar, the editing bar or any other bar stuck to the window (src/lib/focus.ts keeps the page's
@@ -98,3 +98,45 @@ test("a control inside a stuck bar is in view where it is: the page does not mov
   await expect(sheet).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(before);
 });
+
+// While an admin views as somebody, the View-as band is fixed to the bottom of the window (four
+// lines on a narrow phone): it counts as a bottom bar, the top bar stays 56 px, and Tab never
+// leaves the keyboard under either.
+const LONG = "someone.with.a.rather.long.address.for.the.band@department.example.com";
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+  test(`at ${size.width} x ${size.height}, viewing as a person with a long address, the keyboard is never under the band or the bar`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, DANA);
+    expect((await page.request.post("/api/admin/view-as", { data: { email: LONG }, headers: CSRF })).ok()).toBeTruthy();
+    try {
+      const problems: string[] = [];
+      for (const hash of ["/s/secure-logging/doc", "/standards", "/p/onboard-api-to-apigee/flow", "/services"]) {
+        await open(page, hash);
+        await expect(page.locator(".viewas-band")).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        const bars = await page.evaluate(() => {
+          const css = getComputedStyle(document.documentElement), band = document.querySelector(".viewas-band")!.getBoundingClientRect();
+          return { top: parseFloat(css.getPropertyValue("--stuck-top")), bottom: parseFloat(css.getPropertyValue("--stuck-bottom")), band: Math.ceil(band.height) };
+        });
+        expect(bars.top, `${hash}: the top bar`).toBeLessThanOrEqual(120);
+        expect(Math.abs(bars.bottom - bars.band), `${hash}: the band is the bottom bar`).toBeLessThanOrEqual(2);
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        for (let i = 0; i < 24; i++) {
+          await page.keyboard.press("Tab");
+          const c = await covered(page);
+          if (c) problems.push(`${hash}, Tab ${i + 1}: ${c}`);
+        }
+        for (let i = 0; i < 24; i++) {
+          await page.keyboard.press("Shift+Tab");
+          const c = await covered(page);
+          if (c) problems.push(`${hash}, Shift+Tab ${i + 1}: ${c}`);
+        }
+      }
+      expect(problems).toEqual([]);
+    } finally {
+      await page.request.delete("/api/admin/view-as", { headers: CSRF });
+    }
+  });
+}

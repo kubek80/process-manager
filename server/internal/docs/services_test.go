@@ -64,3 +64,45 @@ func TestServiceStepsOfAProcess(t *testing.T) {
 		t.Fatalf("removed: %v", got)
 	}
 }
+
+// With no services in the lists, a service step says so: there is nothing to choose under "Service".
+func TestServiceStepWithNoServices(t *testing.T) {
+	err := docs.Check(docs.Process, []byte(`{"id":"p","actors":[{"id":"me","name":"You"}],"steps":[{"id":"a","actor":"me","type":"service","next":[]}]}`), docs.Lists{})
+	want := "steps[0].service: A service step needs the service it requests, and there are no services yet: make it another kind of step."
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("got %v, want %s", err, want)
+	}
+}
+
+// Two services, or two architectures, are not named the same (without case and outer spaces; accents
+// stay different); inside one entry an other name is not its own name and not given twice. Teams
+// may share a name: a real organisation has such pairs.
+func TestNamesThatTellThingsApart(t *testing.T) {
+	sv := func(id, name string, also ...string) docs.Named {
+		return docs.Named{ID: id, Name: name, AlsoCalled: also, Team: "t", Form: "https://forms.example.com/x"}
+	}
+	problems := docs.ListProblemsForTest(docs.Lists{
+		Teams:    []docs.Named{{ID: "t", Name: "Team"}, {ID: "t2", Name: "team"}},
+		Services: []docs.Named{sv("a", "DNS record change"), sv("b", " dns record change "), sv("c", "Café", "Cafe", "cafe ", "Firewall ", "Firewall", "café")},
+		Patterns: []docs.Named{{ID: "x", Name: "Microservices"}, {ID: "y", Name: "microservices"}, {ID: "z", Name: "Évent-driven"}, {ID: "w", Name: "Event-driven"}},
+	})
+	for _, want := range []string{
+		"services[1].name: Two services are named “dns record change”: give one of them another name.",
+		"services[2].alsoCalled: The service “Café” is also called “café”, which is its own name: take it off.",
+		"services[2].alsoCalled: The service “Café” is also called “Firewall” twice: keep it once.",
+		"patterns[1].name: Two architectures are named “microservices”: give one of them another name.",
+	} {
+		found := false
+		for _, p := range problems {
+			found = found || p == want
+		}
+		if !found {
+			t.Errorf("missing %q in %v", want, problems)
+		}
+	}
+	for _, p := range problems {
+		if strings.HasPrefix(p, "teams[") || strings.Contains(p, "Évent") || strings.Contains(p, "“Cafe”") {
+			t.Errorf("not a clash: %s", p)
+		}
+	}
+}

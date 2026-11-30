@@ -30,7 +30,7 @@ export function ThemeSection({ processes, standards }: { processes: Process[]; s
   const [error, setError] = useState("");
   const load = useCallback(() => { setError(""); loadAdminLook().then(setSaved, (e) => setError(e.message)); }, []);
   useEffect(load, [load]);
-  if (error) return <LoadError what="The look of the portal could not be loaded." error={error} onRetry={load} />;
+  if (error) return <LoadError page what="The look of the portal could not be loaded." error={error} onRetry={load} />;
   if (!saved) return <Loading />;
   return <ThemeEditor saved={saved} onSaved={setSaved} processes={processes} standards={standards} />;
 }
