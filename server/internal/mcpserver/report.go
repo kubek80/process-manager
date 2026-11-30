@@ -17,7 +17,7 @@ import (
 
 // ReportInput is what report_problem takes.
 type ReportInput struct {
-	TargetKind string `json:"targetKind" jsonschema:"process or standard"`
+	TargetKind string `json:"targetKind" jsonschema:"process (a pattern) or standard"`
 	TargetID   string `json:"targetId" jsonschema:"the id of the pattern or standard"`
 	ItemID     string `json:"itemId,omitempty" jsonschema:"the step id (pattern) or requirement id (standard) the problem is about; leave out for the whole document"`
 	Kind       string `json:"kind" jsonschema:"broken (does not work), outdated (no longer true), unclear (hard to follow) or idea (a suggestion)"`

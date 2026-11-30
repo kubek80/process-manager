@@ -223,7 +223,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       path: "src/components/EditProcessPage.tsx",
       role: "The editing screen of a pattern (`#/p/:id/edit[/:stepId]`): its outline, the fields of what is selected next to it and the editable map after them.",
       requirements: [
-        { text: "Whoever may not draft the pattern gets no screen (`canDraft`). This only hides it: the server refuses their saves and answers `404` to their working-draft calls (`rbac.Perms.CanDraft`, `server/internal/httpapi/drafts.go`).", at: 'if (!canDraft(perms, "process", pattern)) return <NoRight' },
+        { text: "Whoever may not draft the pattern gets no screen (`canDraft`). This only hides it: the server refuses their saves and answers `404` to their working-draft calls (`rbac.Perms.CanDraft`, `server/internal/httpapi/drafts.go`).", at: 'if (!canDraft(perms, "process", process)) return <NoRight' },
         { text: "A delete or a move says what it did to the flow with Undo (`restructureNotice`); a change that did nothing says nothing.", at: 'if (said) editNotice.info(said.title, { label: "Undo", run: () => d.undo() }, said.detail);' },
         { text: "Deleting a step asks nothing: the step goes at once through `deleteStep`, the neighbour is selected and the keyboard goes to it in the outline.", at: "const next = deleteStep(draft, step.id);" },
       ],
@@ -276,7 +276,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       path: "src/components/StepFields.tsx",
       role: "The fields of one step on the editing screen: what happens, who does it and its kind, what to do, what comes next, and the less used fields offered as \"+ Tool\", \"+ Result\"….",
       requirements: [
-        { text: "\"Move…\" and \"Delete step\" hand the change to the page, which makes it through `src/lib/edit.ts`; the delete button of the only step is off (as `deleteStep` refuses it).", at: '<DeleteButton label="Delete step" disabled={pattern.steps.length === 1} onDelete={onDelete} />' },
+        { text: "\"Move…\" and \"Delete step\" hand the change to the page, which makes it through `src/lib/edit.ts`; the delete button of the only step is off (as `deleteStep` refuses it).", at: '<DeleteButton label="Delete step" disabled={process.steps.length === 1} onDelete={onDelete} />' },
       ],
       tests: ["e2e/editscreen.spec.ts", "e2e/editor.spec.ts"],
     },

@@ -49,7 +49,7 @@ type RequirementBrief struct {
 // SearchResult is one process or standard found.
 type SearchResult struct {
 	Header
-	Rigour       string             `json:"rigour,omitempty" jsonschema:"process: mandatory, recommended or optional"`
+	Rigour       string             `json:"rigour,omitempty" jsonschema:"for a pattern: mandatory, recommended or optional"`
 	Requirements []RequirementBrief `json:"requirements,omitempty" jsonschema:"standard: the requirements that apply (to the profile, when one was given)"`
 	Score        float64            `json:"score,omitempty" jsonschema:"how well it matches the query; higher is better"`
 	Matches      []Match            `json:"matches,omitempty" jsonschema:"where inside it the query was found, best first, at most 3"`

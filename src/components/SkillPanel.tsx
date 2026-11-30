@@ -6,6 +6,7 @@ import { loadSkill, loadSkills, loadSkillVersion, putSkillExtra } from "../lib/s
 import { CopyButton, LoadError, Loading, notify } from "./ui";
 import { formatDate } from "../lib/dates";
 import { useChangeBlocked } from "../lib/session";
+import { kindNoun, kindNouns } from "../lib/kinds";
 
 export const SKILL_KIND = { skill: { label: "Skill", icon: Sparkles }, "review-agent": { label: "Review agent", icon: Bot } } as const;
 
@@ -87,7 +88,7 @@ export function SkillPanel({ id, onChanged }: { id: string; onChanged?: () => vo
         {/* which version of the process or standard this text was made from */}
         {(() => {
           const shown = versions.find((v) => v.version === (version || skill.version));
-          return shown ? <span className="muted small skill-source">made from version {shown.sourceVersion} of the {skill.sourceKind}</span> : null;
+          return shown ? <span className="muted small skill-source">made from version {shown.sourceVersion} of the {kindNoun(skill.sourceKind)}</span> : null;
         })()}
         <span className="spacer" />
         <CopyButton label="Copy" text={() => content} />
@@ -134,12 +135,12 @@ export function SourceSkills({ kind, id, revision }: { kind: TargetKind; id: str
   if (list.length === 0) return (
     <div className="skills-empty">
       <Sparkles size={22} />
-      <p><b>No skill yet.</b> Skills are generated when the {kind} is active. Drafts and retired {kind === "process" ? "processes" : "standards"} have none.</p>
+      <p><b>No skill yet.</b> Skills are generated when the {kindNoun(kind)} is active. Drafts and retired {kindNouns(kind)} have none.</p>
     </div>
   );
   return (
     <div className="skills-tab">
-      <p className="lead small">Generated from this {kind} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.</p>
+      <p className="lead small">Generated from this {kindNoun(kind)} every time it is saved. Put the file in a repository and an AI coding assistant {kind === "process" ? "can follow the pattern for you" : "writes and reviews code against the standard"}.</p>
       <div className="skill-picker" role="tablist">
         {list.map((s) => {
           const K = SKILL_KIND[s.kind];

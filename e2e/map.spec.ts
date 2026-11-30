@@ -183,7 +183,7 @@ test("the map works with the keyboard: Tab reaches a step and its flag, Enter op
   await expect(page.locator(".drawer h3")).toHaveText("Raise the 'New GCP project' request");
 });
 
-test("a reader cannot report on a process through another person's name", async ({ page }) => {
+test("a reader cannot report on a pattern through another person's name", async ({ page }) => {
   // the flag sends as the person signed in, whatever the page says
   await signIn(page, SAM);
   const res = await page.request.post("/api/feedback", {

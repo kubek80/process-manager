@@ -19,7 +19,7 @@
   "review": {
     "intervalMonths": 6,
     "lastReviewedAt": "2025-11-03",
-    "reviewedBy": "Process owner"
+    "reviewedBy": "Pattern owner"
   },
   "prerequisites": [
     {

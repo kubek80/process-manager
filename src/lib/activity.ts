@@ -1,6 +1,7 @@
 // Admin > Activity: what of an entry is worth showing to a reader, in plain words.
 
 import type { AuditEntry } from "../types";
+import { kindNoun } from "./kinds";
 
 /** Actions whose target is a technical id (an uploaded icon is named by the fingerprint of its bytes) or says nothing: the entry says what happened without it. */
 const NO_TARGET = new Set(["icon.upload", "theme.change", "lists.save", "content.convert"]);
@@ -110,7 +111,7 @@ export function describeEntry(e: AuditEntry, titles: Titles, names: Names = {}):
     : fb ? { k: fb[1] as "process" | "standard", id: fb[2] } : undefined;
   if (ref) {
     const title = titles[ref.k][ref.id];
-    if (kind === "feedback") out.words = `${words} ${ref.k}`;
+    if (kind === "feedback") out.words = `${words} ${kindNoun(ref.k)}`;
     out.target = title ? { text: `“${title}”`, hint: ref.id, quoted: true } : { text: ref.id, code: true };
     return out;
   }

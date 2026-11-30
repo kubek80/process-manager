@@ -307,7 +307,7 @@
       "instructions": [
         "Run 'Deploy to production' with the previous image version.",
         "Check the error rate returns to normal.",
-        "If customers noticed the problem, start the incident process.",
+        "If customers noticed the problem, follow the pattern 'Handle a production incident'.",
         "Set the change record to 'Backed out' with what you saw."
       ],
       "tool": "github-actions",

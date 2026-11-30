@@ -72,8 +72,9 @@ describe("the address of the requests", () => {
     for (const r of [{ page: "requests" as const }, { page: "requests" as const, state: "open" as const }, { page: "requests" as const, state: "declined" as const, kind: "process" as const }]) {
       expect(parseRoute(href(r))).toEqual(r);
     }
-    expect(href({ page: "requests", state: "planned", kind: "process" })).toBe("#/requests?state=planned&kind=process");
-    expect(parseRequestsQuery("kind=process")).toEqual({ kind: "process" });
+    expect(href({ page: "requests", state: "planned", kind: "process" })).toBe("#/requests?state=planned&kind=pattern");
+    expect(parseRequestsQuery("kind=pattern")).toEqual({ kind: "process" });
+    expect(parseRequestsQuery("kind=process")).toEqual({ kind: "process" }); // an address of an earlier version
     expect(requestsQuery({})).toBe("");
     expect(pageTitle({ page: "requests" })).toBe("Requests · Pattern Catalog");
   });

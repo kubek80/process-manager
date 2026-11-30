@@ -21,18 +21,18 @@ const numberOf = async (option: Locator) => Number((await option.locator(".filte
 
 test.beforeEach(async ({ page }) => { await signIn(page, SAM); });
 
-test("Home searches processes and standards and offers ways in", async ({ page }) => {
+test("Home searches patterns and standards and offers ways in", async ({ page }) => {
   const errors = watchErrors(page);
   await open(page, "/");
   const home = page.locator(".home-page");
-  await expect(home.getByRole("heading", { level: 1 })).toHaveText("Find a process or a standard");
-  await expect(home.locator(".search-box.big").getByRole("searchbox", { name: "Search processes and standards" })).toBeVisible();
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText("Find a pattern or a standard");
+  await expect(home.locator(".search-box.big").getByRole("searchbox", { name: "Search patterns and standards" })).toBeVisible();
   await expect(page.locator(".nav").getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
   // all processes, all standards, with how many there are
   const all = home.locator(".home-entry");
   await expect(all).toHaveCount(2);
-  await expect(all.filter({ hasText: "All processes" }).locator(".home-entry-count")).toHaveText("7 processes");
+  await expect(all.filter({ hasText: "All patterns" }).locator(".home-entry-count")).toHaveText("7 patterns");
   await expect(all.filter({ hasText: "All standards" }).locator(".home-entry-count")).toHaveText("3 standards");
   // by platform, practice, team and category: each way in says how much it leads to, and leads there
   for (const way of ["platform", "practice", "owner", "category"]) await expect(home.locator(`section.home-group[data-browse="${way}"] a.chip`).first()).toBeVisible();
@@ -56,19 +56,19 @@ test("Home searches processes and standards and offers ways in", async ({ page }
   await home.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/#\/search\?q=gcp$/);
   await expect(count(page)).toHaveText("3 results for “gcp”");
-  await expect(page.getByRole("searchbox", { name: "Search processes and standards" })).toHaveValue("gcp");
+  await expect(page.getByRole("searchbox", { name: "Search patterns and standards" })).toHaveValue("gcp");
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "Find a process or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("results mix processes and standards, with what they belong to and where the words were found", async ({ page }) => {
+test("results mix patterns and standards, with what they belong to and where the words were found", async ({ page }) => {
   await open(page, "/search?q=gcp");
   await expect(results(page)).toHaveCount(3);
   // the best match first: the word is in its title
   await expect(results(page).first()).toHaveAttribute("data-id", "request-gcp-project");
   const gcp = page.locator('li.card[data-id="request-gcp-project"]');
-  await expect(gcp.locator(".card-kind")).toHaveText("Process");
+  await expect(gcp.locator(".card-kind")).toHaveText("Pattern");
   await expect(gcp.locator("h2.card-title mark.search-mark")).toHaveText("GCP");
   await expect(gcp.locator('[data-line="rigour"] dd')).toHaveText("Mandatory");
   await expect(gcp.locator('[data-line="platform"] dd')).toHaveText("Google Cloud");
@@ -87,7 +87,7 @@ test("each filter narrows the results, and the number next to an option is what 
   await expect(count(page)).toHaveText("10 results");
   // the kind is chosen with the tabs above the results, each with what it gives; the address says it
   const tabs = page.getByRole("radiogroup", { name: "Show" });
-  for (const [i, name] of ["All, 10 results", "Processes, 7 results", "Standards, 3 results"].entries()) await expect(tabs.getByRole("radio").nth(i)).toHaveAccessibleName(name);
+  for (const [i, name] of ["All, 10 results", "Patterns, 7 results", "Standards, 3 results"].entries()) await expect(tabs.getByRole("radio").nth(i)).toHaveAccessibleName(name);
   await expect(tabs.getByRole("radio", { name: /^All,/ })).toHaveAttribute("aria-checked", "true");
   await tabs.getByRole("radio", { name: /^Standards,/ }).click();
   await expect(results(page)).toHaveCount(3);
@@ -95,9 +95,9 @@ test("each filter narrows the results, and the number next to an option is what 
   await expect(tabs.locator(".type-tab.on")).toHaveAttribute("data-type", "standard");
   await expect(count(page)).toHaveText("3 results");
   await tabs.getByRole("radio", { name: /^Standards,/ }).press("ArrowLeft"); // the arrow keys move the choice
-  await expect(tabs.getByRole("radio", { name: /^Processes,/ })).toBeFocused();
+  await expect(tabs.getByRole("radio", { name: /^Patterns,/ })).toBeFocused();
   await expect(results(page)).toHaveCount(7);
-  await expect(page).toHaveURL(/[?&]type=process(&|$)/);
+  await expect(page).toHaveURL(/[?&]type=pattern(&|$)/);
   await tabs.getByRole("radio", { name: /^All,/ }).click();
   await expect(page).not.toHaveURL(/type=/);
   await expect(count(page)).toHaveText("10 results");
@@ -173,7 +173,7 @@ test("two values of one filter mean either; two filters mean both", async ({ pag
 test("typing searches at once and keeps Back for the page before", async ({ page }) => {
   await open(page, "/standards");
   await open(page, "/search");
-  const box = page.getByRole("searchbox", { name: "Search processes and standards" });
+  const box = page.getByRole("searchbox", { name: "Search patterns and standards" });
   await box.fill("logging");
   await expect(page).toHaveURL(/#\/search\?q=logging$/);
   await expect(results(page).first()).toHaveAttribute("data-id", "secure-logging");
@@ -226,7 +226,7 @@ test("when nothing is found, the filters can be dropped from there", async ({ pa
   await open(page, "/search?q=zzqx");
   await expect(page.locator(".search-empty")).toContainText("Nothing matches “zzqx”, and nothing comes close by meaning either. Try another word.");
   await expect(page.locator(".search-try-other")).toHaveCount(0);
-  await page.locator(".search-empty").getByRole("link", { name: "all processes" }).click();
+  await page.locator(".search-empty").getByRole("link", { name: "all patterns" }).click();
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
 });
 
@@ -308,7 +308,7 @@ for (const width of [390, 360]) {
 
 test("search works with the keyboard alone", async ({ page }) => {
   await open(page, "/");
-  const box = page.getByRole("searchbox", { name: "Search processes and standards" });
+  const box = page.getByRole("searchbox", { name: "Search patterns and standards" });
   await expect(box).toBeFocused(); // ready for typing on a computer
   await page.keyboard.type("akamai");
   await page.keyboard.press("Enter");

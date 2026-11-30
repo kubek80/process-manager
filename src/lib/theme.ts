@@ -675,7 +675,7 @@ const GREY_TEXT: Record<ColorPart, string> = {
 const SEMANTIC_NAME: Record<Semantic, string> = { bad: "the colour that marks problems", warn: "the colour of warnings such as “Review due”", good: "the colour of good news such as “Published”" };
 /** What a brand or kind colour that looks like a state will be confused with, in plain words. */
 export function confusion(part: "brand" | "process" | "standard", like: Semantic): string {
-  const what = part === "brand" ? "the brand colour" : `the colour of ${part === "process" ? "processes" : "standards"}`;
+  const what = part === "brand" ? "the brand colour" : `the colour of ${part === "process" ? "patterns" : "standards"}`;
   const effect = part === "brand"
     ? {
       bad: "Buttons that save or approve will look like buttons that delete, and links like error messages.",

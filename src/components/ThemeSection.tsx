@@ -177,7 +177,7 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
             <div className="palettes-head">
               <span className="field-label">Ready-made colours<em>They set the brand and the two kinds; buttons and states keep what you chose for them</em></span>
               <span className="palette-legend muted small" aria-hidden="true">
-                <span><i className="dot" />brand</span><span><i className="dot" />processes</span><span><i className="square" />standards</span>
+                <span><i className="dot" />brand</span><span><i className="dot" />patterns</span><span><i className="square" />standards</span>
               </span>
             </div>
             <div className="palettes" role="group" aria-label="Ready-made colours">

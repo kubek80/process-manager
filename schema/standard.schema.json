@@ -64,7 +64,7 @@
       "items": {
         "$ref": "#/$defs/slug"
       },
-      "description": "Ids of the paths (from the paths list) this standard is for, e.g. [\"paved-path\"]: greenfield = something new is built, brownfield = something that already exists is changed or moved, paved path = the ready-made, supported way (also called the golden path). Name paths ONLY when the standard is meant only for that kind of work (for example a process that sets up something new, or one that is itself the ready-made way); a rule or process that everyone follows names none. Leave out when it applies whatever the path, which is the usual case."
+      "description": "Ids of the paths (from the paths list) this standard is for, e.g. [\"paved-path\"]: greenfield = something new is built, brownfield = something that already exists is changed or moved, paved path = the ready-made, supported way (also called the golden path). Name paths ONLY when the standard is meant only for that kind of work (for example setting up something new, or following the ready-made way); a rule or pattern that everyone follows names none. Leave out when it applies whatever the path, which is the usual case."
     },
     "patterns": {
       "type": "array",
@@ -72,7 +72,7 @@
       "items": {
         "$ref": "#/$defs/slug"
       },
-      "description": "Ids of the architecture patterns (from the patterns list) this standard is about, e.g. [\"event-driven\"]: a tag for readers who work on systems built that way. Name a pattern only when the standard is truly about systems built that way; it hides nothing from anybody. Leave out when it is not about a particular pattern, which is the usual case."
+      "description": "Ids of the architectures (from the lists' architectures, the key `patterns`) this standard is about, e.g. [\"event-driven\"]: a tag for readers who work on systems built that way. Name an architecture only when the standard is truly about systems built that way; it hides nothing from anybody. Leave out when it is not about a particular pattern, which is the usual case."
     },
     "tiers": {
       "type": "array",
@@ -135,7 +135,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 36,
-          "description": "How often the owner must confirm the process is still correct."
+          "description": "How often the owner must confirm the standard is still correct."
         },
         "lastReviewedAt": {
           "type": "string",
@@ -151,7 +151,7 @@
     },
     "exceptionProcessId": {
       "$ref": "#/$defs/slug",
-      "description": "Id of the process to follow to ask for an exception to this standard."
+      "description": "Id of the pattern to follow to ask for an exception to this standard."
     },
     "resources": {
       "type": "array",
@@ -378,7 +378,7 @@
         },
         "processId": {
           "$ref": "#/$defs/slug",
-          "description": "Id of a process that helps to meet this requirement."
+          "description": "Id of a pattern that helps to meet this requirement."
         }
       }
     }

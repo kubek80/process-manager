@@ -26,11 +26,11 @@ test("a consumer flags a step from the checklist and everyone sees the flag", as
   await expect(page.locator(".block", { hasText: "Raise the 'New GCP project' request" }).locator(".block-flag")).toHaveText("1");
   await expect(page.getByRole("tab", { name: /Feedback/ }).locator(".tab-count")).toHaveText("1");
 
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "Request a GCP project" })).toContainText("1 open feedback");
 });
 
-test("report on the whole process from the feedback tab; send needs a sentence", async ({ page }) => {
+test("report on the whole pattern from the feedback tab; send needs a sentence", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, `/p/${GCP}/flow`);
   await expect(page.getByRole("button", { name: "Report a problem", exact: true })).toHaveCount(0); // "Give feedback" replaced it
@@ -44,7 +44,7 @@ test("report on the whole process from the feedback tab; send needs a sentence",
   await send.click();
   await expect(page.getByText("Thanks - the owner has been told.")).toBeVisible();
   const item = page.locator(".fb-item");
-  await expect(item).toContainText("Whole process");
+  await expect(item).toContainText("Whole pattern");
   await expect(item).toContainText("Suggestion");
   await expect(page.getByRole("heading", { name: "1 open · 0 handled" })).toBeVisible();
 });
@@ -83,7 +83,7 @@ test("“I hit this too” adds one per person and can be withdrawn", async ({ p
   await expect(item).not.toContainText("also hit this");
 });
 
-test("the owner team closes feedback on its own process only", async ({ page, request }) => {
+test("the owner team closes feedback on its own pattern only", async ({ page, request }) => {
   await report(request, SAM, { targetId: GCP, itemId: "raise-request", text: "Form renamed." });
   await report(request, SAM, { targetId: REPO, text: "Template is gone." });
   await signIn(page, CASEY); // owner of the GCP process, not an editor
@@ -106,7 +106,7 @@ test("the owner team closes feedback on its own process only", async ({ page, re
   await expect(page.getByRole("heading", { name: /1 open/ })).toBeVisible();
 });
 
-test("a process editor closes feedback on any process; feedback on a step that changed is marked", async ({ page, request }) => {
+test("a pattern editor closes feedback on any pattern; feedback on a step that changed is marked", async ({ page, request }) => {
   await report(request, SAM, { targetId: REPO, itemId: "finish-setup", text: "CODEOWNERS format changed." });
   await signIn(page, ALEX);
   await open(page, `/p/${REPO}/flow`);

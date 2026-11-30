@@ -17,6 +17,7 @@ import { GroupLink, OwnedBy } from "./GroupParts";
 import { formatDate } from "../lib/dates";
 import { printedLine } from "../lib/media";
 import "../lists.css";
+import { kindNoun, kindNouns } from "../lib/kinds";
 
 type Dims = { tiers?: string[]; languages?: string[]; environments?: string[] };
 const DIMS = [
@@ -273,7 +274,7 @@ export function DocHead({ kind, doc, meta, review, facts, actions, notice, onBac
   return (
     <header className="doc-head">
       <div className="doc-kicker">
-        <button className="back" onClick={onBack}><ArrowLeft size={16} />All {kind === "process" ? "processes" : "standards"}</button>
+        <button className="back" onClick={onBack}><ArrowLeft size={16} />All {kindNouns(kind)}</button>
         <KindTag kind={kind} />
         {(doc.category || doc.owner) && <span className="doc-owner"><OwnedBy kind={kind} doc={doc} /></span>}
         {(status !== "active" || review.state === "soon" || review.state === "overdue") && (
@@ -337,7 +338,7 @@ export function useBelongsWarning(kind: TargetKind, saved: Belongs, now: Belongs
   }
   if (!wouldLoseEdit(perms, kind, saved, now)) return "";
   const yours = [...placesOf(perms, "platform").map((id) => `the platform ${platformName(catalog, id)}`), ...placesOf(perms, "practice").map((id) => `the practice ${practiceName(catalog, id)}`)];
-  return `You may change this ${kind} because it belongs to a platform or practice of yours. With this platform and practice it would no longer be yours, so you could not save it. Keep it with ${yours.join(" or ") || "one of yours"}.`;
+  return `You may change this ${kindNoun(kind)} because it belongs to a platform or practice of yours. With this platform and practice it would no longer be yours, so you could not save it. Keep it with ${yours.join(" or ") || "one of yours"}.`;
 }
 
 /** The hint beside a platform or practice picker that the person may not change. */

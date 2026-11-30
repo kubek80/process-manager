@@ -2,13 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { ALEX, SAM, navigate, open, readCatalog, save, signIn } from "./helpers";
 
 // The lists are two places, in the top bar and in Admin: Teams (who: teams, pillars, tribes,
-// domains, practices, platforms) and Tools (tools, categories, architecture patterns, and where
+// domains, practices, platforms) and Tools (tools, categories, architectures, and where
 // rules apply: tiers, paths, environments, languages). In Admin they are one page with one draft
 // of the one document of the lists. The older one place, "Teams & tools" (#/catalog…), and
 // #/admin/lists… lead to the same list and entry in their new place.
 
 const TEAM_TABS = [/^Teams/, /^Pillars/, /^Tribes/, /^Domains/, /^Practices/, /^Platforms/];
-const TOOL_TABS = [/^Tools/, /^Categories/, /^Architecture patterns/, /^Application tiers/, /^Paths/, /^Environments/, /^Languages/];
+const TOOL_TABS = [/^Tools/, /^Categories/, /^Architectures/, /^Application tiers/, /^Paths/, /^Environments/, /^Languages/];
 const tabs = (page: Page) => page.locator(".cat-kinds-groups").getByRole("tab");
 const detail = (page: Page) => page.locator(".cat-detail");
 const sideMenu = (page: Page) => page.locator(".admin-nav");
@@ -70,7 +70,7 @@ test("the older addresses lead to the same list and entry in its new place", asy
     ["/catalog/platforms/google-cloud", /#\/teams\/platforms\/google-cloud$/, "Google Cloud"],
     ["/catalog/tools", /#\/tools$/, "Tools"],
     ["/catalog/languages/go", /#\/tools\/languages\/go$/, "Go"],
-    ["/catalog/patterns/event-driven", /#\/tools\/patterns\/event-driven$/, "Event-driven"],
+    ["/catalog/patterns/event-driven", /#\/tools\/architectures\/event-driven$/, "Event-driven"],
   ] as const) {
     await open(page, old);
     await expect(page, old).toHaveURL(now);
@@ -80,7 +80,7 @@ test("the older addresses lead to the same list and entry in its new place", asy
   for (const [old, now, entry] of [
     ["/admin/lists", /#\/admin\/teams$/, "Teams"],
     ["/admin/lists/tribes/cloud-tribe", /#\/admin\/teams\/tribes\/cloud-tribe$/, "Cloud"],
-    ["/admin/lists/patterns/event-driven", /#\/admin\/tools\/patterns\/event-driven$/, "Event-driven"],
+    ["/admin/lists/patterns/event-driven", /#\/admin\/tools\/architectures\/event-driven$/, "Event-driven"],
   ] as const) {
     await open(page, old);
     await expect(page, old).toHaveURL(now);

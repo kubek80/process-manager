@@ -12,6 +12,7 @@ import { cap } from "../lib/diff";
 import { useMe } from "../lib/session";
 import { draftAudience } from "../lib/rights";
 import { LoadError, Modal, notify, type NoticeAction } from "./ui";
+import { kindNoun, kindNouns } from "../lib/kinds";
 
 /** Shared by the pages that edit something: processes, standards and the lists. */
 
@@ -69,9 +70,9 @@ export function DraftLine({ meta, status, editHref, noun, publisher }: {
 export function NotShown({ kind, title, editHref, back, problems }: { kind: TargetKind; title: string; editHref?: string; back: () => void; problems: number }) {
   return (
     <div className="page">
-      <button className="back" onClick={back}><ArrowLeft size={16} />All {kind === "process" ? "processes" : "standards"}</button>
+      <button className="back" onClick={back}><ArrowLeft size={16} />All {kindNouns(kind)}</button>
       <h1>{title}</h1>
-      <Alert tone="warning" className="banner" role="alert" title={`This ${kind} cannot be shown`}
+      <Alert tone="warning" className="banner" role="alert" title={`This ${kindNoun(kind)} cannot be shown`}
         actions={editHref && <a className="btn small" href={editHref}><Wrench size={14} />Repair it</a>}>
         What is stored has {problems || "some"} problem{problems === 1 ? "" : "s"}. {editHref ? "Repair it on the editing screen." : "Its owners have been told through the health check."}
       </Alert>

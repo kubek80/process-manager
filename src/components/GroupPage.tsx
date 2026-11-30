@@ -3,6 +3,7 @@ import { Alert } from "./Alert";
 import { ArrowLeft, ArrowRight, Boxes, Compass, PencilLine, Plus, Users } from "lucide-react";
 import type { DocMeta, FeedbackByTarget, Membership, Process, Standard, TargetKind, Team } from "../types";
 import { docCount, useCatalog } from "../lib/catalog";
+import { kindNoun } from "../lib/kinds";
 import { belongsHeading, contactsOk, groupEntry, groupFilter, KIND_WORD, LIST_OF, partOf, tidyContacts } from "../lib/groups";
 import { GROUP, hasMembers, type GroupKind } from "../lib/members";
 import { canChangeDetails, canCreate, canManageMembers, editsAll, groupRank, newDocPlaces } from "../lib/rights";
@@ -112,7 +113,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
         <GroupDocs filters={groupFilter(kind, id)} heading={belongsHeading(kind)} processes={processes} standards={standards} feedback={feedback} meta={meta}
           empty={kind === "team" ? "This team does not look after any pattern or standard yet." : `No pattern or standard belongs to this ${GROUP[kind].noun} yet.`}
           tools={news.map((noun) => (
-            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {noun}</button>
+            <button key={noun} type="button" className="btn small" disabled={!!blocked} title={blocked || undefined} onClick={() => onNew!(noun, place)}><Plus size={14} aria-hidden="true" />New {kindNoun(noun)}</button>
           ))} />
       </div>
 

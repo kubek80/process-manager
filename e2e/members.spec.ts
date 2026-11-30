@@ -35,20 +35,20 @@ async function waiting(page: Page) {
   return Number(/(\d+) waiting/.exec(n ?? "")?.[1] ?? 0);
 }
 
-test("a member creates a draft from the Processes list, saves it, and an owner reviews and publishes it", async ({ browser }) => {
+test("a member creates a draft from the Patterns list, saves it, and an owner reviews and publishes it", async ({ browser }) => {
   test.setTimeout(90_000);
   const id = "morgans-quota-increase";
   const morgan = await person(browser, MORGAN);
   const jordan = await person(browser, JORDAN);
   try {
     const m = morgan.page;
-    await open(m, "/processes");
-    await m.getByRole("button", { name: "New process", exact: true }).click();
-    const dialog = m.getByRole("dialog", { name: "New process" });
+    await open(m, "/patterns");
+    await m.getByRole("button", { name: "New pattern", exact: true }).click();
+    const dialog = m.getByRole("dialog", { name: "New pattern" });
     await expect(dialog.getByLabel("It belongs to").locator("option")).toHaveText(["Platform: Google Cloud", "Practice: Engineering"]);
     await expect(dialog).toContainText("An owner of the platform or practice publishes it.");
-    await dialog.getByLabel("Name of the process").fill("Morgans quota increase");
-    await dialog.getByRole("button", { name: "Create process" }).click();
+    await dialog.getByLabel("Name of the pattern").fill("Morgans quota increase");
+    await dialog.getByRole("button", { name: "Create pattern" }).click();
     await expect(m.locator(".eb-title h1")).toHaveText("Morgans quota increase");
     await expect(m).toHaveURL(new RegExp(`#/p/${id}/edit`));
     expect((await readProcess(m, id))!).toMatchObject({ status: "draft", platform: "google-cloud" });
@@ -100,7 +100,7 @@ test("a member creates a draft from the Processes list, saves it, and an owner r
     await expect(j).toHaveURL(new RegExp(`#/p/${id}/edit`));
     await expect(banner(j)).toHaveCount(0);
     await bar(j).getByRole("button", { name: "Publish…" }).click();
-    const pub = j.getByRole("dialog", { name: "Publish this process" });
+    const pub = j.getByRole("dialog", { name: "Publish this pattern" });
     await expect(pub).toContainText(/Last saved by Morgan Member at \d{4}-\d\d-\d\d \d\d:\d\d\./);
     await pub.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(editState(j)).toHaveAttribute("aria-label", /^Published\./);
@@ -115,7 +115,7 @@ test("a member creates a draft from the Processes list, saves it, and an owner r
     await expect(j.getByRole("dialog", { name: /Versions of/ }).locator(".history > li").first()).toContainText("published by Jordan Platform · changes last saved by Morgan Member");
     await signIn(j, DANA);
     await open(j, "/admin/activity");
-    await expect(j.locator(".activity li").first()).toContainText("Jordan Platform published the process");
+    await expect(j.locator(".activity li").first()).toContainText("Jordan Platform published the pattern");
     await expect(j.locator(".activity li").first()).toContainText("changes last saved by Morgan Member");
   } finally {
     await deleteAsAdmin(morgan.page, id);
@@ -124,7 +124,7 @@ test("a member creates a draft from the Processes list, saves it, and an owner r
   }
 });
 
-test("a member's unpublished changes to a published process: the owner publishes “Morgan Member’s changes”", async ({ browser }) => {
+test("a member's unpublished changes to a published pattern: the owner publishes “Morgan Member’s changes”", async ({ browser }) => {
   test.setTimeout(90_000);
   const morgan = await person(browser, MORGAN);
   const jordan = await person(browser, JORDAN);
@@ -143,7 +143,7 @@ test("a member's unpublished changes to a published process: the owner publishes
     // her own refusal from the server, in words
     const refused = await m.request.post(`/api/processes/${GCP}/publish?rev=${(await readWorkingDraft(m, "process", GCP))!.revision}`, { headers: CSRF });
     expect(refused.status()).toBe(403);
-    expect((await refused.json()).error).toMatch(/^Only an owner of the platform “Google Cloud”.*, or a process editor, can .*Your draft is saved for them\.$/);
+    expect((await refused.json()).error).toMatch(/^Only an owner of the platform “Google Cloud”.*, or a pattern editor, can .*Your draft is saved for them\.$/);
     expect((await m.request.delete(`/api/processes/${GCP}`, { headers: CSRF })).status()).toBe(403);
     await open(m, "/mine");
     await expect(m.getByRole("region", { name: /Your unfinished work/ }).locator("li", { hasText: "Request a GCP project" })).toContainText("An owner publishes the changes.");
@@ -177,11 +177,11 @@ test("a member starts a draft on the Google Cloud page; another platform's draft
   try {
     await signIn(page, MORGAN);
     await open(page, "/platform/google-cloud");
-    await page.locator("section.group-docs").getByRole("button", { name: "New process" }).click();
-    const dialog = page.getByRole("dialog", { name: "New process" });
+    await page.locator("section.group-docs").getByRole("button", { name: "New pattern" }).click();
+    const dialog = page.getByRole("dialog", { name: "New pattern" });
     await expect(dialog.getByLabel("It belongs to")).toHaveValue(/google-cloud/);
-    await dialog.getByLabel("Name of the process").fill("Morgans page draft");
-    await dialog.getByRole("button", { name: "Create process" }).click();
+    await dialog.getByLabel("Name of the pattern").fill("Morgans page draft");
+    await dialog.getByRole("button", { name: "Create pattern" }).click();
     await expect(page).toHaveURL(new RegExp(`#/p/${mine}/edit`));
     expect((await readProcess(page, mine))!).toMatchObject({ status: "draft", platform: "google-cloud" });
     await open(page, "/platform/google-cloud");
@@ -190,9 +190,9 @@ test("a member starts a draft on the Google Cloud page; another platform's draft
     // the Azure draft: what anybody sees for something that does not exist
     expect(await readProcess(page, theirs)).toBeUndefined();
     await open(page, `/p/${theirs}/flow`);
-    await expect(page.locator("h1")).toHaveText("Process not found");
+    await expect(page.locator("h1")).toHaveText("Pattern not found");
     await open(page, `/p/${theirs}/edit`);
-    await expect(page.locator("h1")).toHaveText("Process not found");
+    await expect(page.locator("h1")).toHaveText("Pattern not found");
     expect((await page.request.get(`/api/processes/${theirs}/draft`)).status()).toBe(404);
     expect((await page.request.get(`/api/history/process/${theirs}`)).status()).toBe(404);
   } finally {
@@ -209,11 +209,11 @@ test("a draft on a platform and a practice with different owners: only somebody 
     // Jordan owns only Google Cloud: he may change it as a draft, not publish it
     await signIn(page, JORDAN);
     await openEditor(page, "process", id);
-    await expect(banner(page)).toContainText("Nobody owns both Google Cloud and Cyber security yet: a process editor publishes this.");
+    await expect(banner(page)).toContainText("Nobody owns both Google Cloud and Cyber security yet: a pattern editor publishes this.");
     await expect(bar(page).getByRole("button", { name: "Publish…" })).toHaveClass(/\bunavailable\b/);
     const res = await putDoc(page, "process", id, { ...(await readProcess(page, id))!, status: "active" });
     expect(res.status()).toBe(403);
-    expect((await res.json()).error).toBe("Only somebody who owns both the platform “Google Cloud” and the practice “Cyber security”, or a process editor, can publish this process. Save it as a draft for them.");
+    expect((await res.json()).error).toBe("Only somebody who owns both the platform “Google Cloud” and the practice “Cyber security”, or a pattern editor, can publish this pattern. Save it as a draft for them.");
     expect((await readProcess(page, id))!.status).toBe("draft");
     // Riley owns only Cyber security: the same
     await signIn(page, RILEY);
@@ -299,7 +299,7 @@ test("Admin › Teams: contact fields are saved with the lists, an emptied one l
     // Google Cloud has an owner and a member: the button says why it cannot go
     await page.locator(".cat-item", { hasText: "Google Cloud" }).click();
     await expect(detail.getByRole("button", { name: "Remove this platform" })).toBeDisabled();
-    await expect(page.locator(".cat-danger")).toContainText("Still used by 1 process and 1 standard, and 2 people are still its owners or members. Change those first and take their roles, then it can be removed.");
+    await expect(page.locator(".cat-danger")).toContainText("Still used by 1 pattern and 1 standard, and 2 people are still its owners or members. Change those first and take their roles, then it can be removed.");
   } finally {
     const cat = await (await page.request.get("/api/catalog")).json();
     const sn = cat.platforms.find((p: { id: string }) => p.id === "servicenow");

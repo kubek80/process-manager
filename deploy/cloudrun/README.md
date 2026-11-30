@@ -152,12 +152,12 @@ postgres://DB_USER:DB_PASSWORD@DB_PRIVATE_IP:5432/DB_NAME?sslmode=require
   `sslmode=disable` only if the database does not offer encryption at all.
 
 **Sample content.** On its first start with an empty database, the server fills it with the
-repository's sample processes, standards and lists (teams, platforms, practices, tools and so on;
+repository's sample patterns, standards and lists (teams, platforms, practices, tools and so on;
 from `/app/seed` in the image). That suits a demo. It happens only while the database holds no
 documents at all, so it never overwrites anything later. There is no setting to switch it off;
 what there is:
 
-- **To remove it afterwards:** an admin deletes the sample processes and standards in the
+- **To remove it afterwards:** an admin deletes the sample patterns and standards in the
   portal (on each one's editing screen, *More › Delete…*) and changes or removes the list
   entries in *Admin › Teams* and *Admin › Tools* (an entry still used cannot be removed).
   The lists themselves stay, so the database is never empty again and the samples do not come
@@ -165,7 +165,7 @@ what there is:
 - **To start without it:** set `PM_SEED_DIR` to a folder that does not exist, for example
   `/app/no-seed`, and `PM_SCHEMA_DIR=/app/seed/schema` (the formats are read from
   `PM_SEED_DIR/schema` by default and are still needed). The portal then starts with no
-  processes, no standards and empty lists, which an admin fills in the portal. This was not tried.
+  patterns, no standards and empty lists, which an admin fills in the portal. This was not tried.
 - **To start with your own content:** build your own image with your files in `/app/seed`, in the
   same layout as `processes/`, `standards/` and `catalog/` in this repository.
 

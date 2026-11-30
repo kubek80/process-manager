@@ -39,7 +39,7 @@
       "rationale": "Access given to a person is invisible in reviews and stays when the person changes job.",
       "guidance": [
         "Create one group per application and role, e.g. app-billing-readers.",
-        "Ask for membership with the process 'Request access to an application'."
+        "Ask for membership with the pattern 'Request access to an application'."
       ],
       "verification": {
         "method": "review",
@@ -81,7 +81,7 @@
       "rationale": "Standing admin access is the first thing an attacker with a stolen laptop looks for.",
       "guidance": [
         "Remove owner and editor roles from people and groups on production projects.",
-        "Use the process 'Get emergency access to a production GCP project' when the pipeline cannot help."
+        "Use the pattern 'Get emergency access to a production GCP project' when the pipeline cannot help."
       ],
       "verification": {
         "method": "automated",

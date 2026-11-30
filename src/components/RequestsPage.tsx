@@ -12,7 +12,7 @@ import { confirmDialog, Field, LoadError, Loading, Modal, notify, useLayer } fro
 import { KindTag } from "./marks";
 import "../requests.css";
 import { formatDate } from "../lib/dates";
-import { kindNoun } from "../lib/kinds";
+import { kindNoun, kindNouns } from "../lib/kinds";
 
 const NOUN: Record<TargetKind, string> = { process: kindNoun("process"), standard: kindNoun("standard") };
 const day = formatDate;
@@ -148,7 +148,7 @@ export function RequestsPage({ state, kind, processes, standards }: {
           <Lightbulb size={22} aria-hidden="true" />
           {requests.length === 0
             ? <p><b>Nothing has been asked for yet.</b> Missing a pattern or a standard? Be the first to ask: others can vote for it.</p>
-            : <p><b>No {filter === "all" ? "" : `${STATE_LABEL[filter].toLowerCase()} `}requests{kind ? ` for ${kind === "process" ? "processes" : "standards"}` : ""}.</b> {filter === "open" ? "Missing something? Ask for it." : "Choose another state above to see the others."}</p>}
+            : <p><b>No {filter === "all" ? "" : `${STATE_LABEL[filter].toLowerCase()} `}requests{kind ? ` for ${kindNouns(kind)}` : ""}.</b> {filter === "open" ? "Missing something? Ask for it." : "Choose another state above to see the others."}</p>}
           <button className="btn" disabled={!!blocked} title={blocked || undefined} onClick={() => setAsking(true)}><Plus size={15} />Ask for a pattern or standard</button>
         </div>
       )}

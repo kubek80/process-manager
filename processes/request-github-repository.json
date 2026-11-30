@@ -22,7 +22,7 @@
   "review": {
     "intervalMonths": 6,
     "lastReviewedAt": "2026-08-11",
-    "reviewedBy": "Process owner"
+    "reviewedBy": "Pattern owner"
   },
   "resources": [
     {
@@ -53,7 +53,7 @@
     {
       "id": "me",
       "name": "You",
-      "description": "The engineer or BA following this process."
+      "description": "The engineer or BA following this pattern."
     },
     {
       "id": "devex",

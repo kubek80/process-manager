@@ -36,7 +36,7 @@ test("insert a step on an arrow of the map, exactly between two blocks", async (
   await expect(block).toContainText("Meeting");
   await expect(map.locator(".block")).toHaveCount(7);
   // the new step is selected: in the outline, with its fields on the right
-  await expect(page.getByRole("navigation", { name: "Outline of the process" }).locator('[aria-current="true"]')).toContainText("Agree the namespace name");
+  await expect(page.getByRole("navigation", { name: "Outline of the pattern" }).locator('[aria-current="true"]')).toContainText("Agree the namespace name");
   await expect(fields(page).locator(".fields-head h2")).toHaveText("Agree the namespace name");
   await publish(page);
 
@@ -168,7 +168,7 @@ test("About: restrict to tiers, an environment and a language; retire with a rep
   expect((await readProcess(page, AZURE))!).toMatchObject({ tiers: ["tier-0", "tier-1"], languages: ["python"], environments: ["production"], status: "active" });
 
   await more(page, "Retire…");
-  const retire = page.getByRole("dialog", { name: "Retire this process?" });
+  const retire = page.getByRole("dialog", { name: "Retire this pattern?" });
   await retire.getByLabel(/^Use instead/).selectOption({ label: "Request a GCP project" });
   await retire.getByRole("button", { name: "Retire" }).click();
   await expect(editState(page)).toHaveAttribute("aria-label", /^Retired\. Readers see version \d+, marked as retired/);
@@ -178,7 +178,7 @@ test("About: restrict to tiers, an environment and a language; retire with a rep
   await expect(page.locator("header.doc-head")).toContainText("Tier 0, Tier 1");
   await expect(page.locator("header.doc-head")).toContainText("Python");
   await expect(page.locator("header.doc-head")).toContainText("Production");
-  await expect(page.locator(".banner", { hasText: "This process is retired" }).getByRole("link", { name: "Request a GCP project" })).toBeVisible();
+  await expect(page.locator(".banner", { hasText: "This pattern is retired" }).getByRole("link", { name: "Request a GCP project" })).toBeVisible();
 
   // put it back in use for the tests that follow
   await page.getByRole("link", { name: "Edit", exact: true }).click();
@@ -189,8 +189,8 @@ test("About: restrict to tiers, an environment and a language; retire with a rep
   expect((await readProcess(page, AZURE))!.replacedBy).toBeUndefined();
 });
 
-test("reviews: the library shows what is due, and one click confirms a process", async ({ page }) => {
-  await open(page, "/processes");
+test("reviews: the library shows what is due, and one click confirms a pattern", async ({ page }) => {
+  await open(page, "/patterns");
   const due = page.getByRole("checkbox", { name: /^Only what needs a review, \d+ results?$/ });
   await expect(due).not.toBeChecked();
   await due.check();

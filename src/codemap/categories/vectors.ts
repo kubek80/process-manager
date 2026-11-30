@@ -121,7 +121,7 @@ Takes: up to 2 working days`,
         {
           label: "Turned into vectors (`builtin`)",
           where: "server/internal/embedding/builtin.go",
-          shape: `Tokens("Process: Request a GCP project") = [pattern request a gcp project]
+          shape: `Tokens("Pattern: Request a GCP project") = [pattern request a gcp project]
 each word → FNV-64a("w:"+word) mod 768 (sign from the top bit), weight 0.6 … 2.0 by length
 each 3-letter piece of "<word>" → FNV-64a("g:"+piece) mod 768, a share of the word's weight
 then scaled to length 1
@@ -206,7 +206,7 @@ order by n.distance, n.kind, n.doc_id, n.part, n.item
         { text: "At most 3 rounds of read, embed, write when the document keeps changing meanwhile; then the document is marked and tried again later.", at: "for attempt := 0; attempt < syncAttempts; attempt++ {" },
         { text: "The write reads the settings row `for share`: a switch to new settings waits for it, and a server with other settings writes nothing (`TestAServerWithOtherSettingsWritesNothing`).", at: "from search_settings where key = 1 for share" },
         { text: "Under the document's lock the version must still be the one embedded, else the round starts again: vectors of an old text are never stored for a newer version (`TestADocumentThatChangesWhileItIsEmbeddedIsReadAgain`).", at: "if now.exists != read.exists || now.version != read.version {" },
-        { text: "With new settings the provider must answer a probe before anything is dropped.", at: "if _, err := ix.embed(ctx, []string{\"Process: probe\"}, embedding.Document); err != nil {" },
+        { text: "With new settings the provider must answer a probe before anything is dropped.", at: "if _, err := ix.embed(ctx, []string{\"Pattern: probe\"}, embedding.Document); err != nil {" },
       ],
       tests: ["server/internal/retrieval/retrieval_test.go", "server/internal/retrieval/hang_test.go", "server/internal/retrieval/measure_test.go"],
     },
@@ -214,15 +214,15 @@ order by n.distance, n.kind, n.doc_id, n.part, n.item
       path: "server/internal/chunking/chunking.go",
       role: "Cuts a pattern or standard into parts and writes the text of each: pure, no database, no network.",
       requirements: [
-        { text: "Every part's text starts with its parent (\"Process: <title>\"), so a part matches on its own: a step that never names its pattern can still be found by the process's subject.", at: "b.id, b.head = p.ID, \"Process: \"+clean(p.Title)" },
+        { text: "Every part's text starts with its parent (\"Pattern: <title>\"), so a part matches on its own: a step that never names its pattern can still be found by the pattern's subject.", at: "b.id, b.head = p.ID, \"Pattern: \"+clean(p.Title)" },
         { text: "A step's text carries who does it, the lane's description (not for `me`), the tool by name, description, instructions, outcome, duration, sub-pattern, link label and resource titles. A field readers should find by meaning must be added here and in `src/lib/search.ts`.", at: "label := fmt.Sprintf(\"Step %d: %s\", i+1, clean(s.Title))" },
         { text: "A requirement's text carries its level, where it is narrowed, statement, why, guidance, the helping pattern, how it is checked, review hints and examples.", at: "label := clean(r.ID) + \": \" + clean(r.Title)" },
         { text: "Too long: lines marked drop 2 go first (examples; link and resources), then drop 1 (review hints; the lane's description and the duration), then the end is cut. A part is never split into two, so one long step cannot crowd the short ones out of the best three hits.", at: "for utf8.RuneCountInString(text) > b.max {" },
         { text: "The cut ends after the last sentence or line in the second half of the limit, else at a word, never inside a word unless one word is longer than the limit.", at: "if i := lastSentenceEnd(prefix); i >= half {" },
         { text: "`PM_CHUNK_MAX_CHARS` defaults to 2000 characters, far below Vertex AI's 2048 tokens.", at: "const DefaultMaxChars = 2000" },
         { text: "The paths a document is for, by name with their other names, in its summary part: \"golden path\" finds the paved path by meaning too. A field worth finding goes here as well as into `src/lib/search.ts`. Test: `chunking/paths_test.go`.", at: "{text: line(\"Meant for the paths\", docs.PathNames(l.Paths, c.Paths))}," },
-        { text: "The architectures a document is tagged with, by name with their other names, in its summary part; a document tagged with none gets no line, so its text and vector stay as they were and `Version` stays (`chunking/patterns_test.go`).", at: "{text: line(\"Architecture patterns\", docs.PatternNames(l.Patterns, c.Patterns))}," },
-        { text: "Must change with a change of how the texts are written that the fingerprints would not show: it is part of the settings, so the index embeds everything again (and search by meaning answers \"not ready\" until it has). A new line in some parts, such as the paths', needs no change: their texts change, and the start's catch-up embeds only those parts again (`retrieval/paths_test.go`).", at: "const Version = 2" },
+        { text: "The architectures a document is tagged with, by name with their other names, in its summary part; a document tagged with none gets no line, so its text and vector stay as they were and `Version` stays (`chunking/patterns_test.go`).", at: "{text: line(\"Architectures\", docs.PatternNames(l.Patterns, c.Patterns))}," },
+        { text: "Must change with a change of how the texts are written that the fingerprints would not show: it is part of the settings, so the index embeds everything again (and search by meaning answers \"not ready\" until it has). A new line in some parts, such as the paths', needs no change: their texts change, and the start's catch-up embeds only those parts again (`retrieval/paths_test.go`).", at: "const Version = 3" },
         { text: "A service step carries the service's name, summary and team; a step without one reads as before, so `Version` did not change (only documents with such steps, which are new, get new text). Test: `TestSampleTexts`.", at: "section{text: line(\"Requests the service\", service)}," },
       ],
       tests: ["server/internal/chunking/chunking_test.go"],

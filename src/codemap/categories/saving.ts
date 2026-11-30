@@ -18,7 +18,7 @@ export const saving: CodeCategory = {
     "Version numbers continue from `max(version) + 1` over `document_versions`, also after a deletion, which is itself a version with a null body.",
     "While a working draft exists, a person's ordinary save of that document (`RefuseIfDraft`: also unpublishing and retiring) is refused with `*docs.DraftPending` (409). Imports, the conversion and review confirmations save with `KeepDraft` and leave the draft as it is.",
     "Publishing a working draft (`PublishDraft`) or storing a never-published document from it (`ReplaceDraft`) deletes the draft in the same transaction; when the draft is gone or has another revision the save is a `*docs.DraftConflict` (409) and nothing is written.",
-    "A save from a working draft that makes no new version (the body equals the stored one) still removes the draft and runs `DraftDropped`, which logs `pattern.discard` / `standard.discard`: no draft disappears without a trace.",
+    "A save from a working draft that makes no new version (the body equals the stored one) still removes the draft and runs `DraftDropped`, which logs `process.discard` / `standard.discard`: no draft disappears without a trace.",
     "`changes_by` is filled only when a person's save publishes changes somebody else saved last (the working draft's `updated_by`, or the never-published version's `updated_by`), and only when that is an email other than the saver's.",
     "A review confirmation is an ordinary versioned save from the version that was read; it moves a working draft based on that version onto the new one (`MoveDraftBaseIn`), revision and body unchanged.",
     "The conversion of older content runs under the migrations lock, saves through `docs.SaveIn` with the note \"Moved to the new lists\" by `system`, adjusts older versions and working drafts in place, and finds nothing to do the second time.",
@@ -157,7 +157,7 @@ export const saving: CodeCategory = {
         { text: "Every save of a person runs the checker on the server, whatever the app checked: a body naming a list entry that does not exist is refused here.", at: "err = docs.Check(kind, body, lists)" },
         { text: "For the lists, what is still in use is checked before the checker, so removing a pillar that teams are part of (a tribe that pillars are part of, a domain that tribes are part of) is refused by who is in it (\"the team “X”\"), not only as an unknown tribe. Test: `httpapi/tribes_test.go`.", at: "// within the lists: a pillar the teams are part of, a tribe the pillars are part of, a domain" },
         { text: "A team that performs a service cannot be removed while the service names it; the refusal names the service, after the documents. A service a pattern step requests is a use like a tool's (`UsesOf`). Test: `TestListEntriesInUseCannotBeRemoved`, `e2e/services.spec.ts`.", at: "\"teams\": {\"service\", next.Services, func(n docs.Named) string { return n.Team }}," },
-        { text: "A draft that leaves without a version is logged as a discard (`pattern.discard`), in the same transaction.", at: "DraftDropped: func(ctx context.Context, tx pgx.Tx, d docs.WorkingDraft) error {" },
+        { text: "A draft that leaves without a version is logged as a discard (`process.discard`), in the same transaction.", at: "DraftDropped: func(ctx context.Context, tx pgx.Tx, d docs.WorkingDraft) error {" },
         { text: "A review confirmation moves a draft based on the reviewed version, in the save's transaction: otherwise the editing screen would say a newer version was published since the draft began (`baseBehindSentence`) when only a review came in between. Publishing itself would still go through: `publishDraft` moves the base when `OnlyReviewDiffers`.", at: "if err := docs.MoveDraftBaseIn(ctx, tx, kind, id, current.Version, saved.Version); err != nil {" },
         { text: "A delete removes feedback, bookmarks, upvotes and counts, marks views and downloads, marks a request it answered (`linked_gone`), and records the delete, all in one transaction: none of them can outlive the document half-way.", at: "if err := engagement.DeleteByTargetIn(ctx, tx, kind, id); err != nil {" },
       ],
@@ -165,7 +165,7 @@ export const saving: CodeCategory = {
     },
     {
       path: "server/internal/httpapi/drafts.go",
-      role: "`GET`, `PUT` and `DELETE /api/{patterns|standards}/{id}/draft` and `POST …/publish`.",
+      role: "`GET`, `PUT` and `DELETE /api/{processes|standards}/{id}/draft` and `POST …/publish`.",
       requirements: [
         { text: "Publishing saves on top of the draft's base; only when nothing but the review differs is the base moved to the current version. Anything else that changed meanwhile is a conflict the person decides (`over=V`), never overwritten unseen.", at: "if err == nil && docs.OnlyReviewDiffers(was, cur.Body) {" },
         { text: "Publishing is the ordinary save with `PublishDraft`: the same rights, format, checker and activity entry, so there is no second way to make a version.", at: "action: \"publish\", drafts: docs.PublishDraft, revision: rev})" },

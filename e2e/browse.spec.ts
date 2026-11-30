@@ -40,21 +40,21 @@ test.afterAll(async ({ request }) => {
 const cards = (page: Page) => page.locator("ol.cards > li.card");
 const demoOrder = async (page: Page) => (await page.locator("ol.cards > li.card[data-id^='browse-demo-']").evaluateAll((els) => els.map((e) => e.getAttribute("data-id"))));
 
-test("processes and standards look different: on Home, on the cards of the lists and of the search", async ({ page }) => {
+test("patterns and standards look different: on Home, on the cards of the lists and of the search", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/");
   const entries = page.locator("a.home-entry");
-  await expect(entries.and(page.locator(".process")).locator(".home-entry-kind")).toHaveText("Processes");
+  await expect(entries.and(page.locator(".process")).locator(".home-entry-kind")).toHaveText("Patterns");
   await expect(entries.and(page.locator(".standard")).locator(".home-entry-kind")).toHaveText("Standards");
   // a marker of its own, not only a colour: a different icon
   await expect(page.locator(".home-entry-icon.process svg")).toHaveClass(/lucide-workflow/);
   await expect(page.locator(".home-entry-icon.standard svg")).toHaveClass(/lucide-shield-check/);
 
-  await open(page, "/search?type=process");
+  await open(page, "/search?type=pattern");
   const p = cards(page).and(page.locator('[data-kind="process"]')).first();
   await expect(p).toBeVisible();
   const pRadius = await p.locator(".kind-tag").evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
-  await expect(p.locator(".kind-tag.process .card-kind")).toHaveText("Process");
+  await expect(p.locator(".kind-tag.process .card-kind")).toHaveText("Pattern");
   await expect(p.locator(".kind-tag svg")).toHaveClass(/lucide-workflow/);
   await open(page, "/search?type=standard");
   const s = cards(page).and(page.locator('[data-kind="standard"]')).first();
@@ -68,7 +68,7 @@ test("processes and standards look different: on Home, on the cards of the lists
   await expect(cards(page).first()).toBeVisible();
   expect(await cards(page).locator(".kind-tag").count()).toBe(await cards(page).count());
   // a list of one kind has no use for the tag
-  for (const hash of ["/processes", "/standards"]) {
+  for (const hash of ["/patterns", "/standards"]) {
     await open(page, hash);
     await expect(cards(page).first()).toBeVisible();
     await expect(cards(page).locator(".kind-tag")).toHaveCount(0);
@@ -124,7 +124,7 @@ test("Tier, environment and language are single-choice dropdowns with counts, re
   await pickFilter(page, "Tier", "Tier 2");
   await expect(panel.getByRole("button", { name: "Tier: Tier 2", exact: true })).toBeVisible();
   await pickFilter(page, "Tier", "Tier 3");
-  await expect(panel.locator("p.filter-profile-note")).toContainText("here and on every process and standard");
+  await expect(panel.locator("p.filter-profile-note")).toContainText("here and on every pattern and standard");
   // folded, it says what is chosen; another visit opens it by itself, because something is chosen
   await app.click();
   await expect(app).toHaveAttribute("aria-expanded", "false");
@@ -162,8 +162,8 @@ test("an application option with no results is offered, can be chosen, and gives
 
 test("a filter with nothing to choose says why instead of offering dead options", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
-  await page.getByRole("searchbox", { name: "Search processes" }).fill("Browse demo");
+  await open(page, "/patterns");
+  await page.getByRole("searchbox", { name: "Search patterns" }).fill("Browse demo");
   await expect(cards(page)).toHaveCount(N);
   const panel = page.getByRole("complementary", { name: "Filters" });
   const rigour = panel.getByRole("button", { name: "Rigour: Nothing to choose", exact: true });
@@ -177,10 +177,10 @@ test("a filter with nothing to choose says why instead of offering dead options"
 test("count, Sort by, Items per page and the pager on one line; a second size control at the end", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator("p.list-count")).toContainText(`${7 + N}`);
   // the search box is the full width of the list, above the filters and the results
-  for (const [hash, label] of [["/processes", "Search processes"], ["/standards", "Search standards"]] as const) {
+  for (const [hash, label] of [["/patterns", "Search patterns"], ["/standards", "Search standards"]] as const) {
     await open(page, hash);
     const box = page.locator("form.search-box.live");
     await expect(box.getByRole("searchbox", { name: label })).toBeVisible();
@@ -188,10 +188,10 @@ test("count, Sort by, Items per page and the pager on one line; a second size co
     expect(f.y + f.height).toBeLessThanOrEqual(Math.min(panel.y, results.y) + 1);
     expect(f.width).toBeGreaterThanOrEqual(results.x + results.width - panel.x - 2);
   }
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const bar = page.locator(".results-bar");
   await bar.getByRole("combobox", { name: "Items per page", exact: true }).selectOption("12"); // 24 at first on a wide screen
-  const parts = [bar.locator("p.list-count"), bar.getByRole("combobox", { name: "Sort by" }), bar.getByRole("combobox", { name: "Items per page", exact: true }), bar.getByRole("navigation", { name: "Pages of processes", exact: true })];
+  const parts = [bar.locator("p.list-count"), bar.getByRole("combobox", { name: "Sort by" }), bar.getByRole("combobox", { name: "Items per page", exact: true }), bar.getByRole("navigation", { name: "Pages of patterns", exact: true })];
   const middles = [];
   for (const part of parts) { await expect(part, String(part)).toBeVisible(); const b = (await part.boundingBox())!; middles.push(b.y + b.height / 2); }
   for (const y of middles) expect(Math.abs(y - middles[0])).toBeLessThan(14);
@@ -208,8 +208,8 @@ test("count, Sort by, Items per page and the pager on one line; a second size co
 
 test("sorting by Newest and Recently updated on the lists, remembered per person", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
-  await page.getByRole("searchbox", { name: "Search processes" }).fill("Browse demo");
+  await open(page, "/patterns");
+  await page.getByRole("searchbox", { name: "Search patterns" }).fill("Browse demo");
   await expect(cards(page)).toHaveCount(N);
   const sort = page.getByRole("combobox", { name: "Sort by" });
   await expect(sort.locator("option")).toHaveText(["Best match", "Newest", "Recently updated"]);
@@ -221,15 +221,15 @@ test("sorting by Newest and Recently updated on the lists, remembered per person
   // remembered for this person: after a reload, and on the way back from a process
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("updated");
-  await page.getByRole("searchbox", { name: "Search processes" }).fill("");
+  await page.getByRole("searchbox", { name: "Search patterns" }).fill("");
   await expect(page.getByRole("combobox", { name: "Sort by" }).locator("option").first()).toHaveText("Name");
   expect((await demoOrder(page)).slice(0, 1)).toEqual([IDS[0]]);
   // somebody else in this browser has their own order
   await signIn(page, ALEX);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("");
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await page.getByRole("combobox", { name: "Sort by" }).selectOption("");
 });
 
@@ -262,8 +262,8 @@ test("the marks “Draft” and “Unpublished changes” are shown only to the 
   try {
     const marks = async (email: string) => {
       await signIn(page, email);
-      await open(page, "/processes");
-      await page.getByRole("searchbox", { name: "Search processes" }).fill("Browse demo");
+      await open(page, "/patterns");
+      await page.getByRole("searchbox", { name: "Search patterns" }).fill("Browse demo");
       await expect(cards(page).first()).toBeVisible();
       return {
         draft: await page.locator('li.card[data-id="browse-draft-demo"] .card-mark.draft').count(),

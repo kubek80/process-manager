@@ -110,7 +110,7 @@ test("a draft that was never published: when somebody else saved first, nothing 
 test("leaving the editing screen with unsaved changes asks first, whichever way out is taken", async ({ page }) => {
   await signIn(page, ALEX);
   await copyOf(page, "leave-demo", "Leave demo");
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await page.locator(".card", { hasText: "Leave demo" }).click();
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await renameFirstStep(page, "Not saved yet");
@@ -125,7 +125,7 @@ test("leaving the editing screen with unsaved changes asks first, whichever way 
 
   // three choices; saving is the main one, and has the focus
   await page.locator(".edit-bar").getByRole("button", { name: "Back to reading" }).click();
-  await expect(ask).toContainText("Your changes to this process are not saved yet. Save them as a draft, or leave and lose them.");
+  await expect(ask).toContainText("Your changes to this pattern are not saved yet. Save them as a draft, or leave and lose them.");
   await expect(ask.locator(".modal-foot button")).toHaveText(["Leave without saving", "Stay", "Save draft and leave"]);
   await expect(ask.getByRole("button", { name: "Save draft and leave" })).toBeFocused();
   await answer(page, "Save your changes before you leave?", "Stay");
@@ -171,7 +171,7 @@ test("“Save draft and leave” saves the changes as a draft and leaves; a save
     // the stored process is as it was; the work is kept as its draft, and the page says so
     expect((await readProcess(page, "leave-blank-demo"))!.steps[0].title).toBe("Request a registry namespace");
     expect((await readWorkingDraft(page, "process", "leave-blank-demo"))!.doc.steps[0].title).toBe("x");
-    await expect(page.locator(".draft-line.never")).toContainText("Readers do not see this process yet.");
+    await expect(page.locator(".draft-line.never")).toContainText("Readers do not see this pattern yet.");
     await expect(page.locator(".draft-line.never")).toContainText(/There are newer changes on the editing screen, saved \d{4}-\d\d-\d\d \d\d:\d\d\./);
     await page.locator(".draft-line").getByRole("link", { name: "Continue editing" }).click();
     await expect(firstBlock(page)).toContainText("x");
@@ -261,15 +261,15 @@ test("when the session ends in the middle of an edit, the edit survives signing 
   expect((await readProcess(page, "session-demo"))!.steps[0].title).toBe("Typed before the session ended");
 });
 
-test("a new process starts with its name, as a draft that readers cannot reach", async ({ page }) => {
+test("a new pattern starts with its name, as a draft that readers cannot reach", async ({ page }) => {
   await signIn(page, ALEX);
-  await open(page, "/processes");
-  await page.getByRole("button", { name: "New process", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "New process" });
-  await expect(dialog.getByRole("button", { name: "Create process" })).toBeDisabled();
-  await dialog.getByLabel("Name of the process").fill("Request a database");
+  await open(page, "/patterns");
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New pattern" });
+  await expect(dialog.getByRole("button", { name: "Create pattern" })).toBeDisabled();
+  await dialog.getByLabel("Name of the pattern").fill("Request a database");
   await expect(dialog).toContainText("Address: …/request-a-database");
-  await dialog.getByRole("button", { name: "Create process" }).click();
+  await dialog.getByRole("button", { name: "Create pattern" }).click();
   await expect(page).toHaveURL(/#\/p\/request-a-database\/edit/);
   await expect(page.locator(".eb-title h1")).toHaveText("Request a database");
   await expect(editState(page)).toHaveAttribute("aria-label", /^Draft\. Readers do not see this yet/);
@@ -279,7 +279,7 @@ test("a new process starts with its name, as a draft that readers cannot reach",
   await signIn(page, SAM);
   expect(await readProcess(page, "request-a-database")).toBeUndefined();
   await open(page, "/p/request-a-database/flow");
-  await expect(page.locator("h1")).toHaveText("Process not found");
+  await expect(page.locator("h1")).toHaveText("Pattern not found");
 });
 
 test("the app runs under a strict security policy", async ({ page }) => {
@@ -316,7 +316,7 @@ test("the app runs under a strict security policy", async ({ page }) => {
   await page.getByRole("tab", { name: /Tools/ }).click();
   await expect(page.locator("img.entry-icon").first()).toBeVisible();
   expect(await page.locator("img.entry-icon").first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
-  for (const hash of ["/", "/search?q=gcp", "/processes", "/standards", "/s/secure-logging/doc", "/teams", "/guide", "/admin/skills", "/requests", "/requests?state=all", "/admin/statistics"]) {
+  for (const hash of ["/", "/search?q=gcp", "/patterns", "/standards", "/s/secure-logging/doc", "/teams", "/guide", "/admin/skills", "/requests", "/requests?state=all", "/admin/statistics"]) {
     await open(page, hash);
     await expect(page.locator("h1").first()).toBeVisible();
   }
@@ -334,8 +334,8 @@ test("the app runs under a strict security policy", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: /^Share “/ }).getByRole("textbox", { name: "Link" })).toBeVisible();
   // the request form
   await open(page, "/requests");
-  await page.getByRole("button", { name: "Ask for a process or standard" }).first().click();
-  await expect(page.getByRole("dialog", { name: "Ask for a process or standard" })).toBeVisible();
+  await page.getByRole("button", { name: "Ask for a pattern or standard" }).first().click();
+  await expect(page.getByRole("dialog", { name: "Ask for a pattern or standard" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -347,7 +347,7 @@ async function comeBackLater(page: Page) {
 
 test("the Back button closes a step and never opens again what was closed", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await page.locator(".card", { hasText: "Request a GCP project" }).click();
   for (const n of [0, 1]) {
     await page.locator(".block-main").nth(n).click();
@@ -447,7 +447,7 @@ for (const status of ["draft", "active"] as const) {
     await expect(firstBlock(page)).toContainText("Hours of careful work"); // not "Process not found"
 
     await page.locator(".edit-bar").getByRole("button", { name: "Save draft" }).click();
-    const dialog = page.getByRole("dialog", { name: "This process was deleted" });
+    const dialog = page.getByRole("dialog", { name: "This pattern was deleted" });
     await expect(dialog).toContainText("Your changes are still here");
     await expect(dialog).toContainText(status === "active" ? "It comes back as a draft: readers see it again when you publish." : "readers see it when you publish.");
     await expect(editState(page)).toHaveAttribute("aria-label", /^Deleted\. Readers no longer see it\. Saving brings it back as a draft/);
@@ -462,7 +462,7 @@ for (const status of ["draft", "active"] as const) {
   });
 }
 
-test("a deleted process is not brought back while the checker finds a problem: the reason, the changes kept, then saved", async ({ page, playwright }) => {
+test("a deleted pattern is not brought back while the checker finds a problem: the reason, the changes kept, then saved", async ({ page, playwright }) => {
   await page.clock.install();
   await signIn(page, ALEX);
   const id = "deleted-problem-demo";
@@ -477,8 +477,8 @@ test("a deleted process is not brought back while the checker finds a problem: t
   await comeBackLater(page);
 
   await page.locator(".edit-bar").getByRole("button", { name: "Save draft" }).click();
-  await page.getByRole("dialog", { name: "This process was deleted" }).getByRole("button", { name: "Save mine and bring it back" }).click();
-  await expect(refusal(page)).toHaveText("This process cannot be brought back yet: it comes back as a draft, which is only saved with nothing to fix. Your changes are still here.");
+  await page.getByRole("dialog", { name: "This pattern was deleted" }).getByRole("button", { name: "Save mine and bring it back" }).click();
+  await expect(refusal(page)).toHaveText("This pattern cannot be brought back yet: it comes back as a draft, which is only saved with nothing to fix. Your changes are still here.");
   expect(await readProcess(page, id)).toBeUndefined();
   await expect(firstBlock(page)).toContainText("x");
   // the first thing to fix is selected, with its fields
@@ -486,7 +486,7 @@ test("a deleted process is not brought back while the checker finds a problem: t
   await expect(fields(page).locator(".fields-head h2")).toHaveText("x");
   await fields(page).getByLabel(/^What happens/).fill("A name that is long enough");
   await page.locator(".edit-bar").getByRole("button", { name: "Save draft" }).click();
-  const again = page.getByRole("dialog", { name: "This process was deleted" });
+  const again = page.getByRole("dialog", { name: "This pattern was deleted" });
   if (await again.isVisible().catch(() => false)) await again.getByRole("button", { name: "Save mine and bring it back" }).click();
   await expect(editState(page)).toHaveAttribute("aria-label", /^Draft\. Readers do not see this yet\. Saved( \d\d:\d\d)?\.$/);
   expect((await readProcess(page, id))!).toMatchObject({ status: "draft" });
@@ -505,8 +505,8 @@ test("deleting is refused when somebody else changed it since it was opened", as
   await otherPersonRenames(other, DANA, "stale-delete-demo", "Dana still needs this");
 
   await more(page, "Delete…");
-  await answer(page, "Delete this process?", "Delete process");
-  await expect(page.locator(".toast", { hasText: "could not be deleted" })).toContainText("changed this process in the meantime");
+  await answer(page, "Delete this pattern?", "Delete pattern");
+  await expect(page.locator(".toast", { hasText: "could not be deleted" })).toContainText("changed this pattern in the meantime");
   expect((await readProcess(page, "stale-delete-demo"))!.title).toBe("Dana still needs this");
   await other.dispose();
 });
@@ -516,9 +516,9 @@ test("deleting something with unsaved changes does not ask about them afterwards
   await copyOf(page, "delete-dirty-demo", "Delete dirty demo");
   await openEditor(page, "process", "delete-dirty-demo");
   await outline(page, "About");
-  await fields(page).getByLabel(/^Summary/).fill("A change that goes down with the process.");
+  await fields(page).getByLabel(/^Summary/).fill("A change that goes down with the pattern.");
   await more(page, "Delete…");
-  await answer(page, "Delete this process?", "Delete process");
+  await answer(page, "Delete this pattern?", "Delete pattern");
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await readProcess(page, "delete-dirty-demo")).toBeUndefined();
@@ -526,7 +526,7 @@ test("deleting something with unsaved changes does not ask about them afterwards
 
 test("closing a step stays on the tab where it was closed", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await page.locator(".card", { hasText: "Request a GCP project" }).click();
   await page.locator(".block-main").nth(1).click(); // opened on the map
   await page.getByRole("tab", { name: "Checklist" }).click(); // still open in the checklist

@@ -3,14 +3,14 @@ import { ALEX, CASEY, CSRF, DANA, JORDAN, RILEY, SAM, fields, meaningReady, open
 
 // What a phone, a tablet and a small laptop show. A page that scrolls sideways hides controls
 // off screen, so no page may be wider than the screen.
-const PAGES = ["/", "/search?q=gcp", "/search?q=logging&type=standard&rigour=mandatory", "/processes", "/standards", "/p/request-gcp-project/flow", "/p/request-gcp-project/list", "/p/request-gcp-project/flow/raise-request",
+const PAGES = ["/", "/search?q=gcp", "/search?q=logging&type=standard&rigour=mandatory", "/patterns", "/standards", "/p/request-gcp-project/flow", "/p/request-gcp-project/list", "/p/request-gcp-project/flow/raise-request",
   "/s/secure-logging/doc", "/s/secure-logging/doc/SEC-LOG-02", "/teams", "/tools", "/pillar/core-network", "/guide", "/mine", "/requests", "/requests?state=all"];
 const ADMIN = ["/p/request-gcp-project/edit", "/p/request-gcp-project/edit/raise-request", "/s/secure-logging/edit", "/s/secure-logging/edit/SEC-LOG-02", "/admin/access", "/admin/teams", "/admin/tools", "/admin/skills", "/admin/health", "/admin/activity", "/admin/statistics", "/admin/system", "/admin/code", "/admin/code/tables", "/admin/code/vectors/file/server/internal/retrieval/retrieval.go"];
 
 // the server listens before its index is complete: wait until search by meaning answers
 test.beforeAll(async ({ request }) => { await meaningReady(request); });
 
-const box = (page: import("@playwright/test").Page) => page.getByRole("searchbox", { name: "Search processes and standards" });
+const box = (page: import("@playwright/test").Page) => page.getByRole("searchbox", { name: "Search patterns and standards" });
 const sideways = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const [name, width] of [["a small phone", 360], ["a phone", 390], ["a tablet", 768], ["a small laptop", 1024]] as const) {
@@ -142,8 +142,8 @@ for (const theme of ["light", "dark"] as const) {
         expect(await sideways(page), `${hash} at ${width}px, ${theme}`).toBe(0);
       }
       await open(page, "/requests");
-      await page.getByRole("button", { name: "Ask for a process or standard" }).first().click();
-      const ask = page.getByRole("dialog", { name: "Ask for a process or standard" });
+      await page.getByRole("button", { name: "Ask for a pattern or standard" }).first().click();
+      const ask = page.getByRole("dialog", { name: "Ask for a pattern or standard" });
       await expect(ask.getByRole("button", { name: "Send request" })).toBeVisible();
       expect(await sideways(page), `the request form at ${width}px, ${theme}`).toBe(0);
       await page.keyboard.press("Escape");
@@ -207,7 +207,7 @@ for (const theme of ["light", "dark"] as const) {
 const SCREENS = [[1440, 900], [1366, 768], [1024, 768], [768, 1024], [390, 844], [360, 740]] as const;
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the editing screen of a process and of a standard fits every screen in the ${theme} theme`, async ({ page }) => {
+  test(`the editing screen of a pattern and of a standard fits every screen in the ${theme} theme`, async ({ page }) => {
     test.setTimeout(90_000);
     await signIn(page, DANA);
     await page.addInitScript((t) => { try { localStorage.setItem("pm:theme", t); } catch { /* ignore */ } }, theme);
@@ -562,7 +562,7 @@ test("a long portal name never pushes the top bar over its edge", async ({ page,
     await signIn(page, DANA); // an admin: the most links in the top bar
     for (const width of [1440, 1200, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await open(page, "/processes");
+      await open(page, "/patterns");
       await expect(page.locator(".card").first()).toBeVisible();
       const at = `${width}px`;
       expect(await sideways(page), at).toBe(0);

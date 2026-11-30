@@ -95,7 +95,7 @@ test("below 1120 px the Menu button says how much waits right after the word Men
   try {
     await page.setViewportSize({ width: 1000, height: 800 });
     await signIn(page, CASEY);
-    await open(page, "/processes");
+    await open(page, "/patterns");
     const menu = page.locator("button.menu-btn");
     await expect(menu).toHaveAccessibleName(/^Menu, \d+ waiting$/);
     const parts = await menu.evaluate((b) => [...b.children].filter((c) => c.tagName !== "svg").map((c) => c.className));
@@ -121,12 +121,12 @@ test("the account menu lists the roles in the words of Admin › Access; somebod
   await expect(page.locator(".user-pop").getByRole("list", { name: "Your roles" }).getByRole("listitem")).toHaveText(["Admin"]);
 });
 
-test("Statistics: the table per process and standard needs no sideways scroll at 1440 and 1366", async ({ page }) => {
+test("Statistics: the table per pattern and standard needs no sideways scroll at 1440 and 1366", async ({ page }) => {
   await signIn(page, DANA);
   for (const width of [1440, 1366]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, "/admin/statistics");
-    const wrap = page.getByRole("region", { name: "Statistics per process and standard" });
+    const wrap = page.getByRole("region", { name: "Statistics per pattern and standard" });
     await expect(wrap.locator("tbody tr").first()).toBeVisible();
     await expect(wrap.locator("thead th")).toHaveText([/^Name/, "Belongs to", /^Views/, /^People/, /^Skill downloads/, /^Upvotes/, /^Feedback open/, /^Feedback handled/]);
     expect(await wrap.evaluate((e) => e.scrollWidth - e.clientWidth), `no sideways scroll at ${width}`).toBeLessThanOrEqual(1);
@@ -213,19 +213,19 @@ test("when the portal cannot be reached: a plain sentence that says what to do a
   expect((await crash.locator("h1, .lead").allInnerTexts()).join(" ").toLowerCase()).not.toContain("server");
 });
 
-test("a process or standard that is gone: said in plain words, with no id; the same on its editing screen", async ({ page }) => {
+test("a pattern or standard that is gone: said in plain words, with no id; the same on its editing screen", async ({ page }) => {
   await signIn(page, DANA);
   await open(page, "/p/no-such-process-here/flow");
-  await expect(page.getByRole("heading", { name: "Process not found" })).toBeVisible();
-  await expect(page.getByText("This process does not exist (any more). It may have been renamed or deleted.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pattern not found" })).toBeVisible();
+  await expect(page.getByText("This pattern does not exist (any more). It may have been renamed or deleted.")).toBeVisible();
   await expect(page.locator(".page")).not.toContainText("no-such-process-here");
-  await page.getByRole("link", { name: "Back to all processes" }).click();
+  await page.getByRole("link", { name: "Back to all patterns" }).click();
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
   await open(page, "/s/no-such-standard-here/doc");
   await expect(page.getByText("This standard does not exist (any more). It may have been renamed or deleted.")).toBeVisible();
   await expect(page.locator(".page")).not.toContainText("no-such-standard-here");
   await open(page, "/p/no-such-process-here/edit");
-  await expect(page.getByText("This process does not exist (any more). It may have been renamed or deleted.")).toBeVisible();
+  await expect(page.getByText("This pattern does not exist (any more). It may have been renamed or deleted.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("no-such-process-here");
 });
 
@@ -258,7 +258,7 @@ test("“Skip to the page” is the first Tab stop on every signed-in page and m
   await open(page, "/");
   await expect(page.getByRole("searchbox").first()).toBeVisible();
   expect(await page.evaluate(() => document.querySelector("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")?.textContent)).toBe("Skip to the page");
-  for (const path of ["/processes", "/p/request-gcp-project/flow", "/s/secure-logging/doc", "/requests", "/admin/access", "/admin/code", "/admin/code/tables"]) {
+  for (const path of ["/patterns", "/p/request-gcp-project/flow", "/s/secure-logging/doc", "/requests", "/admin/access", "/admin/code", "/admin/code/tables"]) {
     await page.goto("about:blank"); // a fresh load: the keyboard starts at the top of the page
     await open(page, path);
     await expect(page.locator("#main h1").first()).toBeVisible();

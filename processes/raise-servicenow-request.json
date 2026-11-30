@@ -3,7 +3,7 @@
   "schemaVersion": "1.0",
   "id": "raise-servicenow-request",
   "title": "Raise a ServiceNow request",
-  "summary": "Generic way to order something from the ServiceNow catalogue and get it approved. Other processes use this as a sub-process.",
+  "summary": "Generic way to order something from the ServiceNow catalogue and get it approved. Other patterns use this as a sub-pattern.",
   "owner": "service-management",
   "category": "general",
   "practice": "service-management",
@@ -19,7 +19,7 @@
   "review": {
     "intervalMonths": 6,
     "lastReviewedAt": "2026-10-20",
-    "reviewedBy": "Process owner"
+    "reviewedBy": "Pattern owner"
   },
   "prerequisites": [
     {
@@ -35,7 +35,7 @@
     {
       "id": "me",
       "name": "You",
-      "description": "The engineer or BA following this process."
+      "description": "The engineer or BA following this pattern."
     },
     {
       "id": "line-manager",
@@ -57,7 +57,7 @@
       "type": "task",
       "instructions": [
         "Open the service catalogue.",
-        "Search for the item name given in the parent process.",
+        "Search for the item name given in the parent pattern.",
         "Open the item and check the description matches what you need."
       ],
       "tool": "servicenow",

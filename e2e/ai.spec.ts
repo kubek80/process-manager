@@ -9,8 +9,8 @@ const draft = { ...example, status: "draft", review: { intervalMonths: 6 } };
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 test.beforeEach(async ({ page }) => { await signIn(page, ALEX); });
 
-test("create a process from text with any chat assistant", async ({ page }) => {
-  await open(page, "/processes");
+test("create a pattern from text with any chat assistant", async ({ page }) => {
+  await open(page, "/patterns");
   await page.getByRole("button", { name: "Create from text with AI" }).click();
   const modal = page.locator(".modal");
   const [description, answer] = [modal.locator("textarea").nth(0), modal.locator("textarea").nth(1)];
@@ -23,7 +23,7 @@ test("create a process from text with any chat assistant", async ({ page }) => {
     expect(prompt).toContain(part);
 
   // 3: whatever comes back is checked
-  const create = modal.getByRole("button", { name: "Create process" });
+  const create = modal.getByRole("button", { name: "Create pattern" });
   await answer.fill("Sorry, I cannot do that.");
   await expect(modal.locator(".alert.alert-problem")).toContainText("No JSON object found");
   await expect(create).toBeDisabled();
@@ -54,11 +54,11 @@ test("create a process from text with any chat assistant", async ({ page }) => {
 });
 
 test("a draft is invisible to readers until it is published", async ({ page }) => {
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "Request VPN access" })).toContainText("Draft");
 
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "Request a GCP project" })).toBeVisible();
   await expect(page.locator(".card", { hasText: "Request VPN access" })).toHaveCount(0);
 
@@ -71,18 +71,18 @@ test("a draft is invisible to readers until it is published", async ({ page }) =
   expect((await readProcess(page, "request-vpn-access"))!).toMatchObject({ status: "active", owner: "service-management" });
 
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "Request VPN access" })).toBeVisible();
 });
 
-test("change an existing process with AI, then delete it", async ({ page }) => {
+test("change an existing pattern with AI, then delete it", async ({ page }) => {
   await open(page, "/p/request-vpn-access/edit");
   await more(page, "Change with AI");
   const modal = page.locator(".modal");
   await modal.locator("textarea").nth(0).fill("Rename the last step to 'Connect and test the VPN'.");
   await modal.getByRole("button", { name: "Copy prompt" }).click();
   const prompt = await page.evaluate(() => navigator.clipboard.readText());
-  expect(prompt).toContain("CURRENT PROCESS JSON START");
+  expect(prompt).toContain("CURRENT PATTERN JSON START");
   expect(prompt).toContain('"id": "request-vpn-access"');
   expect(prompt).toContain("Rename the last step");
 
@@ -91,7 +91,7 @@ test("change an existing process with AI, then delete it", async ({ page }) => {
   changed.steps.at(-1).title = "Connect and test the VPN";
   changed.id = "get-vpn";
   await modal.locator("textarea").nth(1).fill(JSON.stringify(changed));
-  await expect(modal.locator(".alert.alert-warning")).toContainText("The answer changed the address of the process. Its own (“request-vpn-access”) is kept.");
+  await expect(modal.locator(".alert.alert-warning")).toContainText("The answer changed the address of the pattern. Its own (“request-vpn-access”) is kept.");
   // what applying it changes, in the words of the Publish list
   const changes = modal.locator(".ai-changes");
   await expect(changes.locator("h4")).toHaveText(/^What changes in your draft \(\d+\)$/);
@@ -110,18 +110,18 @@ test("change an existing process with AI, then delete it", async ({ page }) => {
   expect(await readProcess(page, "get-vpn")).toBeUndefined();
 
   await more(page, "Delete…");
-  await answer(page, "Delete this process?", "Delete process");
+  await answer(page, "Delete this pattern?", "Delete pattern");
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
   await expect(page.locator(".card", { hasText: "Request VPN access" })).toHaveCount(0);
   expect(await readProcess(page, "request-vpn-access")).toBeUndefined();
 });
 
-test("a blank process starts as a draft whose example text must be replaced before it is published", async ({ page }) => {
-  await open(page, "/processes");
-  await page.getByRole("button", { name: "New process", exact: true }).click();
+test("a blank pattern starts as a draft whose example text must be replaced before it is published", async ({ page }) => {
+  await open(page, "/patterns");
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
   // it is named first: the name gives it its address, which never changes
-  await page.getByRole("dialog", { name: "New process" }).getByLabel("Name of the process").fill("Order a laptop");
-  await page.getByRole("dialog", { name: "New process" }).getByRole("button", { name: "Create process" }).click();
+  await page.getByRole("dialog", { name: "New pattern" }).getByLabel("Name of the pattern").fill("Order a laptop");
+  await page.getByRole("dialog", { name: "New pattern" }).getByRole("button", { name: "Create pattern" }).click();
   await expect(page).toHaveURL(/#\/p\/order-a-laptop\/edit/);
   await expect(page.locator(".eb-title h1")).toHaveText("Order a laptop");
   await expect(editState(page)).toHaveAttribute("aria-label", /^Draft\./);
@@ -134,7 +134,7 @@ test("a blank process starts as a draft whose example text must be replaced befo
   await page.locator(".eb-status.warn").click();
   await expect(page.getByRole("dialog", { name: "What is to fix" })).toContainText("example");
   await page.keyboard.press("Escape");
-  const nav = page.getByRole("navigation", { name: "Outline of the process" });
+  const nav = page.getByRole("navigation", { name: "Outline of the pattern" });
   await expect(nav.locator(".outline-mark.warn").first()).toBeVisible();
   await expect(nav.locator(".outline-mark.bad")).toHaveCount(0);
   await outline(page, "About");
@@ -154,6 +154,6 @@ test("a blank process starts as a draft whose example text must be replaced befo
   await publish(page);
   expect((await readProcess(page, "order-a-laptop"))!.status).toBe("active");
   await more(page, "Delete…");
-  await answer(page, "Delete this process?", "Delete process");
+  await answer(page, "Delete this pattern?", "Delete pattern");
   await expect(page.locator(".card").first()).toBeVisible();
 });

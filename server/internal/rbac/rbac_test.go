@@ -98,7 +98,7 @@ func TestCheck(t *testing.T) {
 	}
 	bad := map[string]rbac.Assignment{
 		"not an email": {Email: "nobody", Role: rbac.Admin},
-		"A pattern editor always covers all patterns: it cannot be limited to a team, platform or practice.":   {Email: "a@b.co", Role: rbac.ProcessEditor, Scope: "x"},
+		"A pattern editor always covers all patterns: it cannot be limited to a team, platform or practice.":    {Email: "a@b.co", Role: rbac.ProcessEditor, Scope: "x"},
 		"A standards editor always covers all standards: it cannot be limited to a team, platform or practice.": {Email: "a@b.co", Role: rbac.StandardsEditor, Scope: "security"},
 		"An owner needs the team it is for.":             {Email: "a@b.co", Role: rbac.Owner},
 		"A platform owner needs the platform it is for.": {Email: "a@b.co", Role: rbac.PlatformOwner},

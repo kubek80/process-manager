@@ -17,7 +17,7 @@ const card = (page: Page, id: string) => page.locator(`.search-page li.card[data
 const count = (page: Page) => page.locator("p.list-count");
 const modes = (page: Page) => page.getByRole("radiogroup", { name: "Search by" });
 const choice = (page: Page, name: "Words" | "Meaning" | "Both") => modes(page).getByRole("radio", { name, exact: true });
-const box = (page: Page) => page.getByRole("searchbox", { name: "Search processes and standards" });
+const box = (page: Page) => page.getByRole("searchbox", { name: "Search patterns and standards" });
 const state = (page: Page) => page.locator(".search-state");
 const settled = (page: Page) => expect(page.locator("section.list-results")).not.toHaveAttribute("aria-busy", "true");
 
@@ -75,7 +75,7 @@ async function meaningIds(page: Page, q: string): Promise<string[]> {
 test("the switch is on the search page only: three choices, each explained, nothing sent outside", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, SAM);
-  for (const hash of ["/", "/processes", "/standards"]) {
+  for (const hash of ["/", "/patterns", "/standards"]) {
     await open(page, hash);
     await expect(page.locator("h1").first()).toBeVisible();
     await expect(modes(page), hash).toHaveCount(0);
@@ -89,7 +89,7 @@ test("the switch is on the search page only: three choices, each explained, noth
   await expect(page.locator(".search-mode-name")).toHaveText("Search by");
   await expect(page.locator("#search-mode-help li")).toHaveText([
     "Words finds what contains every word you type.",
-    "Meaning compares the words and parts of words you type with the text of every process and standard, and shows the closest first, even when none is really close. It does not know that different words can mean the same thing.",
+    "Meaning compares the words and parts of words you type with the text of every pattern and standard, and shows the closest first, even when none is really close. It does not know that different words can mean the same thing.",
     "Both shows what either finds, the best of each first.",
   ]);
   await expect(modes(page)).toHaveAccessibleDescription(/^Words finds what contains every word you type\./);
@@ -109,7 +109,7 @@ test("with Vertex AI the page says what Meaning does and that what is typed is s
   await open(page, "/search?q=gcp");
   const line = page.locator("li.search-mode-meaning");
   await expect(line).toHaveAttribute("data-provider", "vertex");
-  await expect(line).toHaveText("Meaning finds processes and standards about what you type, even when they use other words, and shows the closest first.");
+  await expect(line).toHaveText("Meaning finds patterns and standards about what you type, even when they use other words, and shows the closest first.");
   await expect(page.locator(".search-mode-outside")).toHaveText("With Meaning and Both, what you type is sent to Google Cloud to be compared.");
   await expect(modes(page)).toHaveAccessibleDescription(/sent to Google Cloud/);
 });
@@ -250,10 +250,10 @@ test("by meaning the filters and their counts work on what was found", async ({ 
   // the tabs count what was found of each kind, and add up
   const tabs = page.getByRole("radiogroup", { name: "Show" });
   const tabN = async (name: string) => Number((await tabs.getByRole("radio", { name: new RegExp(`^${name},`) }).getAttribute("aria-label"))!.match(/(\d+) results?$/)![1]);
-  const [np, ns] = [await tabN("Processes"), await tabN("Standards")];
-  expect(np + ns, "processes and standards add up").toBe(all);
+  const [np, ns] = [await tabN("Patterns"), await tabN("Standards")];
+  expect(np + ns, "patterns and standards add up").toBe(all);
   expect(await tabN("All")).toBe(all);
-  await tabs.getByRole("radio", { name: /^Processes,/ }).click();
+  await tabs.getByRole("radio", { name: /^Patterns,/ }).click();
   await expect(results(page)).toHaveCount(np);
   await tabs.getByRole("radio", { name: /^All,/ }).click();
   await expect(results(page)).toHaveCount(all);
@@ -275,9 +275,9 @@ test("by meaning the filters and their counts work on what was found", async ({ 
     await g.locator("button.filter-dd-button").click();
   }
   // the order stays the server's when a kind is chosen
-  await tabs.getByRole("radio", { name: /^Processes, \d+ results?$/ }).click();
+  await tabs.getByRole("radio", { name: /^Patterns, \d+ results?$/ }).click();
   await expect(results(page).first()).toHaveAttribute("data-id", "request-gcp-project");
-  await expect(page).toHaveURL(/#\/search\?q=cloud&type=process&mode=meaning$/);
+  await expect(page).toHaveURL(/#\/search\?q=cloud&type=pattern&mode=meaning$/);
 });
 
 test("by meaning “My application” hides what does not apply", async ({ page }) => {
@@ -515,7 +515,7 @@ test("when the server sent only the closest of more, the page says so and the co
     const processes = page.getByRole("radiogroup", { name: "Show" }).locator('.type-tab[data-type="process"]');
     const p = await results(page).and(page.locator('[data-kind="process"]')).count();
     await expect(processes.locator(".tab-count")).toHaveText(`${p}+`);
-    await expect(processes).toHaveAccessibleName(`Processes, at least ${p} ${p === 1 ? "result" : "results"}`);
+    await expect(processes).toHaveAccessibleName(`Patterns, at least ${p} ${p === 1 ? "result" : "results"}`);
     const rigour = page.locator('.filter-dd[data-filter="rigour"]');
     await rigour.locator("button.filter-dd-button").click();
     const optional = rigour.locator("label.filter-option", { hasText: "Optional" });

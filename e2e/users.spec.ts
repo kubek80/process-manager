@@ -25,7 +25,7 @@ test("Access lists people with their roles in words, and can be searched", async
   await open(page, "/admin/access");
   const row = (name: string) => page.locator("li.user-row", { hasText: name });
   await expect(row("Jordan Platform").getByRole("list", { name: "Roles of Jordan Platform" }).locator("li")).toHaveText(["Platform owner for Google Cloud", "Practice owner for Engineering", "Owner for Cloud Platform team"]);
-  await expect(row("Alex Editor").locator(".user-roles li")).toHaveText(["Lists manager", "Process editor"]);
+  await expect(row("Alex Editor").locator(".user-roles li")).toHaveText(["Lists manager", "Pattern editor"]);
   await expect(row("Dana Admin")).toContainText("you");
   await expect(row("Dana Admin").locator(".user-fixed")).toHaveText("set where the portal is installed");
   await expect(row("Jordan Platform")).toContainText(JORDAN);
@@ -46,16 +46,16 @@ test("Add person with two roles, one of them for a platform; it takes effect at 
   await page.getByRole("button", { name: "Add person" }).click();
   const dialog = page.getByRole("dialog", { name: "Add person" });
   await dialog.getByLabel("Email").fill(SAM); // a reader so far
-  await dialog.getByRole("switch", { name: /^Process editor/ }).check();
+  await dialog.getByRole("switch", { name: /^Pattern editor/ }).check();
   await dialog.getByRole("switch", { name: /^Platform owner/ }).check();
   // the platform is asked for: without it the dialog says what is missing
   await dialog.getByRole("button", { name: "Add person" }).click();
   await expect(dialog.locator(".roles-problems")).toContainText("Choose the platform for Platform owner, or remove that line.");
   await dialog.getByRole("combobox", { name: "Platform owner: platform 1" }).selectOption({ label: "Azure" });
-  await expect(dialog.locator(".roles-summary")).toHaveText("Gives: Process editor, Platform owner for Azure");
+  await expect(dialog.locator(".roles-summary")).toHaveText("Gives: Pattern editor, Platform owner for Azure");
   await dialog.getByRole("button", { name: "Add person" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("li.user-row", { hasText: SAM }).locator(".user-roles li")).toHaveText(["Process editor", "Platform owner for Azure"]);
+  await expect(page.locator("li.user-row", { hasText: SAM }).locator(".user-roles li")).toHaveText(["Pattern editor", "Platform owner for Azure"]);
 
   // Sam, in another browser, may now edit processes
   const ctx = await browser.newContext({ baseURL: "http://127.0.0.1:8090" });
@@ -141,7 +141,7 @@ test("Delete asks, removes every role, and the person can still read", async ({ 
   expect(users.some((u: { email: string }) => u.email === SAM)).toBe(false);
   await signIn(page, SAM);
   expect((await (await page.request.get("/api/me")).json()).perms).toMatchObject({ processes: false, standards: false, admin: false });
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card").first()).toBeVisible();
 });
 
@@ -178,7 +178,7 @@ test("the protections are said on the page, and the server keeps them too", asyn
   await page.getByRole("button", { name: "Edit Sam Consumer" }).click();
   const own = page.getByRole("dialog", { name: "Roles of Sam Consumer" });
   await own.getByRole("switch", { name: /^Admin/ }).uncheck();
-  await own.getByRole("switch", { name: /^Process editor/ }).check();
+  await own.getByRole("switch", { name: /^Pattern editor/ }).check();
   await own.getByRole("button", { name: "Save" }).click();
   await expect(own.locator(".roles-problems")).toContainText("You cannot take away your own admin role: you would lose access to this page. Ask another admin to do it.");
   await own.getByRole("button", { name: "Cancel" }).click();

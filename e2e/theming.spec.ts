@@ -184,7 +184,7 @@ test("name, colours and logo: the preview follows before saving; saved, everyone
   await expect(sam.page.locator(".topbar .brand-name")).toHaveText("Acme Ways of Working");
   await expect(sam.page.locator(".topbar .brand .logo img")).toBeVisible();
   await expect(sam.page).toHaveTitle("Acme Ways of Working");
-  await sam.page.goto("/#/processes");
+  await sam.page.goto("/#/patterns");
   await expect(sam.page).toHaveTitle("Patterns · Acme Ways of Working");
   // a primary button: the chosen yellow with dark ink; text in the brand colour: the readable variant
   await sam.page.goto("/#/");
@@ -256,9 +256,9 @@ test("warnings for colours that mislead, the name limit, and a logo that is refu
   await brand.getByRole("textbox", { name: /as a code/ }).fill("#dc2626");
   await expect(saveBar(page).getByRole("button", { name: "Save for everyone" })).toBeEnabled();
   // processes and standards alike
-  await section(page).locator(".color-field", { hasText: "Processes" }).getByRole("textbox", { name: /as a code/ }).fill("#0d9488");
+  await section(page).locator(".color-field", { hasText: "Patterns" }).getByRole("textbox", { name: /as a code/ }).fill("#0d9488");
   await section(page).locator(".color-field", { hasText: "Standards" }).getByRole("textbox", { name: /as a code/ }).fill("#0f9488");
-  await expect(section(page).locator(".color-note.warn", { hasText: "Processes and standards will be hard to tell apart" })).toBeVisible();
+  await expect(section(page).locator(".color-note.warn", { hasText: "Patterns and standards will be hard to tell apart" })).toBeVisible();
   // a colour that is not one
   const hex = brand.getByRole("textbox", { name: /as a code/ });
   await hex.fill("#12");
@@ -344,12 +344,12 @@ test("“Dark” for new visitors: a fresh browser gets it, a person's own choic
   await expect(fresh.page.locator("html")).toHaveAttribute("data-theme", "dark");
   await fresh.close();
   const sam = await visitor(browser, SAM);
-  await sam.page.goto("/#/processes");
+  await sam.page.goto("/#/patterns");
   await expect(sam.page.locator("html")).toHaveAttribute("data-theme", "dark");
   await sam.close();
   // somebody who chose light with the switch keeps light
   const own = await visitor(browser, SAM, { own: "light" });
-  await own.page.goto("/#/processes");
+  await own.page.goto("/#/patterns");
   await expect(own.page.locator(".card").first()).toBeVisible();
   await expect(own.page.locator("html")).toHaveAttribute("data-theme", "light");
   await own.close();
@@ -389,8 +389,8 @@ test("the colours of buttons and states reach the app, in light and dark; “Bac
   test.setTimeout(90_000);
   /** The colours of real buttons and of the state boxes, each with the token it must follow. */
   const measure = async (p: Page) => {
-    await p.goto("/#/processes");
-    const main = p.getByRole("button", { name: "New process", exact: true });
+    await p.goto("/#/patterns");
+    const main = p.getByRole("button", { name: "New pattern", exact: true });
     const other = p.getByRole("button", { name: "Create from text with AI" });
     await expect(main).toBeVisible();
     await stateBoxes(p);
@@ -422,7 +422,7 @@ test("the colours of buttons and states reach the app, in light and dark; “Bac
   await putLook(page.request, CHOSEN);
   for (const mode of ["light", "dark"] as const) {
     const v = await visitor(browser, ALEX, { own: mode });
-    await v.page.goto("/#/processes");
+    await v.page.goto("/#/patterns");
     await expect(v.page.locator("html")).toHaveAttribute("data-theme", mode);
     const now = await measure(v.page);
     for (const [part, [element, token]] of Object.entries(now)) {
@@ -504,7 +504,7 @@ test("the font: Roboto by default, served by the portal itself; Inter is fetched
   const plain = await visitor(browser, SAM);
   const fonts: string[] = [];
   plain.page.on("request", (r) => { if (r.resourceType() === "font" || /\.woff2?(\?|$)/.test(r.url())) fonts.push(r.url()); });
-  await plain.page.goto("/#/processes");
+  await plain.page.goto("/#/patterns");
   await expect(plain.page.locator(".card").first()).toBeVisible();
   await plain.page.evaluate(() => document.fonts.ready);
   expect(await plain.page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Roboto/);
@@ -524,7 +524,7 @@ test("the font: Roboto by default, served by the portal itself; Inter is fetched
   const sam = await visitor(browser, SAM);
   const got: string[] = [];
   sam.page.on("request", (r) => { if (/inter/i.test(r.url()) && (r.resourceType() === "font" || /\.woff2?(\?|$)/.test(r.url()))) got.push(r.url()); });
-  await sam.page.goto("/#/processes");
+  await sam.page.goto("/#/patterns");
   await expect(sam.page.locator(".card").first()).toBeVisible();
   await expect.poll(() => sam.page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Inter/);
   for (const sel of ["h1", ".card .card-title", "button.btn.primary"]) {
@@ -548,7 +548,7 @@ const near = (got: number[], want: number[], what: string) => { for (let i = 0; 
 const SNOW = "#ffffff", MIDNIGHT = "#0e0d26", OCEAN = "#1971ed", SKY = "#66c5ff";
 
 /** The pages a sample of the look is taken on: home, a list, a process, a standard, the editing screen, the search, Admin. */
-const LOOK_PAGES = ["/", "/processes", "/p/request-gcp-project/flow", "/s/secure-logging", "/p/request-gcp-project/edit", "/search?q=gcp", "/admin/access", "/admin/teams"];
+const LOOK_PAGES = ["/", "/patterns", "/p/request-gcp-project/flow", "/s/secure-logging", "/p/request-gcp-project/edit", "/search?q=gcp", "/admin/access", "/admin/teams"];
 async function eachLookPage(page: Page, each: (hash: string) => Promise<void>) {
   for (const hash of LOOK_PAGES) {
     await page.goto("about:blank");
@@ -608,11 +608,11 @@ test("the default look is the designer's: Ocean, Sky, Midnight, the kinds, the s
   };
   for (const mode of ["light", "dark"] as const) {
     const v = await visitor(browser, SAM, { own: mode });
-    await v.page.goto("/#/processes");
+    await v.page.goto("/#/patterns");
     await expect(v.page.locator(".card").first()).toBeVisible();
     for (const [token, hex] of Object.entries(want[mode])) expect(rgbOf(await tokenColour(v.page, "background-color", token)), `${token} (${mode})`).toEqual(hexToRgb(hex));
     // the main button is Ocean with Snow ink
-    const main = v.page.getByRole("button", { name: "Ask for a process or standard" }).or(v.page.locator(".btn.primary")).first();
+    const main = v.page.getByRole("button", { name: "Ask for a pattern or standard" }).or(v.page.locator(".btn.primary")).first();
     if (await main.count()) expect(rgbOf(await main.evaluate((e) => getComputedStyle(e).backgroundColor)), mode).toEqual(hexToRgb(OCEAN));
     await v.close();
   }
@@ -629,7 +629,7 @@ test("the tints are 10, 35, 75 and 100 % of Ocean and Sky, over Snow in light an
   const check = async (brand: string, second: string) => {
     for (const [mode, ground] of [["light", SNOW], ["dark", MIDNIGHT]] as const) {
       const v = await visitor(browser, SAM, { own: mode });
-      await v.page.goto("/#/processes");
+      await v.page.goto("/#/patterns");
       await expect(v.page.locator(".card").first()).toBeVisible();
       for (const pct of [10, 35, 75, 100]) {
         near(rgbOf(await tokenColour(v.page, "background-color", `--ocean-${pct}`)), tintOf(brand, ground, pct), `--ocean-${pct} (${mode})`);

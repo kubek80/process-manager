@@ -29,15 +29,15 @@ const problemColour = (page: import("@playwright/test").Page) => page.evaluate((
   return c;
 }));
 
-test("the head of a process: kind, owner in words, how binding as a neutral mark, the facts and the dates", async ({ page }) => {
+test("the head of a pattern: kind, owner in words, how binding as a neutral mark, the facts and the dates", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/p/request-gcp-project/flow");
   const head = page.locator("header.doc-head");
-  await expect(head.locator(".kind-tag.process .card-kind")).toHaveText("Process");
+  await expect(head.locator(".kind-tag.process .card-kind")).toHaveText("Pattern");
   await expect(head.locator(".doc-owner")).toHaveText(/^Cloud · Owned by Cloud Platform team$/);
   await expect(head.getByRole("heading", { level: 1 })).toHaveText("Request a GCP project");
   // the same size of heading as the lists
-  const listH1 = await (async () => { const p = await page.context().newPage(); await p.goto("/#/processes"); const s = await p.locator("h1").first().evaluate((e) => getComputedStyle(e).fontSize); await p.close(); return s; })();
+  const listH1 = await (async () => { const p = await page.context().newPage(); await p.goto("/#/patterns"); const s = await p.locator("h1").first().evaluate((e) => getComputedStyle(e).fontSize); await p.close(); return s; })();
   expect(await head.locator("h1").evaluate((e) => getComputedStyle(e).fontSize)).toBe(listH1);
   // how binding: a mark with bars and the word, in the ink of text, never the problem red
   const level = head.locator(".level-mark");
@@ -115,7 +115,7 @@ test("a first review is counted from the first publication: due later, not count
   await expect(head.locator('.card-mark[data-line="review"]')).toHaveCount(0); // nothing to do yet: no mark
   await expect(page.locator(".banner", { hasText: /review/i })).toHaveCount(0);
   // the lists do not count it as needing a review
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const card = page.locator(`li.card[data-id="${FRESH}"]`);
   await expect(card).toBeVisible();
   await expect(card.locator('.card-mark[data-line="review"]')).toHaveCount(0);
@@ -163,7 +163,7 @@ test("segmented controls: Requests' state and kind, My responsibilities' groups;
   await expect(groups.getByRole("button", { name: "All of mine" })).toHaveAttribute("aria-pressed", "false");
 });
 
-test("at 1366 x 768 the map of a process starts on the first screen", async ({ page }) => {
+test("at 1366 x 768 the map of a pattern starts on the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await signIn(page, SAM);
   await open(page, "/p/request-gcp-project/flow");
@@ -190,7 +190,7 @@ test("a first review that is due soon reads “First review due …” on the ca
     // twenty days later in this browser: the first review, a month after publication, is due within the month
     await page.clock.install({ time: new Date(Date.now() + 20 * 86_400_000) });
     await signIn(page, CASEY);
-    await open(page, "/processes");
+    await open(page, "/patterns");
     const mark = page.locator(`li.card[data-id="${id}"] .card-mark[data-line="review"]`);
     await expect(mark).toContainText(/First review due \d{4}-\d\d-\d\d$/);
     await expect(mark).toHaveClass(/\bwarn\b/);
@@ -207,7 +207,7 @@ test("a first review that is due soon reads “First review due …” on the ca
 
 // ---------- the fourth round: one page frame, a quieter head
 
-test("a standard's page has the frame of a process page: the h1 at the same place at 1366 and at 1440", async ({ page }) => {
+test("a standard's page has the frame of a pattern page: the h1 at the same place at 1366 and at 1440", async ({ page }) => {
   await signIn(page, SAM);
   for (const width of [1366, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -218,7 +218,7 @@ test("a standard's page has the frame of a process page: the h1 at the same plac
     expect(Math.abs(p.x - s.x), `the h1 of both pages at the same x at ${width} (${p.x} and ${s.x})`).toBeLessThanOrEqual(1);
     // the body as wide as the process page's
     const pw = await (async () => { await open(page, "/p/request-gcp-project/flow"); const w = (await page.locator(".process-page").boundingBox())!.width; await open(page, "/s/secure-logging/doc"); return w; })();
-    expect(Math.abs((await page.locator(".page").first().boundingBox())!.width - pw), `the standard page as wide as the process page at ${width}`).toBeLessThanOrEqual(1);
+    expect(Math.abs((await page.locator(".page").first().boundingBox())!.width - pw), `the standard page as wide as the pattern page at ${width}`).toBeLessThanOrEqual(1);
   }
   // the requirement's code after its name, small and grey, in no box
   const req = page.locator("#req-SEC-LOG-01");
@@ -269,7 +269,7 @@ test("the head: Edit is the one primary button, Mark as reviewed quiet unless du
   expect(retired.ok(), await retired.text()).toBeTruthy();
   await page.reload();
   // an alert: the lead as its title, the rest as its description
-  await expect(notices.locator(".alert.banner").first().locator(".alert-title")).toHaveText("This process is retired");
+  await expect(notices.locator(".alert.banner").first().locator(".alert-title")).toHaveText("This pattern is retired");
   await expect(notices.locator(".alert.banner").first().locator(".alert-desc")).toHaveText("It is kept for reference only.");
   const order = await head.evaluate((h) => [...h.querySelectorAll("h1, .lead, .doc-notices, .doc-facts")].map((e) => e.tagName === "H1" ? "h1" : e.className.split(" ")[0]));
   expect(order).toEqual(["h1", "lead", "doc-notices", "doc-facts"]);
@@ -333,7 +333,7 @@ test("the reader's map: arrow keys go from step to step; the step opened stays i
 
 // ---------- the fifth round: print, the tab row, arriving on a phone
 
-test("a process prints as a document: no bar or controls, “Before you start” in full, every step, and a last line that says which version", async ({ page }) => {
+test("a pattern prints as a document: no bar or controls, “Before you start” in full, every step, and a last line that says which version", async ({ page }) => {
   await signIn(page, SAM);
   const gcp = (await readProcess(page, "request-gcp-project"))!;
   await open(page, "/p/request-gcp-project/flow");
@@ -391,7 +391,7 @@ test("from 1000 px wide the reader's buttons sit on the tab row, icons only belo
   await open(page, "/p/request-gcp-project/flow");
   const onTabs = page.locator(".tabs-row .engage-actions");
   // the buttons are a named group there too, as in the head
-  await expect(page.getByRole("group", { name: "What you can do with this process" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "What you can do with this pattern" })).toBeVisible();
   await expect(onTabs.getByRole("button", { name: "Give feedback" })).toBeVisible();
   await expect(onTabs.getByRole("button", { name: /^Upvote / })).toBeVisible();
   await expect(onTabs.getByRole("button", { name: /^Bookmark / })).toBeVisible();
@@ -421,10 +421,10 @@ test("from 1000 px wide the reader's buttons sit on the tab row, icons only belo
   await expect(page.getByRole("group", { name: "Use and feedback" }).getByRole("button", { name: "Give feedback" })).toBeVisible();
 });
 
-test("on a phone a process opens on its Checklist, without a new entry in the history; the Map stays one tap away", async ({ page }) => {
+test("on a phone a pattern opens on its Checklist, without a new entry in the history; the Map stays one tap away", async ({ page }) => {
   await signIn(page, SAM);
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator("ol.cards > li").first()).toBeVisible();
   await open(page, "/p/request-gcp-project/flow");
   await expect(page).toHaveURL(/#\/p\/request-gcp-project\/list$/);
@@ -432,7 +432,7 @@ test("on a phone a process opens on its Checklist, without a new entry in the hi
   await expect(page.locator(".list-view .step").first()).toBeVisible();
   // the address was replaced: Back goes to where the person came from
   await page.goBack();
-  await expect(page).toHaveURL(/#\/processes$/);
+  await expect(page).toHaveURL(/#\/patterns$/);
   await page.goForward();
   await expect(page).toHaveURL(/#\/p\/request-gcp-project\/list$/);
   // the Map, chosen, stays the Map

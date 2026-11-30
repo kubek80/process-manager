@@ -102,7 +102,7 @@ test("the review is refused when somebody changed it since the owner looked", as
   expect((await other.put(`/api/processes/mine-stale?base=${meta["mine-stale"].version}`, { data: { ...doc, summary: "Changed in a way the owner has not read yet." }, headers: CSRF })).ok()).toBeTruthy();
 
   await row.getByRole("button", { name: "Still correct" }).click();
-  await expect(page.locator(".toast", { hasText: "The review could not be recorded" })).toContainText("changed this process in the meantime");
+  await expect(page.locator(".toast", { hasText: "The review could not be recorded" })).toContainText("changed this pattern in the meantime");
   expect((await readProcess(page, "mine-stale"))!.review.lastReviewedAt).toBe("2025-01-01");
   await other.dispose();
 });

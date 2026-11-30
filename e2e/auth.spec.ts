@@ -16,7 +16,7 @@ test("a reader signs in, sees no editing, and can switch user to an editor who d
   await page.goto("/");
   await page.getByRole("button", { name: /Sam Consumer/ }).click();
   // signed in, the app starts at Home: one search over processes and standards
-  await expect(page.getByRole("heading", { name: "Find a process or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
   await page.locator(".nav").getByRole("link", { name: "Patterns", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
   await expect(page.locator(".mode-switch")).toHaveCount(0);
@@ -41,7 +41,7 @@ test("a reader signs in, sees no editing, and can switch user to an editor who d
 
 test("the session survives a reload and ends on sign-out", async ({ page }) => {
   await signIn(page, SAM);
-  await page.goto("/#/processes");
+  await page.goto("/#/patterns");
   await expect(page.locator(".card").first()).toBeVisible();
   await page.reload();
   await expect(page.locator(".card").first()).toBeVisible();

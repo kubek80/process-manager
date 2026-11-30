@@ -195,30 +195,30 @@ test("Cards or Rows: remembered per person; in Rows the titles line up", async (
   expect(xs.length).toBeGreaterThan(5);
   expect(new Set(xs).size, `title positions ${xs.join(", ")}`).toBe(1);
   // the lists and a reload keep it
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator("ol.cards.rows > li.card.row").first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Rows" })).toHaveAttribute("aria-checked", "true");
   // somebody else in the same browser has their own
   await signIn(page, ALEX);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Cards" })).toHaveAttribute("aria-checked", "true");
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Cards" }).click();
 });
 
 test("the lists keep their search and filters in the address: a reload and a copied address show the same", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
-  await page.getByRole("searchbox", { name: "Search processes" }).fill("request");
+  await open(page, "/patterns");
+  await page.getByRole("searchbox", { name: "Search patterns" }).fill("request");
   await pickFilter(page, "Platform", "Google Cloud");
-  await expect(page).toHaveURL(/#\/processes\?(.*&)?q=request(&|$)/);
+  await expect(page).toHaveURL(/#\/patterns\?(.*&)?q=request(&|$)/);
   await expect(page).toHaveURL(/[?&]platform=google-cloud(&|$)/);
   const shown = await cards(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-id")));
   expect(shown.length).toBeGreaterThan(0);
   await page.reload();
-  await expect(page.getByRole("searchbox", { name: "Search processes" })).toHaveValue("request");
+  await expect(page.getByRole("searchbox", { name: "Search patterns" })).toHaveValue("request");
   await expect(page.getByRole("button", { name: "Platform: Google Cloud", exact: true })).toBeVisible();
   expect(await cards(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-id")))).toEqual(shown);
   const other = await page.context().newPage();
@@ -235,7 +235,7 @@ test("a due review is a warning, an overdue one a problem, for the people who lo
   await make(request, `${PREFIX}due`, { title: "Finding demo due", owner: "cloud-platform-team", review: { intervalMonths: 6, lastReviewedAt: soon, reviewedBy: "Somebody" } });
   await make(request, `${PREFIX}overdue`, { title: "Finding demo overdue", owner: "cloud-platform-team", review: { intervalMonths: 6, lastReviewedAt: "2025-01-01", reviewedBy: "Somebody" } });
   await signIn(page, ALEX);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const due = page.locator(`li.card[data-id="${PREFIX}due"] .card-mark[data-line="review"]`);
   await expect(due).toContainText(/^Review: Review due \d{4}-\d\d-\d\d$/);
   await expect(due).toHaveClass(/\bwarn\b/);
@@ -247,15 +247,15 @@ test("a due review is a warning, an overdue one a problem, for the people who lo
   expect(a).not.toBe(b);
   // a reader is not told
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(`li.card[data-id="${PREFIX}due"]`)).toBeVisible();
   await expect(page.locator(`li.card[data-id="${PREFIX}due"] .card-mark[data-line="review"]`)).toHaveCount(0);
 });
 
-test("at 1440 x 900 the Processes list shows at least six whole cards", async ({ page }) => {
+test("at 1440 x 900 the Patterns list shows at least six whole cards", async ({ page }) => {
   await signIn(page, SAM);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(cards(page).first()).toBeVisible();
   let whole = 0;
   for (const c of await cards(page).all()) {
@@ -268,7 +268,7 @@ test("at 1440 x 900 the Processes list shows at least six whole cards", async ({
 test("on a phone Sort and Per page are inside the Filters sheet", async ({ page }) => {
   await signIn(page, SAM);
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(cards(page).first()).toBeVisible();
   const sort = page.getByRole("combobox", { name: "Sort by" });
   await expect(sort).toBeHidden();
@@ -289,7 +289,7 @@ test("typed but not searched: a button offers the closest by meaning", async ({ 
   await meaningReady(request);
   await signIn(page, SAM);
   await open(page, "/search");
-  await page.getByRole("searchbox", { name: "Search processes and standards" }).fill("zebra");
+  await page.getByRole("searchbox", { name: "Search patterns and standards" }).fill("zebra");
   await expect(page.locator("p.list-count")).toHaveText("No results for “zebra”");
   const other = page.locator(".search-try-other").getByRole("button", { name: "Show the closest by meaning" });
   await other.click();
@@ -323,7 +323,7 @@ test("a card with a mark: no title in the row lower than the others; the marks s
   expect(put.ok(), await put.text()).toBeTruthy();
   try {
     await signIn(page, ALEX);
-    await open(page, "/processes?sort=title");
+    await open(page, "/patterns?sort=title");
     const marked = page.locator('li.card[data-id="request-gcp-project"]');
     await expect(marked.locator(".card-marks")).toContainText("Unpublished changes");
     // in the markup and on the screen, the marks come after what was found and before the foot
@@ -389,9 +389,9 @@ test("on a phone the search fields have short examples as placeholders", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, SAM);
   for (const [path, label, text] of [
-    ["/", "Search processes and standards", "e.g. GCP project or logging"],
-    ["/search", "Search processes and standards", "e.g. GCP project or logging"],
-    ["/processes", "Search processes", "e.g. GCP, repository, Akamai"],
+    ["/", "Search patterns and standards", "e.g. GCP project or logging"],
+    ["/search", "Search patterns and standards", "e.g. GCP project or logging"],
+    ["/patterns", "Search patterns", "e.g. GCP, repository, Akamai"],
     ["/standards", "Search standards", "e.g. logging, SEC-LOG-01"],
   ] as const) {
     await open(page, path);
@@ -402,8 +402,8 @@ test("on a phone the search fields have short examples as placeholders", async (
   }
   // wider, the longer ones
   await page.setViewportSize({ width: 1280, height: 900 });
-  await open(page, "/processes");
-  await expect(page.getByRole("searchbox", { name: "Search processes", exact: true })).toHaveAttribute("placeholder", "Search processes: GCP, repository, Akamai…");
+  await open(page, "/patterns");
+  await expect(page.getByRole("searchbox", { name: "Search patterns", exact: true })).toHaveAttribute("placeholder", "Search patterns: GCP, repository, Akamai…");
 });
 
 // ---------- the fifth round: the rows as one grid, filters from old links, "Rigour not stated"
@@ -426,8 +426,8 @@ test("Rows are one grid: the kind as an icon where kinds are mixed, then name, r
   // mixed kinds: the kind is an icon alone, the word its tooltip and read out
   const gcp = page.locator('li.card.row[data-id="request-gcp-project"]');
   const kind = gcp.locator(".kind-tag.icon");
-  await expect(kind).toHaveAttribute("title", "Process");
-  await expect(kind.locator(".card-kind")).toHaveText("Process");
+  await expect(kind).toHaveAttribute("title", "Pattern");
+  await expect(kind.locator(".card-kind")).toHaveText("Pattern");
   await expect(kind.locator(".card-kind")).toHaveClass(/\bsr-only\b/);
   // the name with its category under it; the full name as the link's tooltip
   await expect(gcp.locator(".card-title a")).toHaveAttribute("title", "Request a GCP project");
@@ -447,7 +447,7 @@ test("Rows are one grid: the kind as an icon where kinds are mixed, then name, r
   expect(new Set(ends).size, `actions end at ${ends.join(", ")}`).toBe(1);
 
   // one kind only: no kind column, the names start at the row's left
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(rows.first()).toBeVisible();
   await expect(rows.locator(".kind-tag")).toHaveCount(0);
 
@@ -468,7 +468,7 @@ test("Rows are one grid: the kind as an icon where kinds are mixed, then name, r
 test("a filter in an old link that no longer exists is left out, the address corrected, and the page says so once", async ({ page }) => {
   await signIn(page, SAM);
   for (const [path, kept] of [
-    ["/processes?platform=mars&category=cloud", /#\/processes\?category=cloud$/],
+    ["/patterns?platform=mars&category=cloud", /#\/patterns\?category=cloud$/],
     ["/standards?practice=astrology", /#\/standards$/],
     ["/search?q=gcp&owner=no-such-team&platform=google-cloud", /#\/search\?q=gcp&platform=google-cloud$/],
   ] as const) {
@@ -484,13 +484,13 @@ test("a filter in an old link that no longer exists is left out, the address cor
   await pickFilter(page, "Category", "Cloud");
   await expect(page.locator(".alert.alert-info.list-notice")).toHaveCount(0);
   // an address with filters that exist says nothing
-  await open(page, "/processes?platform=google-cloud");
+  await open(page, "/patterns?platform=google-cloud");
   await expect(page.locator("ol.cards > li").first()).toBeVisible();
-  await expect(page).toHaveURL(/#\/processes\?platform=google-cloud$/);
+  await expect(page).toHaveURL(/#\/patterns\?platform=google-cloud$/);
   await expect(page.locator(".alert.alert-info.list-notice")).toHaveCount(0);
 });
 
-test("a process that states no rigour says “Rigour not stated” with three empty bars, on its card and in its row", async ({ page, request }) => {
+test("a pattern that states no rigour says “Rigour not stated” with three empty bars, on its card and in its row", async ({ page, request }) => {
   const id = `${PREFIX}no-rigour`;
   await as(request, ALEX);
   const src = (await readProcess(request, "request-github-repository"))!;
@@ -499,7 +499,7 @@ test("a process that states no rigour says “Rigour not stated” with three em
   const made = await request.put(`/api/processes/${id}?base=0`, { data: { ...rest, id, title: "Finding demo no rigour", status: "active" }, headers: CSRF });
   expect(made.ok(), await made.text()).toBeTruthy();
   await signIn(page, SAM);
-  await open(page, "/processes?q=Finding%20demo%20no%20rigour");
+  await open(page, "/patterns?q=Finding%20demo%20no%20rigour");
   const card = page.locator(`li.card[data-id="${id}"]`);
   const mark = card.locator('.level-mark[data-level="none"]');
   await expect(mark).toHaveText("Rigour not stated");

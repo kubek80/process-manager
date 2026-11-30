@@ -12,6 +12,9 @@ const OLD_TO_NEW: [string, string][] = [
   ["#/processes?q=gcp", "#/patterns?q=gcp"],
   ["#/processes?q=gcp&platform=google-cloud,github&rigour=mandatory&page=2&size=24&sort=newest", "#/patterns?q=gcp&rigour=mandatory&platform=google-cloud,github&page=2&size=24&sort=newest"],
   ["#/processes?pattern=api-first", "#/patterns?architecture=api-first"],
+  // the requests narrowed to patterns
+  ["#/requests?kind=process", "#/requests?kind=pattern"],
+  ["#/requests?state=all&kind=process", "#/requests?state=all&kind=pattern"],
   ["#/processes?pattern=event-driven,api-first&page=3", "#/patterns?architecture=event-driven,api-first&page=3"],
   // the kind in the search
   ["#/search?q=x&type=process", "#/search?q=x&type=pattern"],

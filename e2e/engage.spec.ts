@@ -9,7 +9,7 @@ const ID = "engage-demo";
 const TITLE = "Engage demo";
 const DRAFT = "engage-draft-demo";
 const HIDDEN = "engage-hidden-demo"; // active at first, a draft later
-const SUMMARY = "A copy of the GCP process for counting views & upvotes.";
+const SUMMARY = "A copy of the GCP pattern for counting views & upvotes.";
 
 async function as(request: APIRequestContext, email: string) {
   await request.post("/auth/dev/login", { data: { email }, headers: CSRF });
@@ -108,7 +108,7 @@ test("while the numbers are not known, nothing pretends to know them", async ({ 
   await expect(engage.getByRole("button", { name: `Bookmark ${TITLE}`, exact: true })).not.toHaveAttribute("aria-pressed", /.*/);
 
   // in the lists: no buttons on the cards, and the bookmark filter says why it cannot be used
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(`li.card[data-id="${ID}"] .card-engage`)).toHaveClass(/\bpending\b/);
   await expect(page.locator(`li.card[data-id="${ID}"]`).getByRole("button", { name: /^(Upvote|Bookmark) / })).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: "Only my bookmarks: your bookmarks could not be loaded" })).toBeDisabled();
@@ -143,7 +143,7 @@ test("the bookmark filter says it is loading while the bookmarks are on their wa
   let release!: () => void;
   const held = new Promise<void>((r) => { release = r; });
   await page.route("**/api/engagement", async (route) => { await held; await route.continue(); });
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.getByRole("checkbox", { name: "Only my bookmarks: loading your bookmarks…" })).toBeDisabled();
   await expect(page.locator(".card-engage.pending").first()).toBeAttached();
   release();

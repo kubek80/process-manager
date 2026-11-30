@@ -33,13 +33,13 @@ async function drawn(page: Page): Promise<string[]> {
   return names.map((n) => n.replace(/^Insert a step between “(.*)” and “(.*)”$/, "$1>$2")).sort();
 }
 
-test("a new process: the first name typed replaces “First step”, the next ones follow; Start here says where to begin", async ({ page }) => {
+test("a new pattern: the first name typed replaces “First step”, the next ones follow; Start here says where to begin", async ({ page }) => {
   await signIn(page, ALEX);
-  await page.goto("/#/processes");
-  await page.getByRole("button", { name: "New process", exact: true }).click();
-  const named = page.getByRole("dialog", { name: "New process" });
-  await named.getByLabel("Name of the process").fill("Editscreen demo new");
-  await named.getByRole("button", { name: "Create process" }).click();
+  await page.goto("/#/patterns");
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
+  const named = page.getByRole("dialog", { name: "New pattern" });
+  await named.getByLabel("Name of the pattern").fill("Editscreen demo new");
+  await named.getByRole("button", { name: "Create pattern" }).click();
   await expect(page).toHaveURL(new RegExp(`#/p/${PREFIX}new/edit`));
 
   // Start here: three things to do, each with a button
@@ -68,10 +68,10 @@ test("a new process: the first name typed replaces “First step”, the next on
 
 test("Start here: “Write the summary” and “Open the first step”; example text is selected when its field is entered", async ({ page }) => {
   await signIn(page, ALEX);
-  await page.goto("/#/processes");
-  await page.getByRole("button", { name: "New process", exact: true }).click();
-  await page.getByRole("dialog", { name: "New process" }).getByLabel("Name of the process").fill("Editscreen demo start");
-  await page.getByRole("dialog", { name: "New process" }).getByRole("button", { name: "Create process" }).click();
+  await page.goto("/#/patterns");
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
+  await page.getByRole("dialog", { name: "New pattern" }).getByLabel("Name of the pattern").fill("Editscreen demo start");
+  await page.getByRole("dialog", { name: "New pattern" }).getByRole("button", { name: "Create pattern" }).click();
   const start = page.getByRole("region", { name: "Start here" });
   await start.getByRole("button", { name: "Write the summary" }).click();
   const summary = fields(page).getByLabel(/^Summary/);
@@ -691,11 +691,11 @@ test("the checker: choosing an entry puts the cursor in the field and marks it u
 
 test("the checker of a never-published draft says what “stops publishing”: Save draft always works", async ({ page }) => {
   await signIn(page, ALEX);
-  await page.goto("/#/processes");
-  await page.getByRole("button", { name: "New process", exact: true }).click();
-  const named = page.getByRole("dialog", { name: "New process" });
-  await named.getByLabel("Name of the process").fill("Editscreen demo saving");
-  await named.getByRole("button", { name: "Create process" }).click();
+  await page.goto("/#/patterns");
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
+  const named = page.getByRole("dialog", { name: "New pattern" });
+  await named.getByLabel("Name of the pattern").fill("Editscreen demo saving");
+  await named.getByRole("button", { name: "Create pattern" }).click();
   await expect(page).toHaveURL(new RegExp(`#/p/${PREFIX}saving/edit`));
   await outline(page, "About");
   await fields(page).getByRole("textbox", { name: /^Name/ }).first().fill("X");

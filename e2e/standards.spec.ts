@@ -81,7 +81,7 @@ test("a standard reads as a document: rule, reason, how to comply, examples, how
   await expect(must).toContainText("2");
 });
 
-test("standards and processes point to each other", async ({ page }) => {
+test("standards and patterns point to each other", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, `/s/${IAC}/doc`);
   await expect(page.locator(".standard-intro")).toContainText("Follow “Raise a ServiceNow request”"); // how to ask for an exception

@@ -72,7 +72,7 @@ export const skills: CodeCategory = {
         { name: "kind", type: "text", note: "'skill' or 'review-agent'" },
         { name: "source_kind", type: "text", note: "'process' or 'standard'" },
         { name: "source_id", type: "text" },
-        { name: "title", type: "text", note: "\"Process: …\", \"Standard: …\", \"Review: …\"" },
+        { name: "title", type: "text", note: "\"Pattern: …\", \"Standard: …\", \"Review: …\"" },
         { name: "extra", type: "text", note: "hand-written guidance, kept across versions" },
         { name: "active", type: "boolean", note: "false when the source is a draft, retired or deleted" },
         { name: "version", type: "int", note: "the latest version" },

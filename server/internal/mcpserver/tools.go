@@ -142,6 +142,7 @@ func (s *Server) addTools(srv *mcp.Server) {
 		Name:        "search_processes",
 		Annotations: readOnly("Search patterns"),
 		Description: "Find the company's ACTIVE patterns - how to get something done, e.g. \"get a GCP project\", \"onboard a site to Akamai\". " +
+			"The tool names and the kind field call a pattern a process. " +
 			"Give the person's need as query and/or filters (ids or names, any case). With tier, environment or language only patterns that apply to that application are returned; with path (greenfield, brownfield, paved path = golden path) only those for that path or for any path. " +
 			"Returns id, title, summary, version, owner team with contact, category, practice, platform, rigour (mandatory = the only allowed way), where it applies, review state, and the matching steps. " +
 			"Then read one with get_process or get_my_steps.",

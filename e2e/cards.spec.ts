@@ -24,7 +24,7 @@ test.afterEach(async ({ request }) => {
   await unmarkAll(request, ALEX);
 });
 
-for (const [hash, panelId] of [["/processes", "process-filters"], ["/standards", "standard-filters"], ["/search", "search-filters"]] as const) {
+for (const [hash, panelId] of [["/patterns", "process-filters"], ["/standards", "standard-filters"], ["/search", "search-filters"]] as const) {
   test(`${hash}: the filters are a panel on the left of the cards`, async ({ page }) => {
     await signIn(page, SAM);
     await open(page, hash);
@@ -53,7 +53,7 @@ for (const [hash, panelId] of [["/processes", "process-filters"], ["/standards",
 
 test("a filter dropdown works with the keyboard: two values, a name that says them, Escape back", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const button = page.getByRole("button", { name: "Category: Any" });
   await button.focus();
   await page.keyboard.press("ArrowDown"); // opens it and goes to the first option
@@ -89,19 +89,19 @@ test("a filter dropdown works with the keyboard: two values, a name that says th
   await page.getByRole("checkbox", { name: /^Only my bookmarks/ }).check();
   await expect(chosen.getByRole("button", { name: "Remove filter Bookmarks: only mine" })).toBeVisible();
   // nothing left (no bookmarks): the empty state holds the one "Clear all filters", the chips keep their crosses
-  await expect(page.locator(".list-empty")).toContainText("No process matches.");
+  await expect(page.locator(".list-empty")).toContainText("No pattern matches.");
   await expect(page.getByRole("button", { name: "Clear all filters" })).toHaveCount(1);
   await expect(chosen.getByRole("button", { name: "Clear all filters" })).toHaveCount(0);
   await page.locator(".list-empty").getByRole("button", { name: "Clear all filters" }).click();
   await expect(chosen).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Category: Any" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /^Only my bookmarks/ })).not.toBeChecked();
-  await expect(page.locator("p.list-count")).toHaveText("7 processes");
+  await expect(page.locator("p.list-count")).toHaveText("7 patterns");
 });
 
 test("a card: category and tiers on top, a line of facts to compare and one of who looks after it, no chips", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const akamai = card(page, AKAMAI);
   await expect(akamai.locator(".card-cat")).not.toBeEmpty();
   await expect(akamai.locator(".kind-tag")).toHaveCount(0); // a list of processes only: no kind tag
@@ -140,7 +140,7 @@ test("open feedback is a line of its own, only when there is some; Give feedback
     await report(request, ALEX, { targetId: REPO, text: "The template repository was renamed." });
     await report(request, ALEX, { targetId: REPO, text: "The branch rules are different now." });
     await signIn(page, SAM);
-    await open(page, "/processes");
+    await open(page, "/patterns");
     const fb = card(page, REPO).locator("a.card-feedback");
     await expect(fb).toHaveText("2 open feedback");
     await expect(fb).toHaveAttribute("href", `#/p/${REPO}/feedback`);
@@ -164,25 +164,25 @@ test("open feedback is a line of its own, only when there is some; Give feedback
 
 test("bookmark and upvote on a card work without opening it, and the bookmarks are a filter", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const gcp = card(page, GCP);
   const upvote = gcp.getByRole("button", { name: /^Upvote Request a GCP project \(\d+\)$/ });
   const before = Number((await upvote.getAttribute("aria-label"))!.match(/\((\d+)\)/)![1]);
   await upvote.click();
-  await expect(page).toHaveURL(/#\/processes$/); // the card did not open
+  await expect(page).toHaveURL(/#\/patterns$/); // the card did not open
   const taken = gcp.getByRole("button", { name: `Take back your upvote of Request a GCP project (${before + 1})` });
   await expect(taken).toHaveAttribute("aria-pressed", "true");
   await expect(taken.locator(".engage-count")).toHaveText(String(before + 1));
 
   await gcp.getByRole("button", { name: "Bookmark Request a GCP project" }).click();
-  await expect(page).toHaveURL(/#\/processes$/);
+  await expect(page).toHaveURL(/#\/patterns$/);
   await expect(gcp.getByRole("button", { name: "Remove bookmark from Request a GCP project" })).toHaveAttribute("aria-pressed", "true");
   await card(page, AKAMAI).getByRole("button", { name: "Bookmark Onboard a site to Akamai" }).click();
 
   const only = page.getByRole("checkbox", { name: "Only my bookmarks, 2 results" });
   await only.check();
   await expect(page.locator("li.card")).toHaveCount(2);
-  await expect(page.locator("p.list-count")).toHaveText("2 processes");
+  await expect(page.locator("p.list-count")).toHaveText("2 patterns");
   // un-bookmarking in the filtered list takes the card away
   await card(page, AKAMAI).getByRole("button", { name: "Remove bookmark from Onboard a site to Akamai" }).click();
   await expect(page.locator("li.card")).toHaveCount(1);
@@ -204,7 +204,7 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   await open(page, "/standards");
   await card(page, "secure-logging").getByRole("button", { name: "Bookmark Secure logging" }).click();
   await expect(card(page, "secure-logging").getByRole("button", { name: "Remove bookmark from Secure logging" })).toBeVisible();
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await card(page, GCP).getByRole("button", { name: "Bookmark Request a GCP project" }).click();
   await expect(card(page, GCP).getByRole("button", { name: "Remove bookmark from Request a GCP project" })).toBeVisible();
 
@@ -232,9 +232,9 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   // somebody else has none of them
   await signIn(page, ALEX);
   await open(page, "/");
-  await expect(page.getByRole("heading", { name: "Find a process or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(card(page, GCP).getByRole("button", { name: "Bookmark Request a GCP project" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("checkbox", { name: "Only my bookmarks, 0 results" })).toBeVisible();
 
@@ -247,14 +247,14 @@ test("Home shows your bookmarks until the last one is removed; bookmarks belong 
   await marks.getByRole("button", { name: "Remove bookmark from Secure logging" }).click();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Find a process or a standard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find a pattern or a standard" })).toBeVisible();
   await expect(page.locator("section.home-bookmarks")).toHaveCount(0);
 });
 
 test("on a phone the filters fold away behind one button and the cards fit", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const toggle = page.getByRole("button", { name: "Filters", exact: true });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#process-filters")).toBeHidden();

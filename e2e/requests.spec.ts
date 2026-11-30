@@ -34,16 +34,16 @@ async function moreAction(page: Page, t: string, name: string) {
   await item(page, t).getByRole("group", { name: "More actions" }).getByRole("button", { name, exact: true }).click();
 }
 
-test("Sam asks for a process: checked as he types, similar titles offered, then listed as his with no votes", async ({ page }) => {
+test("Sam asks for a pattern: checked as he types, similar titles offered, then listed as his with no votes", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/");
   await page.locator(".nav").getByRole("link", { name: "Requests" }).click();
   await expect(page).toHaveURL(/#\/requests$/);
   await expect(page.getByRole("heading", { name: "Requests", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ask for a process or standard" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Ask for a process or standard" });
+  await page.getByRole("button", { name: "Ask for a pattern or standard" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Ask for a pattern or standard" });
   const kinds = dialog.getByRole("group", { name: "What is missing" });
-  await expect(kinds.getByRole("button", { name: "A process: how to get something done" })).toHaveAttribute("aria-pressed", "true");
+  await expect(kinds.getByRole("button", { name: "A pattern: how to get something done" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.getByLabel("Name")).toBeFocused();
 
   // too short: said in words, and nothing is sent
@@ -72,7 +72,7 @@ test("Sam asks for a process: checked as he types, similar titles offered, then 
   const mine = item(page, title("Request a GCP project folder"));
   await expect(mine).toHaveClass(/state-open/);
   await expect(mine.locator(".req-mine")).toHaveText("Yours");
-  await expect(mine.locator(".kind-tag.process .card-kind")).toHaveText("Process");
+  await expect(mine.locator(".kind-tag.process .card-kind")).toHaveText("Pattern");
   await expect(mine.locator(".req-votes")).toHaveText("0");
   await expect(mine.getByRole("button", { name: `Vote for ${title("Request a GCP project folder")}, 0 votes` })).toHaveAttribute("aria-pressed", "false");
   await expect(mine.locator(".req-meta")).toContainText("Asked by Sam Consumer on");
@@ -141,7 +141,7 @@ test("Jordan, owner of Google Cloud, manages the requests that name it, and only
   await expect(item(page, azure.title).locator(".req-actions")).toHaveCount(0);
   const refused = await setState(page.request, azure.id, { state: "planned" });
   expect(refused.status()).toBe(403);
-  expect((await refused.json()).error).toBe("Only admins, process editors and the owners of the platform or practice it names can change the state of this request.");
+  expect((await refused.json()).error).toBe("Only admins, pattern editors and the owners of the platform or practice it names can change the state of this request.");
 
   // plan the Google Cloud one, with a note
   const mine = item(page, gcp.title);
@@ -174,11 +174,11 @@ test("Jordan, owner of Google Cloud, manages the requests that name it, and only
   // done needs an existing process, and links to it
   const noDoc = await setState(page.request, gcp.id, { state: "done", linkedId: "no-such-process" });
   expect(noDoc.status()).toBe(400);
-  expect((await noDoc.json()).error).toBe("There is no process “no-such-process”.");
+  expect((await noDoc.json()).error).toBe("There is no pattern “no-such-process”.");
   expect((await setState(page.request, gcp.id, { state: "done" })).status()).toBe(400);
   await mine.getByRole("button", { name: "Mark as done" }).click();
   const done = page.getByRole("dialog", { name: "Mark as done" });
-  await done.getByLabel("The process that answers it").selectOption({ label: "Request a GCP project" });
+  await done.getByLabel("The pattern that answers it").selectOption({ label: "Request a GCP project" });
   await done.getByRole("button", { name: "Mark as done" }).click();
   await expect(page.locator(".toast", { hasText: "Marked as done. Everyone sees what answers it." })).toBeVisible();
   await page.getByRole("group", { name: "State" }).getByRole("button", { name: /^Done/ }).click();
@@ -208,7 +208,7 @@ test("Jordan, owner of Google Cloud, manages the requests that name it, and only
   expect((await setState(page.request, azure.id, { state: "planned" })).status()).toBe(403);
 });
 
-test("Alex, a process editor, manages process requests but not standard requests", async ({ page, request }) => {
+test("Alex, a pattern editor, manages pattern requests but not standard requests", async ({ page, request }) => {
   const process = await ask(request, RILEY, { kind: "process", title: title("Request a service mesh namespace") });
   const standard = await ask(request, RILEY, { kind: "standard", title: title("Retention of audit logs") });
   await signIn(page, ALEX);
@@ -289,8 +289,8 @@ test("the state and kind filters and the address agree", async ({ page, request 
   await expect(page).toHaveURL(/#\/requests$/);
   await expect(item(page, std.title)).toBeVisible();
   const kinds = page.getByRole("group", { name: "Kind" });
-  await kinds.getByRole("button", { name: "Processes", exact: true }).click();
-  await expect(page).toHaveURL(/#\/requests\?kind=process$/);
+  await kinds.getByRole("button", { name: "Patterns", exact: true }).click();
+  await expect(page).toHaveURL(/#\/requests\?kind=pattern$/);
   await expect(item(page, std.title)).toHaveCount(0);
   await kinds.getByRole("button", { name: "Standards", exact: true }).click();
   await expect(page).toHaveURL(/#\/requests\?kind=standard$/);
@@ -336,20 +336,20 @@ test.describe("what answers a request", () => {
     for (const id of [DRAFT, RETIRED, GONE]) await request.delete(`/api/processes/${id}`, { headers: CSRF });
   });
 
-  test("only a published process answers a request; one removed later is said to be gone", async ({ page, request }) => {
-    const a = await ask(request, CASEY, { kind: "process", title: title("Answered by a retired process") });
-    const b = await ask(request, CASEY, { kind: "process", title: title("Answered by a process that goes") });
+  test("only a published pattern answers a request; one removed later is said to be gone", async ({ page, request }) => {
+    const a = await ask(request, CASEY, { kind: "process", title: title("Answered by a retired pattern") });
+    const b = await ask(request, CASEY, { kind: "process", title: title("Answered by a pattern that goes") });
     await signIn(page, DANA);
 
     // a draft is refused; a retired one is accepted
     const draft = await setState(page.request, a.id, { state: "done", linkedId: DRAFT });
     expect(draft.status()).toBe(400);
-    expect((await draft.json()).error).toBe("Only a published process can answer a request. Publish it first.");
+    expect((await draft.json()).error).toBe("Only a published pattern can answer a request. Publish it first.");
     // the dialog offers only active processes
     await open(page, "/requests");
     await moreAction(page, a.title, "Mark as done");
     const dialog = page.getByRole("dialog", { name: "Mark as done" });
-    const offered = await dialog.getByLabel("The process that answers it").locator("option").allTextContents();
+    const offered = await dialog.getByLabel("The pattern that answers it").locator("option").allTextContents();
     expect(offered).toContain("Request a GCP project");
     expect(offered).toContain(`Answer gone demo ${run}`);
     expect(offered).not.toContain(`Answer draft demo ${run}`);
@@ -369,7 +369,7 @@ test.describe("what answers a request", () => {
     await page.reload(); // the list was loaded before the changes made through the API
     await expect(item(page, b.title)).toBeVisible();
     await expect(item(page, b.title).locator("a.req-answer")).toHaveCount(0);
-    await expect(item(page, b.title).locator(".req-gone")).toHaveText("the process that answered it has been removed since.");
+    await expect(item(page, b.title).locator(".req-gone")).toHaveText("the pattern that answered it has been removed since.");
     await expect(item(page, a.title).locator("a.req-answer")).toHaveText(`Answer retired demo ${run}`);
 
     // a new process under the same id does not become the answer
@@ -459,8 +459,8 @@ test("one person can ask for at most 10 in an hour, withdrawn ones included", as
   expect(again.status()).toBe(429);
   // the form says so in words
   await open(page, "/requests");
-  await page.getByRole("button", { name: "Ask for a process or standard" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Ask for a process or standard" });
+  await page.getByRole("button", { name: "Ask for a pattern or standard" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Ask for a pattern or standard" });
   await dialog.getByLabel("Name").fill(title("Brake test in the form"));
   await dialog.getByLabel("What is needed and why").fill("Asked only to test the brake.");
   await dialog.getByRole("button", { name: "Send request" }).click();

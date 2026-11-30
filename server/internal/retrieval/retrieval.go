@@ -596,7 +596,7 @@ func (ix *Index) partsOf(kind, id string, d docState, lists docs.Lists) (all []w
 	}
 	chunks, err := chunking.Chunks(kind, d.body, lists, ix.opts)
 	if err != nil {
-		return nil, status, readable, fmt.Errorf("the %s %q could not be cut into parts: %w", kind, id, err)
+		return nil, status, readable, fmt.Errorf("the %s %q could not be cut into parts: %w", docs.KindWord(kind), id, err)
 	}
 	seen := map[[2]string]int{}
 	for _, c := range chunks {

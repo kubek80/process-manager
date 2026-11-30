@@ -32,18 +32,18 @@ test.afterAll(async ({ request }) => {
 const count = (page: Page) => page.locator("p.list-count");
 const pager = (page: Page, name: string) => page.getByRole("navigation", { name, exact: true });
 
-test("the Processes list in pages of 12: count, next, previous, the current page marked", async ({ page }) => {
+test("the Patterns list in pages of 12: count, next, previous, the current page marked", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   // 24 a page unless chosen otherwise: two pages
   await expect(page.getByRole("combobox", { name: "Items per page", exact: true })).toHaveValue("24");
-  await expect(count(page)).toHaveText(`Showing 1–24 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 1–24 of ${TOTAL} patterns`);
   await page.getByRole("combobox", { name: "Items per page", exact: true }).selectOption("12");
-  await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} patterns`);
   await expect(page.locator("li.card")).toHaveCount(12);
 
-  const top = pager(page, "Pages of processes");
-  const bottom = pager(page, "Pages of processes, at the end");
+  const top = pager(page, "Pages of patterns");
+  const bottom = pager(page, "Pages of patterns, at the end");
   await expect(top).toBeVisible();
   await expect(bottom).toBeVisible();
   await expect(bottom.getByRole("button", { name: "Previous page" })).toBeDisabled();
@@ -51,35 +51,35 @@ test("the Processes list in pages of 12: count, next, previous, the current page
   await expect(bottom.getByRole("button", { name: /^Page \d+$/ })).toHaveCount(3);
 
   await bottom.getByRole("button", { name: "Next page" }).click();
-  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} patterns`);
   await expect(bottom.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
   await expect(top.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
   await expect(bottom.getByRole("button", { name: "Page 1" })).not.toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("region", { name: "Results" })).toBeFocused(); // reading goes on at the top of the results
 
   await top.getByRole("button", { name: "Page 3" }).click();
-  await expect(count(page)).toHaveText(`Showing 25–${TOTAL} of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 25–${TOTAL} of ${TOTAL} patterns`);
   await expect(page.locator("li.card")).toHaveCount(TOTAL - 24);
   await expect(bottom.getByRole("button", { name: "Next page" })).toBeDisabled();
   await bottom.getByRole("button", { name: "Previous page" }).click();
-  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} patterns`);
 
   // a change of the search or of a filter starts again at page 1
-  await page.getByRole("searchbox", { name: "Search processes" }).fill("paging demo");
-  await expect(count(page)).toHaveText(`Showing 1–12 of ${N} processes`);
+  await page.getByRole("searchbox", { name: "Search patterns" }).fill("paging demo");
+  await expect(count(page)).toHaveText(`Showing 1–12 of ${N} patterns`);
   await expect(bottom.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
   await bottom.getByRole("button", { name: "Next page" }).click();
-  await expect(count(page)).toHaveText(`Showing 13–${N} of ${N} processes`);
+  await expect(count(page)).toHaveText(`Showing 13–${N} of ${N} patterns`);
   await page.getByRole("checkbox", { name: /^Only my bookmarks/ }).check();
-  await expect(count(page)).toHaveText("No processes");
+  await expect(count(page)).toHaveText("No patterns");
   await page.getByRole("checkbox", { name: /^Only my bookmarks/ }).uncheck();
-  await expect(count(page)).toHaveText(`Showing 1–12 of ${N} processes`);
+  await expect(count(page)).toHaveText(`Showing 1–12 of ${N} patterns`);
 
   // the page size is remembered in this browser, for every list
   await page.getByRole("button", { name: "Clear all filters" }).first().click();
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Items per page", exact: true })).toHaveValue("12");
-  await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} patterns`);
   await open(page, "/search");
   await expect(page.getByRole("combobox", { name: "Items per page", exact: true })).toHaveValue("12");
   await expect(count(page)).toHaveText(`Showing 1–12 of ${RESULTS} results`);
@@ -122,9 +122,9 @@ test("on the search page the page and its size are in the address, and Back goes
   // a new filter starts again at page 1
   await bottom.getByRole("button", { name: "Next page" }).click();
   await expect(page).toHaveURL(/[?&]page=2(&|$)/);
-  await page.getByRole("radiogroup", { name: "Show" }).getByRole("radio", { name: /^Processes, \d+ results$/ }).click();
+  await page.getByRole("radiogroup", { name: "Show" }).getByRole("radio", { name: /^Patterns, \d+ results$/ }).click();
   await expect(page).not.toHaveURL(/page=/);
-  await expect(page).toHaveURL(/type=process/);
+  await expect(page).toHaveURL(/type=pattern/);
   await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} results`);
 });
 
@@ -132,8 +132,8 @@ test("on a phone the pages read “Page 2 of 3” and nothing scrolls sideways",
   await page.setViewportSize({ width: 360, height: 800 });
   await signIn(page, SAM);
   await page.addInitScript(() => { try { localStorage.setItem("pm:page-size", "12"); } catch { /* ignore */ } });
-  await open(page, "/processes");
-  const bottom = pager(page, "Pages of processes, at the end");
+  await open(page, "/patterns");
+  const bottom = pager(page, "Pages of patterns, at the end");
   await bottom.getByRole("button", { name: "Next page" }).click();
   // going to another page brings the start of the results into view
   await expect(page.locator("li.card").first()).toBeInViewport();
@@ -148,47 +148,47 @@ test("on a phone the pages read “Page 2 of 3” and nothing scrolls sideways",
 test("Back and reload return to the page the person left; a new browser starts on page 1", async ({ page, browser }) => {
   await signIn(page, SAM);
   await page.addInitScript(() => { try { localStorage.setItem("pm:page-size", "12"); } catch { /* ignore */ } });
-  await open(page, "/processes");
-  const bottom = pager(page, "Pages of processes, at the end");
+  await open(page, "/patterns");
+  const bottom = pager(page, "Pages of patterns, at the end");
   await bottom.getByRole("button", { name: "Page 2" }).click();
-  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} processes`);
-  await expect(page).toHaveURL(/#\/processes\?(.*&)?page=2(&|$)/); // the page is in the address
+  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} patterns`);
+  await expect(page).toHaveURL(/#\/patterns\?(.*&)?page=2(&|$)/); // the page is in the address
   const first = page.locator("li.card").first();
   const title = (await first.locator(".card-title").textContent())!.trim();
   await first.locator(".card-link").click();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   await page.goBack();
-  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} patterns`);
   await expect(bottom.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
   await page.reload();
-  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} patterns`);
   // the Standards list keeps a page of its own; Back returns to the page of processes
   await page.locator(".nav").getByRole("link", { name: "Standards" }).click();
   await expect(page.locator("p.list-count")).toHaveText("3 standards");
   await page.goBack();
-  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 13–24 of ${TOTAL} patterns`);
   // the list opened afresh starts at the beginning
   await page.locator(".nav").getByRole("link", { name: "Patterns", exact: true }).click();
-  await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} processes`);
+  await expect(count(page)).toHaveText(`Showing 1–12 of ${TOTAL} patterns`);
 
   // another browser (a new tab session) starts at the beginning
   const other = await browser.newContext({ baseURL: "http://127.0.0.1:8090" });
   const p2 = await other.newPage();
   await signIn(p2, SAM);
   await p2.addInitScript(() => { try { localStorage.setItem("pm:page-size", "12"); } catch { /* ignore */ } });
-  await open(p2, "/processes");
-  await expect(p2.locator("p.list-count")).toHaveText(`Showing 1–12 of ${TOTAL} processes`);
+  await open(p2, "/patterns");
+  await expect(p2.locator("p.list-count")).toHaveText(`Showing 1–12 of ${TOTAL} patterns`);
   await other.close();
 });
 
 test("on a phone the panel ends with a button that shows the results", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Search processes" }).fill("paging demo");
+  await page.getByRole("searchbox", { name: "Search patterns" }).fill("paging demo");
   const done = page.locator("#process-filters button.filter-done");
-  await expect(done).toHaveText(`Show ${N} processes`);
+  await expect(done).toHaveText(`Show ${N} patterns`);
   await done.click();
   await expect(page.locator("#process-filters")).toBeHidden();
   await expect(page.getByRole("button", { name: /^Filters \(1\)$/ })).toHaveAttribute("aria-expanded", "false");

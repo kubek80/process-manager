@@ -11,12 +11,12 @@ const REVIEW = "code-review"; // practice Engineering
 const LOGGING = "secure-logging"; // practice Cyber security (Riley)
 const LIBRARY = "publish-internal-library"; // practice Engineering, platform GitHub
 
-const PROCESS_NOT_YOURS = "You can only save a process that belongs to a platform or practice you own.";
-const PROCESS_DENIED = "Only process editors and the owners of its platform or practice can change this process.";
+const PROCESS_NOT_YOURS = "You can only save a pattern that belongs to a platform or practice you own.";
+const PROCESS_DENIED = "Only pattern editors and the owners of its platform or practice can change this pattern.";
 
 const edit = (page: Page) => page.getByRole("link", { name: "Edit", exact: true });
 
-test("a platform owner edits a process of the platform and a standard of the practice", async ({ page }) => {
+test("a platform owner edits a pattern of the platform and a standard of the practice", async ({ page }) => {
   await signIn(page, JORDAN);
   await expect.poll(async () => (await (await page.request.get("/api/me")).json()).perms).toMatchObject({ processes: false, standards: false, platforms: ["google-cloud"], practices: ["engineering"] });
 
@@ -50,7 +50,7 @@ test("a platform owner cannot change what belongs to neither of his groups; the 
   await expect(page.getByRole("tab", { name: "JSON" })).toHaveCount(0);
   // the editing screen, opened by its address, tells him so
   await open(page, `/p/${AZURE}/edit`);
-  await expect(page.getByText("You may not change this process. A process editor and the owners of its platform or practice can; the members of its platform or practice can save drafts of it for an owner to publish.")).toBeVisible();
+  await expect(page.getByText("You may not change this pattern. A pattern editor and the owners of its platform or practice can; the members of its platform or practice can save drafts of it for an owner to publish.")).toBeVisible();
   await expect(page.locator(".edit-bar")).toHaveCount(0);
   await open(page, `/s/${LOGGING}/doc`);
   await expect(page.locator(".req").first()).toBeVisible();
@@ -149,21 +149,21 @@ test("a platform that is not his stays as it is on a document of his practice", 
   await publishChange(page, "process", LIBRARY, library); // as it was
 });
 
-test("a platform owner creates a process for his platform and a standard for his practice, and deletes them", async ({ page }) => {
+test("a platform owner creates a pattern for his platform and a standard for his practice, and deletes them", async ({ page }) => {
   await signIn(page, JORDAN);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.getByRole("button", { name: "Create from text with AI" })).toBeVisible();
-  await page.getByRole("button", { name: "New process", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "New process" });
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New pattern" });
   const belongs = dialog.getByLabel("It belongs to");
   await expect(belongs.locator("option")).toHaveText(["Platform: Google Cloud", "Practice: Engineering"]);
-  await dialog.getByLabel("Name of the process").fill("Order a Google Cloud quota increase");
-  await dialog.getByRole("button", { name: "Create process" }).click();
+  await dialog.getByLabel("Name of the pattern").fill("Order a Google Cloud quota increase");
+  await dialog.getByRole("button", { name: "Create pattern" }).click();
   await expect(page.locator(".eb-title h1")).toHaveText("Order a Google Cloud quota increase");
   await expect(editState(page)).toHaveAttribute("aria-label", /^Draft\./);
   expect((await readProcess(page, "order-a-google-cloud-quota-increase"))!).toMatchObject({ status: "draft", platform: "google-cloud" });
   await more(page, "Delete…");
-  await answer(page, "Delete this process?", "Delete process");
+  await answer(page, "Delete this pattern?", "Delete pattern");
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
   expect(await readProcess(page, "order-a-google-cloud-quota-increase")).toBeUndefined();
 
@@ -195,9 +195,9 @@ test("a reader can do none of it", async ({ page }) => {
   await expect(page.locator(".block").first()).toBeVisible();
   await expect(edit(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Mark as reviewed" })).toHaveCount(0);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "New process", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New pattern", exact: true })).toHaveCount(0);
 
   const gcp = (await readProcess(page, GCP))!;
   const res = await putDoc(page, "process", GCP, { ...gcp, summary: "Changed by a reader." });
@@ -239,7 +239,7 @@ test("a team Owner cannot edit and never sees unpublished changes, but confirms 
     const { meta } = await (await page.request.get("/api/processes")).json();
     expect(meta[GCP].draft).toBeUndefined();
     await open(page, `/p/${GCP}/edit`);
-    await expect(page.getByText("You may not change this process.")).toBeVisible();
+    await expect(page.getByText("You may not change this pattern.")).toBeVisible();
 
     await open(page, `/p/${GCP}/flow`);
     const before = await versionOf(page, "process", GCP);

@@ -114,9 +114,9 @@ test("a reader sees a platform's page: how to reach it, who is behind it, what b
 
   // what belongs to it: the cards of the lists, counted, and the same filter in the search
   await expect(docs(page).getByRole("heading", { level: 2 })).toHaveText("What belongs to this platform");
-  await expect(docs(page).locator(".group-count")).toHaveText("1 process and 1 standard");
+  await expect(docs(page).locator(".group-count")).toHaveText("1 pattern and 1 standard");
   await expect(docs(page).locator(".card")).toHaveCount(2);
-  await expect(docs(page).getByRole("button", { name: /^New (process|standard)$/ })).toHaveCount(0);
+  await expect(docs(page).getByRole("button", { name: /^New (pattern|standard)$/ })).toHaveCount(0);
   await docs(page).getByRole("link", { name: "Open in the search" }).click();
   await expect(page).toHaveURL(/#\/search\?.*platform=google-cloud/);
   await expect(page.locator(".card")).toHaveCount(2);
@@ -137,7 +137,7 @@ test("a member, an owner and an admin each see what they are and what they may d
   await expect(members(page)).toContainText("Members can create and change drafts here. An owner publishes them.");
   await expect(members(page).locator("li", { hasText: "Morgan Member" })).toContainText("You");
   await expect(members(page).getByRole("textbox", { name: "Email of the new member" })).toHaveCount(0);
-  await expect(docs(page).getByRole("button", { name: "New process" })).toBeVisible();
+  await expect(docs(page).getByRole("button", { name: "New pattern" })).toBeVisible();
   const refused = await page.request.post(`/api/groups/platforms/${GC}/members`, { data: { email: SAM }, headers: CSRF });
   expect(refused.status()).toBe(403);
   expect((await refused.json()).error).toBe("Only an owner of the platform “Google Cloud”, or an admin, can add or remove its members.");
@@ -212,7 +212,7 @@ test("a group that does not exist, and an empty team", async ({ page }) => {
   await expect(members(page)).toHaveCount(0); // a team has no members
   await expect(docs(page).getByRole("heading", { level: 2 })).toHaveText("What this team looks after");
   await expect(docs(page).locator(".group-count")).toHaveText("Nothing yet");
-  await expect(docs(page)).toContainText("This team does not look after any process or standard yet.");
+  await expect(docs(page)).toContainText("This team does not look after any pattern or standard yet.");
   await expect(docs(page).getByRole("link", { name: "Open in the search" })).toHaveCount(0);
 
   // whoever may change its details is told how to add them
@@ -220,8 +220,8 @@ test("a group that does not exist, and an empty team", async ({ page }) => {
   await open(page, "/team/dns-team");
   await expect(reach(page)).toContainText("Nothing is known yet. Use Edit details to add how people reach them.");
   // and may start a process the team owns
-  await docs(page).getByRole("button", { name: "New process" }).click();
-  const dialog = page.getByRole("dialog", { name: "New process" });
+  await docs(page).getByRole("button", { name: "New pattern" }).click();
+  const dialog = page.getByRole("dialog", { name: "New pattern" });
   await expect(dialog).toContainText("Owned by DNS team. You can change that later.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
@@ -239,7 +239,7 @@ test("a draft on a group's page only for whoever may see it; Show all after twel
       await open(page, `/platform/${GC}`);
       await expect(docs(page).locator(".card").first()).toBeVisible();
       await expect(docs(page).locator(".card", { hasText: "A Google Cloud draft on its page" }), who).toHaveCount(sees ? 1 : 0);
-      await expect(docs(page).locator(".group-count"), who).toHaveText(sees ? "2 processes and 1 standard" : "1 process and 1 standard");
+      await expect(docs(page).locator(".group-count"), who).toHaveText(sees ? "2 patterns and 1 standard" : "1 pattern and 1 standard");
     }
   } finally {
     await signIn(page, ALEX);
@@ -502,7 +502,7 @@ test("Teams: own groups first with a mark, “N yours” on the tabs, the entry 
   await expect(page.locator(".cat-item .rank-mark")).toHaveCount(0);
 });
 
-test("the head of a process links its team, platform and practice to their pages", async ({ page }) => {
+test("the head of a pattern links its team, platform and practice to their pages", async ({ page }) => {
   await signIn(page, SAM);
   await open(page, "/p/request-gcp-project/flow");
   await page.getByRole("link", { name: "Cloud Platform team" }).first().click();
@@ -512,11 +512,11 @@ test("the head of a process links its team, platform and practice to their pages
   await expect(page).toHaveURL(/#\/platform\/google-cloud$/);
 });
 
-test("a member starts a new process from the group's page, placed there", async ({ page }) => {
+test("a member starts a new pattern from the group's page, placed there", async ({ page }) => {
   await signIn(page, MORGAN);
   await open(page, `/platform/${GC}`);
-  await docs(page).getByRole("button", { name: "New process" }).click();
-  const dialog = page.getByRole("dialog", { name: "New process" });
+  await docs(page).getByRole("button", { name: "New pattern" }).click();
+  const dialog = page.getByRole("dialog", { name: "New pattern" });
   await expect(dialog.getByLabel("It belongs to")).toHaveValue(/google-cloud/);
   await expect(dialog).toContainText("An owner of the platform or practice publishes it.");
   await dialog.getByRole("button", { name: "Cancel" }).click();

@@ -58,7 +58,7 @@ test("Admin › Tools has Paths among where rules apply: a path with a picture a
   await picker.getByRole("button", { name: "A bridge: moving across" }).hover();
   await expect(detail.locator(".symbol-caption")).toHaveText("A bridge: moving across");
   await expect(page.getByRole("button", { name: "Remove this path" })).toBeDisabled();
-  await expect(page.locator(".cat-danger")).toContainText("Still used by 4 processes. Change those first, then it can be removed.");
+  await expect(page.locator(".cat-danger")).toContainText("Still used by 4 patterns. Change those first, then it can be removed.");
   await expect(page.locator(".cat-usage")).toContainText("Request a GCP project");
   await expect(page.locator(".cat-usage")).toContainText("is for this path");
   // the server refuses it too, naming what uses it
@@ -123,11 +123,11 @@ test("Admin › Tools has Paths among where rules apply: a path with a picture a
   await expect(page.locator(".cat-detail")).toContainText(/Used by\s*nothing yet/i);
 });
 
-test("the editing screen's “Which path it is for”, on a process and a standard: saved, published, shown as the road", async ({ page, request }) => {
+test("the editing screen's “Which path it is for”, on a pattern and a standard: saved, published, shown as the road", async ({ page, request }) => {
   test.setTimeout(90_000);
   await as(request, ALEX);
   const servicenow = (await readProcess(request, "raise-servicenow-request"))!;
-  expect((await request.put(`/api/processes/${PROC}?base=0`, { data: { ...servicenow, id: PROC, title: "Paths demo process" }, headers: CSRF })).ok()).toBeTruthy();
+  expect((await request.put(`/api/processes/${PROC}?base=0`, { data: { ...servicenow, id: PROC, title: "Paths demo pattern" }, headers: CSRF })).ok()).toBeTruthy();
   await as(request, RILEY);
   const logging = (await readStandard(request, "secure-logging"))!;
   expect((await request.put(`/api/standards/${STD}?base=0`, { data: { ...logging, id: STD, title: "Paths demo standard" }, headers: CSRF })).ok()).toBeTruthy();
@@ -136,8 +136,8 @@ test("the editing screen's “Which path it is for”, on a process and a standa
   await signIn(page, SAM);
   await open(page, `/p/${PROC}`);
   await expect(page.locator(".path-any .fact-text > [aria-hidden='true']")).toHaveText("Any path"); // in sight; read out as the sentence
-  await expect(page.locator(".path-any")).toHaveText("This process applies whatever the path. Any path");
-  await expect(page.locator(".path-any")).toHaveAttribute("title", "This process applies whatever the path.");
+  await expect(page.locator(".path-any")).toHaveText("This pattern applies whatever the path. Any path");
+  await expect(page.locator(".path-any")).toHaveAttribute("title", "This pattern applies whatever the path.");
   await expect(road(page)).toHaveCount(0);
 
   await signIn(page, ALEX);
@@ -167,7 +167,7 @@ test("the editing screen's “Which path it is for”, on a process and a standa
   await expect(road(page).locator("figcaption")).toHaveText("Which path is this for");
   await expect(road(page).locator(".path-lane .path-name")).toHaveText(["Greenfield", "Brownfield", "Paved path"]);
   await expect(road(page).locator(".path-lane.on .path-name")).toHaveText(["Brownfield"]);
-  await expect(road(page).getByRole("list")).toHaveAccessibleName("This process is for Brownfield.");
+  await expect(road(page).getByRole("list")).toHaveAccessibleName("This pattern is for Brownfield.");
   await expect(road(page).locator(".path-lane.on")).toHaveAttribute("title", /^Brownfield, also called brown field: .* \(this one\)$/);
   await expect(road(page).locator(".path-lane.off").first()).toHaveAttribute("title", /\(not this one\)$/);
   await expect(page.locator(".path-any")).toHaveCount(0);
@@ -200,7 +200,7 @@ test("the editing screen's “Which path it is for”, on a process and a standa
 
 test("plates on cards and rows: one path named, two as plates; each read out", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const repo = card(page, "Request a repository");
   await expect(repo.locator(".path-marks")).toHaveAttribute("title", "For: Greenfield, Paved path");
   await expect(repo.locator(".path-mark")).toHaveCount(2);
@@ -226,7 +226,7 @@ test("plates on cards and rows: one path named, two as plates; each read out", a
 
 test("the Path filter: made for a path, or not tied to one; in the address, and a link shows the same", async ({ page, context }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const panel = page.getByRole("complementary", { name: "Filters" });
   const button = panel.locator(".filter-dds").getByRole("button", { name: /^(?:Narrow down, )?Path:/ });
   await button.click();
@@ -247,7 +247,7 @@ test("the Path filter: made for a path, or not tied to one; in the address, and 
 
   // the search: the paved path, from a link
   const other = await context.newPage();
-  await other.goto("/#/processes?path=paved-path");
+  await other.goto("/#/patterns?path=paved-path");
   await expect(other.locator(".card .card-title")).toHaveCount(4);
   expect((await other.locator(".card .card-title").allInnerTexts()).sort()).toEqual(["Onboard an API to Apigee", "Request a GCP project", "Request a repository", "Request an Azure landing zone"]);
   await expect(other.getByRole("complementary", { name: "Filters" }).locator(".filter-dds").getByRole("button", { name: /^Narrow down, Path:/ })).toHaveAccessibleName(/^Narrow down, Path: Made for Paved path/);
@@ -261,7 +261,7 @@ test("the Path filter: made for a path, or not tied to one; in the address, and 
 
 test("My application › Path hides what is made only for other paths and keeps what is for any path", async ({ page }) => {
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(titles(page)).toHaveCount(7);
   await openApplication(page);
   const app = page.getByRole("complementary", { name: "Filters" }).locator(".filter-app");
@@ -310,7 +310,7 @@ test("on a phone and in dark nothing runs past the road or the card", async ({ p
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   // the cards' corner on a phone
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const repo = card(page, "Request a repository");
   await expect(repo.locator(".path-mark")).toHaveCount(2);
   const [cardBox, marks] = [(await repo.boundingBox())!, (await repo.locator(".path-marks").boundingBox())!];
@@ -321,24 +321,24 @@ test("on a phone and in dark nothing runs past the road or the card", async ({ p
 test("the paths of a working draft are shown to nobody who may not see the draft", async ({ page, request }) => {
   await as(request, ALEX);
   const servicenow = (await readProcess(request, "raise-servicenow-request"))!;
-  expect((await request.put(`/api/processes/${PROC}?base=0`, { data: { ...servicenow, id: PROC, title: "Paths demo process" }, headers: CSRF })).ok()).toBeTruthy();
-  const draft = await putWorkingDraft(request, "process", PROC, { ...servicenow, id: PROC, title: "Paths demo process", paths: ["brownfield"] });
+  expect((await request.put(`/api/processes/${PROC}?base=0`, { data: { ...servicenow, id: PROC, title: "Paths demo pattern" }, headers: CSRF })).ok()).toBeTruthy();
+  const draft = await putWorkingDraft(request, "process", PROC, { ...servicenow, id: PROC, title: "Paths demo pattern", paths: ["brownfield"] });
   expect(draft.ok(), await draft.text()).toBeTruthy();
   try {
     await signIn(page, SAM);
     expect((await readProcess(page, PROC))!.paths).toBeUndefined();
     await open(page, `/p/${PROC}`);
-    await expect(page.locator(".path-any")).toHaveText("This process applies whatever the path. Any path");
+    await expect(page.locator(".path-any")).toHaveText("This pattern applies whatever the path. Any path");
     await expect(road(page)).toHaveCount(0);
-    await open(page, "/processes");
-    await expect(card(page, "Paths demo process").locator(".path-marks")).toHaveCount(0);
+    await open(page, "/patterns");
+    await expect(card(page, "Paths demo pattern").locator(".path-marks")).toHaveCount(0);
     // not in the filter's counts, not under the path in Tools
     await pickFilter(page, "Path", "Not tied to a path");
-    await expect(card(page, "Paths demo process")).toBeVisible();
+    await expect(card(page, "Paths demo pattern")).toBeVisible();
     await open(page, "/tools");
     await tab(page, "Paths").click();
     await item(page, "Brownfield").click();
-    await expect(page.locator(".cat-detail")).not.toContainText("Paths demo process");
+    await expect(page.locator(".cat-detail")).not.toContainText("Paths demo pattern");
     // the editor sees it in the draft only
     await signIn(page, ALEX);
     await openEditor(page, "process", PROC);

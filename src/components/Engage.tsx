@@ -5,6 +5,7 @@ import type { TargetKind } from "../types";
 import { useEngagement, type Counts } from "../lib/engagement";
 import { ShareDialog } from "./ShareDialog";
 import "../detail.css";
+import { kindNoun } from "../lib/kinds";
 
 // Small buttons for bookmarks and upvotes, the same on a card and on a page. On a card they sit
 // inside (or on top of) a link: a click must not open the card.
@@ -132,7 +133,7 @@ export function DocActions({ kind, id, title, summary, onFeedback }: {
   const [sharing, setSharing] = useState(false);
   const blocked = useChangeBlocked();
   return (
-    <div className="engage-actions" role="group" aria-label={`What you can do with this ${kind}`}>
+    <div className="engage-actions" role="group" aria-label={`What you can do with this ${kindNoun(kind)}`}>
       <button type="button" className="btn small give-feedback" disabled={!!blocked} title={blocked || undefined} onClick={onFeedback}><MessageSquarePlus size={15} />Give feedback</button>
       <UpvoteButton kind={kind} id={id} title={title} size="page" />
       <BookmarkButton kind={kind} id={id} title={title} size="page" />

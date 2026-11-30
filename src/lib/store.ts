@@ -780,12 +780,22 @@ export function correctedAddress(hash: string): string | null {
   const lists = correctedListsAddress(hash);
   if (lists) return lists;
   const older = /^#\/processes(\/|\?|$)/.test(hash)
-    || (/^#\/(search|patterns|standards)\?/.test(hash) && /[?&](pattern=|type=([^&]*,)?process(,|&|$))/.test(hash));
+    || (/^#\/(search|patterns|standards)\?/.test(hash) && /[?&](pattern=|type=([^&]*,)?process(,|&|$))/.test(hash))
+    || /^#\/requests\?(.*&)?kind=process(&|$)/.test(hash);
   if (!older) return null;
   const right = href(parse(hash));
   return right === hash ? null : right;
 }
 export const go = (r: Route, opts: { replace?: boolean } = {}) => { void moveTo(href(r), opts.replace); };
+/**
+ * Puts the address the browser shows now in today's words, in place (never a new entry of the
+ * history). Worked out from the address itself, not from a route read earlier: the address may
+ * have moved on since.
+ */
+export function correctAddressInPlace(): void {
+  const right = correctedAddress(location.hash);
+  if (right) void moveTo(right, true);
+}
 
 /** What the browser tab says for a page: the thing being read first, the portal's name (Admin › Theming) last. */
 export function pageTitle(r: Route, names: { process?: string; standard?: string; group?: string; service?: string; loading?: boolean } = {}, app = portalName()): string {

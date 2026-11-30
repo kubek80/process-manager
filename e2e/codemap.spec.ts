@@ -731,7 +731,7 @@ test("the keyboard: the search field comes early; the focus is on the heading of
 
 // ---------- the two leaks closed with this page
 
-test("a process taken back to draft leaves no trace of its skill or its feedback for a reader", async ({ page, request }) => {
+test("a pattern taken back to draft leaves no trace of its skill or its feedback for a reader", async ({ page, request }) => {
   const ID = "request-azure-landing-zone", SKILL = `process-${ID}`;
   const as = async (who: string) => expect((await request.post("/auth/dev/login", { data: { email: who }, headers: CSRF })).ok()).toBeTruthy();
   const skills = async () => ((await (await request.get("/api/skills")).json()).skills as { id: string }[]).map((s) => s.id);
@@ -766,7 +766,7 @@ test("a process taken back to draft leaves no trace of its skill or its feedback
     // what he sees: no such process, so no skill panel to open
     await signIn(page, SAM);
     await open(page, `/p/${ID}/flow`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Process not found");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern not found");
     await open(page, "/search?q=azure%20landing%20zone");
     await expect(page.locator(`li.card[data-id="${ID}"]`)).toHaveCount(0);
   } finally {

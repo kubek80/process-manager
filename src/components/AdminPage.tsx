@@ -16,6 +16,7 @@ import { StatisticsSection } from "./StatisticsPage";
 import { ThemeSection } from "./ThemeSection";
 import { LoadError, Loading, useScrollFade } from "./ui";
 import { formatDate, formatDateTime } from "../lib/dates";
+import { kindNoun } from "../lib/kinds";
 
 export { ROLES } from "../lib/users";
 
@@ -70,7 +71,7 @@ function SkillsSection() {
                 <li key={s.id}>
                   <button className={`cat-item ${current?.id === s.id ? "on" : ""} ${s.active ? "" : "withdrawn"}`} onClick={() => setOpen(s.id)}>
                     <span className={`skill-icon small ${s.kind}`}><K.icon size={15} /></span>
-                    <span className="cat-item-text"><strong>{s.title}</strong><em>{s.active ? `from the ${s.sourceKind} · ${formatDate(s.updatedAt)}` : "withdrawn"}</em></span>
+                    <span className="cat-item-text"><strong>{s.title}</strong><em>{s.active ? `from the ${kindNoun(s.sourceKind)} · ${formatDate(s.updatedAt)}` : "withdrawn"}</em></span>
                     <span className="cat-uses" title="Version">v{s.version}</span>
                   </button>
                 </li>
@@ -83,7 +84,7 @@ function SkillsSection() {
           {current ? <>
             <SkillPanel key={current.id} id={current.id} onChanged={reload} />
             <a className="btn small ghost source-link" href={href(current.sourceKind === "process" ? { page: "process", id: current.sourceId, tab: "flow" } : { page: "standard", id: current.sourceId, tab: "doc" })}>
-              {current.sourceKind === "process" ? <Workflow size={14} /> : <ShieldCheck size={14} />}Open the {current.sourceKind} it comes from
+              {current.sourceKind === "process" ? <Workflow size={14} /> : <ShieldCheck size={14} />}Open the {kindNoun(current.sourceKind)} it comes from
             </a>
           </> : <p className="muted cat-empty">{skills.length ? "No skill matches your search." : "Nothing generated yet. Skills appear when a pattern or standard is active."}</p>}
         </section>
@@ -212,7 +213,7 @@ function SystemSection() {
   return (
     <div className="admin-section">
       <div className="stat-row">
-        <div className="stat"><strong>{info.processes}</strong><span>processes</span></div>
+        <div className="stat"><strong>{info.processes}</strong><span>patterns</span></div>
         <div className="stat"><strong>{info.standards}</strong><span>standards</span></div>
         <div className="stat"><strong>{info.skills}</strong><span>skills and review agents</span></div>
         <div className="stat"><strong>{info.assignments}</strong><span>roles given</span></div>

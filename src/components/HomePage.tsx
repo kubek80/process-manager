@@ -87,13 +87,13 @@ export function HomePage({ processes, standards, feedback, meta }: {
           </section>
 
           <div className="home-all">
-            <a className="home-entry pattern" href={href({ page: "library" })}>
-              <span className="home-entry-icon pattern"><Workflow size={20} aria-hidden="true" /></span>
+            <a className="home-entry process" href={href({ page: "library" })}>
+              <span className="home-entry-icon process"><Workflow size={20} aria-hidden="true" /></span>
               <span className="home-entry-text">
                 <span className="home-entry-kind">Patterns</span>
                 <b>All patterns</b><span className="muted">How to get something done</span>
               </span>
-              <span className="home-entry-count">{nProcesses}<span className="search-sr"> processes</span></span>
+              <span className="home-entry-count">{nProcesses}<span className="search-sr"> patterns</span></span>
               <ArrowRight size={16} className="home-entry-go" aria-hidden="true" />
             </a>
             <a className="home-entry standard" href={href({ page: "standards" })}>

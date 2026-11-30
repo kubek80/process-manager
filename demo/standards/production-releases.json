@@ -40,7 +40,7 @@
       "statement": "A release to production starts only after its change record is approved, and the change number is recorded with the deployment.",
       "rationale": "During an incident the first question is what changed. The change records answer it.",
       "guidance": [
-        "Follow the process 'Release a service to production'.",
+        "Follow the pattern 'Release a service to production'.",
         "Put the change number in the description of the deployment run."
       ],
       "verification": {

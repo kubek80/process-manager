@@ -225,7 +225,7 @@ export const formats: CodeCategory = {
       path: "scripts/prompt.ts",
       role: "`npm run prompt`: writes the prompts for chat assistants to `docs/llm-prompt.md` and `docs/llm-prompt-standards.md` from the sample content.",
       requirements: [
-        { text: "Uses the app's own `createPrompt` with the sample lists and titles; run it after changing a format, or the shared prompt asks for the old one.", at: "fs.writeFileSync(\"docs/llm-prompt.md\", createPrompt(\"\", patterns, catalog, standards));" },
+        { text: "Uses the app's own `createPrompt` with the sample lists and titles; run it after changing a format, or the shared prompt asks for the old one.", at: "fs.writeFileSync(\"docs/llm-prompt.md\", createPrompt(\"\", processes, catalog, standards));" },
       ],
       tests: ["src/lib/__tests__/misc.test.ts"],
     },
@@ -233,7 +233,7 @@ export const formats: CodeCategory = {
       path: "scripts/reviews.ts",
       role: "`npm run reviews [folder]`: lists the patterns and standards whose review is overdue or due within 30 days, by owning team.",
       requirements: [
-        { text: "Exits 1 when something is overdue, so a scheduled job can notify the owners; it reads files (the sample, or a folder from `npm run export`), never the database.", at: "pattern.exit(overdue ? 1 : 0);" },
+        { text: "Exits 1 when something is overdue, so a scheduled job can notify the owners; it reads files (the sample, or a folder from `npm run export`), never the database.", at: "process.exit(overdue ? 1 : 0);" },
         { text: "It has no reader: today is the UTC day, as the MCP server counts it.", at: "const utcToday = today(new Date(), \"UTC\");" },
       ],
       tests: ["src/lib/__tests__/review.test.ts"],

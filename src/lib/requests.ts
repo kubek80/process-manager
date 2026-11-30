@@ -72,7 +72,7 @@ export function requestProblems(r: Pick<NewRequest, "title" | "description">): {
 
 const STOP = new Set([
   "a", "an", "the", "to", "for", "of", "and", "or", "in", "on", "with", "how", "new", "my", "our", "your", "is", "be", "by", "at",
-  "from", "into", "about", "we", "i", "it", "its", "this", "that", "need", "needs", "want", "please", "process", "standard", "processes", "standards",
+  "from", "into", "about", "we", "i", "it", "its", "this", "that", "need", "needs", "want", "please", "process", "standard", "processes", "standards", "pattern", "patterns",
 ]);
 
 /** The words of a title that say something, in a simple common form (lower case, no plural s). */
@@ -112,13 +112,15 @@ export function parseRequestsQuery(query: string): RequestsView {
   for (const part of query.split("&")) {
     const [key, value] = part.split("=");
     if (key === "state" && (REQUEST_FILTERS as string[]).includes(value)) out.state = value as RequestFilter;
-    if (key === "kind" && (value === "process" || value === "standard")) out.kind = value;
+    // the address says `kind=pattern`; the `kind=process` of an earlier version is read the same
+    if (key === "kind" && (value === "pattern" || value === "process")) out.kind = "process";
+    if (key === "kind" && value === "standard") out.kind = value;
   }
   return out;
 }
 
 export function requestsQuery(v: RequestsView): string {
-  const parts = [v.state ? `state=${v.state}` : "", v.kind ? `kind=${v.kind}` : ""].filter(Boolean);
+  const parts = [v.state ? `state=${v.state}` : "", v.kind ? `kind=${v.kind === "process" ? "pattern" : v.kind}` : ""].filter(Boolean);
   return parts.length ? `?${parts.join("&")}` : "";
 }
 

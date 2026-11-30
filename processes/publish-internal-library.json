@@ -24,7 +24,7 @@
   "review": {
     "intervalMonths": 12,
     "lastReviewedAt": "2026-10-01",
-    "reviewedBy": "Process owner"
+    "reviewedBy": "Pattern owner"
   },
   "resources": [
     {

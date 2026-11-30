@@ -59,7 +59,7 @@ test("a reader has no Edit, and the editing screen tells them they may not chang
   await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
   await expect(page.locator(".draft-line")).toHaveCount(0);
   await open(page, "/p/request-gcp-project/edit");
-  await expect(page.getByText("You may not change this process. A process editor and the owners of its platform or practice can; the members of its platform or practice can save drafts of it for an owner to publish.")).toBeVisible();
+  await expect(page.getByText("You may not change this pattern. A pattern editor and the owners of its platform or practice can; the members of its platform or practice can save drafts of it for an owner to publish.")).toBeVisible();
   await expect(page.locator(".edit-bar")).toHaveCount(0);
   await page.getByRole("link", { name: "Back to reading" }).click();
   await expect(page).toHaveURL(/#\/p\/request-gcp-project\/flow/);
@@ -106,7 +106,7 @@ test("unpublished changes: saved as a draft only editors see, published with a n
   await expect(firstBlock(page)).toContainText("Ask for the quokka repository");
   await expect(editState(page)).toHaveAttribute("aria-label", /^Unpublished changes\. Readers still see version 1\. Draft saved \d\d:\d\d\.$/);
   // the list marks it for its editors
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(`li.card[data-id="${id}"] .card-mark.changes`)).toHaveText("Unpublished changes");
 
   // readers: nothing of the draft anywhere
@@ -122,7 +122,7 @@ test("unpublished changes: saved as a draft only editors see, published with a n
   expect(meta[id].version).toBe(1);
   expect(meta[id].draft).toBeUndefined();
   expect((await r.request.get(`/api/processes/${id}/draft`)).status()).toBe(404);
-  await open(r, "/processes");
+  await open(r, "/patterns");
   await expect(r.locator(`li.card[data-id="${id}"]`)).toBeVisible();
   await expect(r.locator(`li.card[data-id="${id}"] .card-mark`)).toHaveCount(0);
   await open(r, "/search?q=quokka");
@@ -158,7 +158,7 @@ test("unpublished changes: saved as a draft only editors see, published with a n
   await expect.poll(() => meaningText(r, "Ask for the quokka repository"), { timeout: 15_000 }).toContain("Ask for the quokka repository");
   expect((await readSkill(r, `process-${id}`)).content).toContain("Ask for the quokka repository");
   // and the editors' marks are gone
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(`li.card[data-id="${id}"]`)).toBeVisible();
   await expect(page.locator(`li.card[data-id="${id}"] .card-mark.changes`)).toHaveCount(0);
   await reader.close();
@@ -176,7 +176,7 @@ test("an unfinished draft can be saved, but not published: the reason is given a
   await fields(page).getByRole("button", { name: "Remove path 2" }).click();
   await expect(checkerChip(page)).toHaveClass(/\bbad\b/);
   await expect(checkerChip(page)).toHaveText(/^\d+ to fix$/);
-  const nav = page.getByRole("navigation", { name: "Outline of the process" });
+  const nav = page.getByRole("navigation", { name: "Outline of the pattern" });
   await expect(nav.getByRole("button", { name: /^2 .*, \d+ to fix/ }).locator(".outline-mark.bad")).toBeVisible();
   await expect(nav.getByRole("button", { name: /^Steps/ }).locator(".outline-mark.bad")).toBeVisible();
   // saving the unfinished work is possible: it is a draft
@@ -247,16 +247,16 @@ test("Discard changes goes back to the saved draft and can be undone; Discard dr
   // and it is in the activity log, in words
   await signIn(page, DANA);
   await open(page, "/admin/activity");
-  await expect(page.locator(".activity li").filter({ hasText: "Editing demo discard" }).first()).toContainText("threw away the changes kept in the draft of the process");
+  await expect(page.locator(".activity li").filter({ hasText: "Editing demo discard" }).first()).toContainText("threw away the changes kept in the draft of the pattern");
 });
 
-test("a new process is a draft nobody else sees until it is published", async ({ page, browser }) => {
+test("a new pattern is a draft nobody else sees until it is published", async ({ page, browser }) => {
   await signIn(page, ALEX);
-  await open(page, "/processes");
-  await page.getByRole("button", { name: "New process", exact: true }).click();
-  const named = page.getByRole("dialog", { name: "New process" });
-  await named.getByLabel("Name of the process").fill("Editing demo new one");
-  await named.getByRole("button", { name: "Create process" }).click();
+  await open(page, "/patterns");
+  await page.getByRole("button", { name: "New pattern", exact: true }).click();
+  const named = page.getByRole("dialog", { name: "New pattern" });
+  await named.getByLabel("Name of the pattern").fill("Editing demo new one");
+  await named.getByRole("button", { name: "Create pattern" }).click();
   const id = `${PREFIX}new-one`;
   await expect(page).toHaveURL(new RegExp(`#/p/${id}/edit`));
   await expect(editState(page)).toHaveAttribute("aria-label", /^Draft\. Readers do not see this yet/);
@@ -264,32 +264,32 @@ test("a new process is a draft nobody else sees until it is published", async ({
   await expect(bar(page).locator(".state-pill.draft")).toBeVisible();
   // the example text is replaced, then it is saved: an ordinary version of a draft
   await outline(page, "About");
-  await fields(page).getByLabel(/^Summary/).fill("A demo of a process that starts as a draft.");
+  await fields(page).getByLabel(/^Summary/).fill("A demo of a pattern that starts as a draft.");
   await outline(page, /^1 /);
   await fields(page).getByLabel(/^What happens/).fill("Do the one thing");
   await fields(page).getByLabel("Action 1", { exact: true }).fill("Do it carefully.");
   await saveDraft(page);
-  expect((await readProcess(page, id))!).toMatchObject({ status: "draft", summary: "A demo of a process that starts as a draft." });
+  expect((await readProcess(page, id))!).toMatchObject({ status: "draft", summary: "A demo of a pattern that starts as a draft." });
 
   const reader = await readerPage(browser);
   expect(await readProcess(reader.page, id)).toBeUndefined();
   await open(reader.page, `/p/${id}/flow`);
-  await expect(reader.page.locator("h1")).toHaveText("Process not found");
-  await open(reader.page, "/processes");
+  await expect(reader.page.locator("h1")).toHaveText("Pattern not found");
+  await open(reader.page, "/patterns");
   await expect(reader.page.locator(".card").first()).toBeVisible();
   await expect(reader.page.locator(`li.card[data-id="${id}"]`)).toHaveCount(0);
   // the editor finds it, marked as a draft; its page says so, without views, share or bookmark
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(`li.card[data-id="${id}"] .card-mark.draft`)).toHaveText("Draft");
   await open(page, `/p/${id}/flow`);
-  await expect(page.locator(".draft-line.never")).toContainText("Readers do not see this process yet.");
+  await expect(page.locator(".draft-line.never")).toContainText("Readers do not see this pattern yet.");
   await expect(page.getByRole("button", { name: "Share" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Use and feedback" })).toHaveCount(0);
 
   await page.locator(".draft-line").getByRole("link", { name: "Continue editing" }).click();
   await bar(page).getByRole("button", { name: "Publish…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Publish this process" });
-  await expect(dialog).toContainText("Until now only the process editors, the owners and members of its platform or practice, and the Owners of its team could see it.");
+  const dialog = page.getByRole("dialog", { name: "Publish this pattern" });
+  await expect(dialog).toContainText("Until now only the pattern editors, the owners and members of its platform or practice, and the Owners of its team could see it.");
   await expect(dialog).toContainText("Everybody who signs in to the portal will be able to find and read it.");
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(editState(page)).toHaveAttribute("aria-label", /^Published\./);
@@ -311,14 +311,14 @@ test("Retire… with a replacement, Bring back into use…, Unpublish… and Del
   const readerSees = async () => { await open(r, `/p/${id}/flow`); await r.reload(); };
 
   await more(page, "Retire…");
-  const retire = page.getByRole("dialog", { name: "Retire this process?" });
+  const retire = page.getByRole("dialog", { name: "Retire this pattern?" });
   await expect(retire.getByLabel(/^Use instead/).locator("option", { hasText: "Request a GCP project" })).toHaveCount(1);
   await retire.getByLabel(/^Use instead/).selectOption({ label: "Request a GCP project" });
   await retire.getByRole("button", { name: "Retire" }).click();
   await expect(editState(page)).toHaveAttribute("aria-label", "Retired. Readers see version 2, marked as retired. Saved.");
   await expect(bar(page).locator(".state-pill.retired")).toHaveText("Retired");
   await readerSees();
-  await expect(r.locator(".banner", { hasText: "This process is retired" }).getByRole("link", { name: "Request a GCP project" })).toBeVisible();
+  await expect(r.locator(".banner", { hasText: "This pattern is retired" }).getByRole("link", { name: "Request a GCP project" })).toBeVisible();
 
   await more(page, "Bring back into use…");
   await answer(page, "Bring it back into use?", "Bring back into use");
@@ -328,11 +328,11 @@ test("Retire… with a replacement, Bring back into use…, Unpublish… and Del
   await expect(r.locator(".banner", { hasText: "retired" })).toHaveCount(0);
 
   await more(page, "Unpublish…");
-  await answer(page, "Unpublish this process?", "Unpublish");
+  await answer(page, "Unpublish this pattern?", "Unpublish");
   await expect(editState(page)).toHaveAttribute("aria-label", /^Draft\. Readers do not see this yet/);
   expect((await readProcess(page, id))!.status).toBe("draft");
   await readerSees();
-  await expect(r.locator("h1")).toHaveText("Process not found");
+  await expect(r.locator("h1")).toHaveText("Pattern not found");
   // there is nothing to retire or unpublish in a draft
   await page.locator(".edit-bar").getByRole("button", { name: "More" }).click();
   const menu = page.getByRole("menu", { name: "More" });
@@ -345,11 +345,11 @@ test("Retire… with a replacement, Bring back into use…, Unpublish… and Del
   await expect(r.locator("h1")).toHaveText("Editing demo lifecycle");
 
   await more(page, "Delete…");
-  await answer(page, "Delete this process?", "Delete process");
+  await answer(page, "Delete this pattern?", "Delete pattern");
   await expect(page.getByRole("heading", { name: "Patterns", level: 1 })).toBeVisible();
   expect(await readProcess(page, id)).toBeUndefined();
   await readerSees();
-  await expect(r.locator("h1")).toHaveText("Process not found");
+  await expect(r.locator("h1")).toHaveText("Pattern not found");
   await reader.close();
 });
 
@@ -377,7 +377,7 @@ test("while unpublished changes exist, Retire… and Unpublish… are unavailabl
     await expect(menu.getByRole("menuitem", { name: item })).toContainText("Publish or discard the unpublished changes first.");
   }
   await menu.getByRole("menuitem", { name: /^Retire…/ }).dispatchEvent("click"); // nothing happens
-  await expect(page.getByRole("dialog", { name: "Retire this process?" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Retire this pattern?" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   // the server says the same to an ordinary save of the published process
@@ -704,7 +704,7 @@ test.describe("more of the editing screen", () => {
     await openEditor(page, "process", "request-gcp-project");
     const scroller = page.locator(".edit-preview .flow-scroll");
     await expect(scroller).toBeVisible();
-    const items = page.getByRole("navigation", { name: "Outline of the process" }).locator(".outline-row.depth-1 .outline-item");
+    const items = page.getByRole("navigation", { name: "Outline of the pattern" }).locator(".outline-row.depth-1 .outline-item");
     const n = await items.count();
     for (const i of [n - 1, 0, Math.floor(n / 2)]) {
       await items.nth(i).click();

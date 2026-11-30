@@ -47,7 +47,7 @@
       "statement": "Each service has a dashboard with request rate, error rate, response time and saturation, named after its service id.",
       "rationale": "During an incident everyone looks at the same four numbers first.",
       "guidance": [
-        "Generate the dashboard from the template with the process 'Set up monitoring and alerts for a service'."
+        "Generate the dashboard from the template with the pattern 'Set up monitoring and alerts for a service'."
       ],
       "verification": {
         "method": "automated",
@@ -112,7 +112,7 @@
       "rationale": "At 3 a.m. the on-call engineer may not know the service well.",
       "guidance": [
         "Add a runbook_url annotation to each paging alert.",
-        "End every runbook with a link to the incident process."
+        "End every runbook with a link to the pattern 'Handle a production incident'."
       ],
       "verification": {
         "method": "automated",

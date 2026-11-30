@@ -4,7 +4,7 @@ import { BookOpen, ClipboardCheck, LayoutGrid, LogOut, Menu, Moon, Search, Setti
 import { Lightbulb } from "lucide-react";
 import type { Catalog, DocMeta, Feedback, FeedbackByTarget, Me, Process, Standard, TargetKind } from "./types";
 import {
-  ApiError, confirmReview, correctedAddress, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, putCatalog, putProcess, putStandard,
+  ApiError, confirmReview, correctAddressInPlace, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, putCatalog, putProcess, putStandard,
   removeProcess, removeStandard, savedMeta, setAlsoHit, setResolved, SIGNED_OUT, forgetUnsaved, hasUnsaved, unsavedSaver, unsavedWork, useRoute, type MetaById,
 } from "./lib/store";
 import { CatalogContext, EMPTY_CATALOG, useCatalog } from "./lib/catalog";
@@ -225,7 +225,8 @@ function AccountPop({ onClose, children }: { onClose: () => void; children: Reac
 }
 
 /** Why a save or delete was refused, in a sentence. */
-function whyNot(e: unknown, noun: string): string {
+function whyNot(e: unknown, kind: TargetKind): string {
+  const noun = kindNoun(kind);
   const c = (e as ApiError)?.conflict;
   if (c && !c.exists) return `Somebody else deleted this ${noun} in the meantime.`;
   if (c) return `${c.updatedBy ?? "Somebody else"} changed this ${noun} in the meantime. Look at the current version first.`;
@@ -233,7 +234,8 @@ function whyNot(e: unknown, noun: string): string {
 }
 
 /** Why something new could not be created. */
-function whyNotCreated(e: unknown, noun: string): string {
+function whyNotCreated(e: unknown, kind: TargetKind): string {
+  const noun = kindNoun(kind);
   if ((e as ApiError)?.conflict) return `A ${noun} with this address was created by somebody else a moment ago. Choose another name.`;
   return e instanceof Error ? e.message : String(e);
 }
@@ -609,7 +611,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   // an address of the lists that is not the right one (the wrong place, an unknown list, an older
   // address) is replaced by the right one, in place: never a new entry of the history
   useEffect(() => {
-    if (correctedAddress(window.location.hash)) go(route, { replace: true });
+    correctAddressInPlace();
   }, [route]);
   const group = route.page === "group" ? groupEntry(catalog, route.kind, route.id)
     : route.page === "pillar" || route.page === "tribe" || route.page === "domain" ? clusterEntry(catalog, route.page, route.id) : undefined;

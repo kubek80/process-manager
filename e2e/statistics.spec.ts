@@ -86,7 +86,7 @@ test("only an admin sees the statistics; the server refuses everybody else", asy
   await expect(page.locator(".stat-table")).toHaveCount(0);
 });
 
-test("the numbers of a process over the last 7 days, sorted and grouped", async ({ page }) => {
+test("the numbers of a pattern over the last 7 days, sorted and grouped", async ({ page }) => {
   await statistics(page);
   await expect(page.getByText("A view counts once per person per day, however often they open it;")).toBeVisible();
   const periods = page.getByRole("group", { name: "Period" });
@@ -98,7 +98,7 @@ test("the numbers of a process over the last 7 days, sorted and grouped", async 
   const from = new Date(Date.parse(`${to}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
   await expect(page.locator(".stat-range")).toHaveText(`From ${from} to ${to}`);
 
-  const table = page.getByRole("region", { name: "Statistics per process and standard" });
+  const table = page.getByRole("region", { name: "Statistics per pattern and standard" });
   const row = table.locator("tbody tr", { has: page.getByRole("link", { name: TITLE, exact: true }) });
   await expect(row).toHaveCount(1);
   const c = await cells(row);
@@ -106,8 +106,8 @@ test("the numbers of a process over the last 7 days, sorted and grouped", async 
   await expect(table.locator("thead th")).toHaveText([/^Name/, "Belongs to", /^Views/, /^People/, /^Skill downloads/, /^Upvotes/, /^Feedback open/, /^Feedback handled/]);
   // the kind is a small mark before the name (said to screen readers), names not ids under Belongs to
   await expect(row.locator(".stat-kind.process")).toBeVisible();
-  await expect(row.locator(".stat-kind")).toHaveAttribute("title", "Process");
-  expect(c[0]).toBe(`Process: ${TITLE}`);
+  await expect(row.locator(".stat-kind")).toHaveAttribute("title", "Pattern");
+  expect(c[0]).toBe(`Pattern: ${TITLE}`);
   await expect(row.locator(".stat-belongs .stat-owner")).toHaveText("Cloud Platform team");
   await expect(row.locator(".stat-belongs .stat-scope")).toHaveText(/^Google Cloud( · .+)?$/);
   expect(num(c[COL.views])).toBe(6);
@@ -152,7 +152,7 @@ test("the numbers of a process over the last 7 days, sorted and grouped", async 
   await expect(row).toHaveCount(0);
   await expect(table.locator("tbody tr .stat-kind.process")).toHaveCount(0);
   for (const k of await table.locator("tbody tr .stat-kind").all()) await expect(k).toHaveAttribute("title", "Standard");
-  await kinds.getByRole("button", { name: /^Processes/ }).click();
+  await kinds.getByRole("button", { name: /^Patterns/ }).click();
   await expect(row).toHaveCount(1);
 
   // totals by platform: Google Cloud has its views
@@ -217,7 +217,7 @@ test("groups end with what belongs to none; deleted documents are explained, not
   // views of a document deleted since are in the totals, with a sentence that says so
   const { totals } = await (await page.request.get("/api/admin/statistics?period=7")).json();
   expect(totals.deletedViews).toBeGreaterThanOrEqual(1);
-  await expect(page.locator("p.stat-deleted")).toContainText(/^The totals include \d[\d,]* views?( and \d[\d,]* skill downloads?)? of processes and standards that were deleted since; the table below shows only those that still exist\.$/);
+  await expect(page.locator("p.stat-deleted")).toContainText(/^The totals include \d[\d,]* views?( and \d[\d,]* skill downloads?)? of patterns and standards that were deleted since; the table below shows only those that still exist\.$/);
   await expect(page.getByRole("link", { name: "Gone statistics demo" })).toHaveCount(0);
 
   const { groups } = await (await page.request.get("/api/admin/statistics?period=7")).json();
@@ -244,7 +244,7 @@ test("groups end with what belongs to none; deleted documents are explained, not
   await expect(about).toContainText("midnight to midnight UTC");
 });
 
-test("Download as CSV gives a file with a header line and a line per process and standard", async ({ page }) => {
+test("Download as CSV gives a file with a header line and a line per pattern and standard", async ({ page }) => {
   await statistics(page);
   await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "7 days" }).click();
   const header = "Type,Title,Id,Status,Owning team,Platform,Practice,Category,Views,People,Skill downloads,Upvotes in the period,Upvotes in total,Open feedback,Feedback handled in the period";
@@ -258,12 +258,12 @@ test("Download as CSV gives a file with a header line and a line per process and
   expect(lines[0]).toBe(header);
   const line = lines.find((l) => l.includes(`,${TITLE},`))!;
   expect(line).toBeDefined();
-  expect(line).toContain(`Process,${TITLE},${ID},Active,Cloud Platform team,Google Cloud,`);
+  expect(line).toContain(`Pattern,${TITLE},${ID},Active,Cloud Platform team,Google Cloud,`);
   expect(line.split(",").slice(-7)).toEqual(["6", "6", "3", "1", "1", "1", "0"]);
   // the status in words, and a title that starts like a formula is not run by a spreadsheet
-  expect(lines.find((l) => l.includes(`,${RETIRED},`))).toContain(`Process,Retired statistics demo,${RETIRED},Retired,`);
+  expect(lines.find((l) => l.includes(`,${RETIRED},`))).toContain(`Pattern,Retired statistics demo,${RETIRED},Retired,`);
   const formula = lines.find((l) => l.includes(`,${FORMULA},`))!;
-  expect(formula).toMatch(new RegExp(`^Process,'\\s*=1\\+1 Formula demo,${FORMULA},Draft,`));
+  expect(formula).toMatch(new RegExp(`^Pattern,'\\s*=1\\+1 Formula demo,${FORMULA},Draft,`));
 
   // the link on the page downloads the same file
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download as CSV" }).click()]);

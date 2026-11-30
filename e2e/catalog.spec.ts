@@ -32,7 +32,7 @@ test("an entry that is in use cannot be removed; an unused one can", async ({ pa
 
   // a team that performs a service is in use too, until the service goes (or gets another team)
   await page.locator(".cat-item", { hasText: "Network team" }).click();
-  await expect(page.locator(".cat-usage").getByRole("heading")).toHaveText(["Used by no process or standard", "Performs 1 service"]);
+  await expect(page.locator(".cat-usage").getByRole("heading")).toHaveText(["Used by no pattern or standard", "Performs 1 service"]);
   await expect(page.getByRole("button", { name: "Remove this team" })).toBeDisabled();
   await expect(page.locator(".cat-danger")).toContainText("Still performs 1 service (under Services). Give it another team first, then it can be removed.");
   await page.locator(".admin-nav").getByRole("link", { name: "Services" }).click();
@@ -84,7 +84,7 @@ test("a missing tool can be added straight from a step", async ({ page }) => {
   expect((await readProcess(page, "raise-servicenow-request"))!.steps[0].tool).toBe("confluence");
 });
 
-test("a new environment can be chosen in a process; the lists of groups are separate", async ({ page }) => {
+test("a new environment can be chosen in a pattern; the lists of groups are separate", async ({ page }) => {
   await open(page, "/admin/teams");
   await expect(page.locator(".admin-nav a")).toHaveText(["Teams", "Tools", "Services", "Skills", "Health"]); // no Access, Activity or System for a lists manager
   // teams, practices and platforms are three lists: a team is just a group of people, of no kind

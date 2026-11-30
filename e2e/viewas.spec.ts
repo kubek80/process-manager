@@ -56,7 +56,7 @@ test.afterAll(async ({ request }) => {
 test("an admin views the portal as a person from their row in Admin › Access: their responsibilities, their drafts, their refusals; Stop viewing returns", async ({ page }) => {
   // the admin's own view first: both drafts, nothing assigned to her
   await signIn(page, DANA);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "View-as Google Cloud draft" })).toHaveCount(1);
   await expect(page.locator(".card", { hasText: "View-as Azure draft" })).toHaveCount(1);
   await open(page, "/mine");
@@ -77,7 +77,7 @@ test("an admin views the portal as a person from their row in Admin › Access: 
   await expect(page.locator(".mine-head")).toContainText("your platforms and practices");
   await expect(page.getByRole("group", { name: "Show what belongs to" }).getByRole("button")).toHaveText(["All of mine", "Google Cloud", "Engineering"]);
   // the draft Morgan may see, and not the one only the admin may
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "View-as Google Cloud draft" })).toHaveCount(1);
   await expect(page.locator(".card", { hasText: "View-as Azure draft" })).toHaveCount(0);
   expect((await page.request.get(`/api/processes/${AZ_DRAFT}`)).status()).toBe(404);
@@ -93,7 +93,7 @@ test("an admin views the portal as a person from their row in Admin › Access: 
   await expect(page.getByRole("button", { name: "Add person" })).toBeVisible();
   await expect(page.getByRole("button", { name: "View the portal as Morgan Member" })).toBeVisible();
   expect((await (await page.request.get("/api/me")).json()).viewedBy).toBeUndefined();
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card", { hasText: "View-as Azure draft" })).toHaveCount(1);
 });
 
@@ -133,10 +133,10 @@ test("the picker in Admin › Access: a typed address, its problems in words, an
   // "View as a reader with no roles": no address needed
   await picker.getByRole("button", { name: "View as a reader with no roles" }).click();
   await expect(band(page)).toContainText("Viewing the portal as A reader with no roles");
-  await open(page, "/processes");
+  await open(page, "/patterns");
   await expect(page.locator(".card").first()).toBeVisible();
   await expect(page.locator(".card", { hasText: "View-as Google Cloud draft" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "New process" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New pattern" })).toHaveCount(0);
 });
 
 test("the band stays in sight while scrolling, on a phone and in dark, and is not printed", async ({ page }) => {
@@ -190,7 +190,7 @@ test("while viewing, what would change something is greyed with the sentence, on
     await open(page, "/mine");
     await disabledWithReason(page.locator("#mine-feedback").locator("xpath=..").getByRole("button", { name: "Mark as fixed" }).first(), "Casey Owner", "My responsibilities: Mark as fixed");
     await open(page, "/requests");
-    await disabledWithReason(page.getByRole("button", { name: "Ask for a process or standard" }).first(), "Casey Owner", "requests: ask");
+    await disabledWithReason(page.getByRole("button", { name: "Ask for a pattern or standard" }).first(), "Casey Owner", "requests: ask");
     await band(page).getByRole("button", { name: "Stop viewing" }).click();
     await expect(band(page)).toHaveCount(0);
 
@@ -198,7 +198,7 @@ test("while viewing, what would change something is greyed with the sentence, on
     await viewFromAccess(page, "Jordan Platform");
     await open(page, "/platform/google-cloud");
     await disabledWithReason(page.getByRole("button", { name: "Edit details" }), "Jordan Platform", "group page: Edit details");
-    await disabledWithReason(page.locator("section.group-docs").getByRole("button", { name: "New process" }), "Jordan Platform", "group page: New process");
+    await disabledWithReason(page.locator("section.group-docs").getByRole("button", { name: "New pattern" }), "Jordan Platform", "group page: New pattern");
     const people = page.getByRole("region", { name: "People" });
     const add = people.getByRole("textbox", { name: "Email of the new member" });
     await add.fill("someone.new@example.com"); // what is typed stays, adding is not available
@@ -210,8 +210,8 @@ test("while viewing, what would change something is greyed with the sentence, on
 
     // Alex: process editor and lists manager: the list, a skill's guidance, Admin › Tools
     await viewFromAccess(page, "Alex Editor");
-    await open(page, "/processes");
-    await disabledWithReason(page.getByRole("button", { name: "New process", exact: true }), "Alex Editor", "list: New process");
+    await open(page, "/patterns");
+    await disabledWithReason(page.getByRole("button", { name: "New pattern", exact: true }), "Alex Editor", "list: New pattern");
     await disabledWithReason(page.getByRole("button", { name: "Create from text with AI" }), "Alex Editor", "list: Create from text with AI");
     await open(page, `/p/${GCP}/skills`);
     const panel = page.locator(".skill-panel");

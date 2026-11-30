@@ -131,7 +131,7 @@ test("an admin makes somebody an owner of a platform and of a practice, and take
   await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
   // and the server agrees: the editing screen of the GCP process tells him so
   await open(page, "/p/request-gcp-project/edit");
-  await expect(page.getByText("You may not change this process.")).toBeVisible();
+  await expect(page.getByText("You may not change this pattern.")).toBeVisible();
 
   // a practice works the same way
   await signIn(page, DANA);
@@ -232,7 +232,7 @@ test("My responsibilities lists what belongs to his platform, his practice and h
   await expect(row("Code review")).toHaveCount(0);
 });
 
-test("About: an editor says what a process belongs to and its rigour; readers see it by name", async ({ page }) => {
+test("About: an editor says what a pattern belongs to and its rigour; readers see it by name", async ({ page }) => {
   test.setTimeout(60_000);
   await copy(page, "details-demo", "Details demo");
     await signIn(page, ALEX);
@@ -284,7 +284,7 @@ test("About: an editor says what a process belongs to and its rigour; readers se
     const facts = page.locator("header.doc-head");
     for (const name of ["Mandatory", "Azure", "Service management"]) await expect(facts).toContainText(name);
     await expect(facts).not.toContainText("service-management");
-    await open(page, "/processes");
+    await open(page, "/patterns");
     const card = page.locator(".card", { hasText: "Details demo" });
     await expect(card.locator(".card-cat")).toHaveText("Network");
     await expect(card.locator('[data-line="platform"]')).toHaveText("Platform:Azure");
@@ -315,10 +315,10 @@ test("About: an editor says what a process belongs to and its rigour; readers se
     for (const id of ["google-cloud", "azure", "apigee", "akamai", "github", "servicenow"]) expect(message).toContain(id);
 });
 
-test("a process without a category is listed under Other", async ({ page }) => {
+test("a pattern without a category is listed under Other", async ({ page }) => {
   await copy(page, "other-demo", "Other demo");
   await signIn(page, SAM);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const card = page.locator(".card", { hasText: "Other demo" });
   await expect(card.locator(".card-cat")).toHaveText("Other");
   await page.getByRole("button", { name: /^Category:/ }).click();

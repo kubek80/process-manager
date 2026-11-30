@@ -3,9 +3,9 @@ import { navigate, open, pickFilter, SAM, signIn, watchErrors } from "./helpers"
 
 test.beforeEach(async ({ page }) => { await signIn(page, SAM); });
 
-test("find a process by searching and by tier and language", async ({ page }) => {
+test("find a pattern by searching and by tier and language", async ({ page }) => {
   const errors = watchErrors(page);
-  await open(page, "/processes");
+  await open(page, "/patterns");
   const cards = page.locator(".card");
   await expect(cards.filter({ hasText: "Request a GCP project" })).toBeVisible();
 
@@ -95,7 +95,7 @@ test("follow the checklist: prerequisites, exact actions, ticks that are remembe
   await expect(page.getByText("0 of 5 of your steps done")).toBeVisible();
 });
 
-test("a sub-process can be expanded in place and opened", async ({ page }) => {
+test("a sub-pattern can be expanded in place and opened", async ({ page }) => {
   await open(page, "/p/request-gcp-project/list");
   const step = page.locator("#step-raise-request");
   await step.getByRole("button", { name: "7 steps" }).click();
@@ -104,7 +104,7 @@ test("a sub-process can be expanded in place and opened", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Raise a ServiceNow request" })).toBeVisible();
 });
 
-test("a prerequisite links to the process that provides it", async ({ page }) => {
+test("a prerequisite links to the pattern that provides it", async ({ page }) => {
   await open(page, "/p/onboard-api-to-apigee/flow");
   // on the map, what to prepare is open on arrival (map.spec.ts covers closing it)
   const strip = page.getByRole("button", { name: /Before you start/ });

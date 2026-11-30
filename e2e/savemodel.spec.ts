@@ -136,20 +136,20 @@ test("Discard on a never-published draft goes back to how it was last stored, an
 
   // the More menu says where it goes back to
   await bar(page).getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("menu", { name: "More" }).getByRole("menuitem", { name: /^Discard draft…/ })).toContainText("Back to how it was last stored as the process itself");
+  await expect(page.getByRole("menu", { name: "More" }).getByRole("menuitem", { name: /^Discard draft…/ })).toContainText("Back to how it was last stored as the pattern itself");
   await page.keyboard.press("Escape");
   await bar(page).getByRole("button", { name: "Discard draft…" }).click();
   const ask = page.getByRole("dialog", { name: "Discard the newer changes?" });
-  await expect(ask).toContainText("It goes back to how it was last stored as the process itself. This cannot be undone.");
+  await expect(ask).toContainText("It goes back to how it was last stored as the pattern itself. This cannot be undone.");
   await ask.getByRole("button", { name: "Discard draft" }).click();
-  await expect(page.locator(".toast", { hasText: "The newer changes were discarded. The draft is back to how it was last stored as the process itself." })).toBeVisible();
+  await expect(page.locator(".toast", { hasText: "The newer changes were discarded. The draft is back to how it was last stored as the pattern itself." })).toBeVisible();
   await expect(firstBlock(page)).toContainText(src.steps[0].title);
   expect(await readWorkingDraft(page, "process", id)).toBeUndefined();
   expect((await readProcess(page, id))!).toMatchObject({ status: "draft" });
 
   await signIn(page, DANA);
   await open(page, "/admin/activity");
-  await expect(page.locator(".activity li").filter({ hasText: "Savemodel demo discard" }).first()).toContainText("threw away the changes kept in the draft of the process");
+  await expect(page.locator(".activity li").filter({ hasText: "Savemodel demo discard" }).first()).toContainText("threw away the changes kept in the draft of the pattern");
 });
 
 test("the first publication of a draft that has newer changes kept: readers see it, Activity says published", async ({ page, request }) => {
@@ -163,7 +163,7 @@ test("the first publication of a draft that has newer changes kept: readers see 
   // fixed, then published
   await renameFirstStep(page, "Ask for the repository");
   await bar(page).getByRole("button", { name: "Publish…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Publish this process" });
+  const dialog = page.getByRole("dialog", { name: "Publish this pattern" });
   await expect(dialog).toContainText("Everybody who signs in to the portal will be able to find and read it.");
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(editState(page)).toHaveAttribute("aria-label", /^Published\./);
@@ -176,7 +176,7 @@ test("the first publication of a draft that has newer changes kept: readers see 
   await expect(page.locator(".block").first()).toContainText("Ask for the repository");
   await signIn(page, DANA);
   await open(page, "/admin/activity");
-  await expect(page.locator(".activity li").filter({ hasText: "Savemodel demo first" }).first()).toContainText("published the process");
+  await expect(page.locator(".activity li").filter({ hasText: "Savemodel demo first" }).first()).toContainText("published the pattern");
 });
 
 test("somebody who may not see a never-published draft gets the page of something that does not exist, also at its editing address", async ({ page, request }) => {
@@ -197,7 +197,7 @@ test("somebody who may not see a never-published draft gets the page of somethin
     const a = await seen(hidden);
     const b = await seen(missing);
     expect(a, hidden).toBe(b);
-    expect(a).toContain("Process not found");
+    expect(a).toContain("Pattern not found");
     expect(a).not.toContain("Savemodel demo hidden");
   }
   // and the server answers the same: no draft, no count, nothing to tell it apart
@@ -219,7 +219,7 @@ test("a draft deleted by somebody else while it is edited: the message names who
   await comeBackLater(page);
   await expect(firstBlock(page)).toContainText("Kept through a delete");
   await bar(page).getByRole("button", { name: "Save draft" }).click();
-  const dialog = page.getByRole("dialog", { name: "This process was deleted" });
+  const dialog = page.getByRole("dialog", { name: "This pattern was deleted" });
   await expect(dialog).toContainText("Dana Admin");
   await expect(dialog).not.toContainText("Somebody else");
   await expect(dialog).toContainText("Your changes are still here");
@@ -229,20 +229,20 @@ test("a draft deleted by somebody else while it is edited: the message names who
   await expect.poll(() => firstStepNow(page, id)).toBe("Kept through a delete");
 });
 
-test("a save the server refuses as the process itself is kept as its draft, says why until a save is stored, and Publish… waits", async ({ page, request }) => {
+test("a save the server refuses as the pattern itself is kept as its draft, says why until a save is stored, and Publish… waits", async ({ page, request }) => {
   const id = `${PREFIX}refused`;
   await draftCopy(request, id, "Savemodel demo refused");
   await page.clock.install();
   await signIn(page, ALEX);
   await openEditor(page, "process", id);
-  const why = "Refused for this test: the owning team cannot take this process.";
+  const why = "Refused for this test: the owning team cannot take this pattern.";
   // the document save is refused; the draft save goes through
   await page.route(`**/api/processes/${id}?*`, (route) => (route.request().method() === "PUT"
     ? route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: why }) })
     : route.continue()));
   await renameFirstStep(page, "Ask for the repository first");
   await bar(page).getByRole("button", { name: "Save draft" }).click();
-  const toast = page.locator(".toast", { hasText: "Saved as a draft, not yet as the process itself." });
+  const toast = page.locator(".toast", { hasText: "Saved as a draft, not yet as the pattern itself." });
   await expect(toast).toContainText(`${why} Fix this before publishing.`);
   await expect.poll(async () => (await readWorkingDraft(page, "process", id))?.doc.steps[0].title).toBe("Ask for the repository first");
   expect((await readProcess(page, id))!.steps[0].title).not.toBe("Ask for the repository first");
@@ -252,10 +252,10 @@ test("a save the server refuses as the process itself is kept as its draft, says
 
   // the checker has it to fix, and Publish… waits for it
   await expect(checkerChip(page)).toHaveText("1 to fix");
-  await expect(await openChecker(page)).toContainText(`At the last save it could not be stored as the process itself: ${why}`);
+  await expect(await openChecker(page)).toContainText(`At the last save it could not be stored as the pattern itself: ${why}`);
   await page.keyboard.press("Escape");
   await bar(page).getByRole("button", { name: "Publish…" }).click();
-  await expect(page.getByRole("dialog", { name: "Publish this process" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Publish this pattern" })).toHaveCount(0);
   await expect(refusal(page)).toHaveText("First fix the 1 thing listed under “1 to fix”.");
   await page.keyboard.press("Escape");
 

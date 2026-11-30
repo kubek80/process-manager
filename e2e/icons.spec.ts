@@ -111,7 +111,7 @@ test("a lists manager uploads a PNG and an SVG made here; readers see them on th
   await expect(r.locator("#step-create-namespace .step-kicker .step-tool").locator(`img.entry-icon[src="/api/icons/${sha(image)}"]`)).toBeVisible();
   await expect(r.locator("#step-create-namespace .step-kicker a")).toHaveCount(0);
   // a language icon on a card
-  await open(r, "/processes");
+  await open(r, "/patterns");
   await expect(r.locator('li.card[data-id="publish-internal-library"] .card-entry img.entry-icon').first()).toBeVisible();
   await ctx.close();
 

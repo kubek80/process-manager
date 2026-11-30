@@ -21,7 +21,7 @@
   "review": {
     "intervalMonths": 6,
     "lastReviewedAt": "2026-09-25",
-    "reviewedBy": "Process owner"
+    "reviewedBy": "Pattern owner"
   },
   "resources": [
     {
@@ -111,7 +111,7 @@
       "instructions": [
         "Search the portal for your service.",
         "Check owner team and tier are right.",
-        "Copy the service id; the next processes ask for it."
+        "Copy the service id; the next patterns ask for it."
       ],
       "tool": "developer-portal",
       "next": []

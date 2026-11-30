@@ -25,7 +25,7 @@
       "statement": "Every service that runs in a company environment has an entry in the service catalogue before it first takes traffic.",
       "rationale": "During an incident or an audit, a service nobody can find has no owner.",
       "guidance": [
-        "Follow the process 'Register a service in the service catalogue'."
+        "Follow the pattern 'Register a service in the service catalogue'."
       ],
       "verification": {
         "method": "automated",

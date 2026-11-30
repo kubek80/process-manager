@@ -152,7 +152,7 @@ export const tables: CodeCategory = {
         { name: "at", type: "timestamptz" },
         { name: "actor_email", type: "text" },
         { name: "actor_name", type: "text" },
-        { name: "action", type: "text", note: "e.g. `pattern.save`, `pattern.publish`, `pattern.discard`, `content.convert`" },
+        { name: "action", type: "text", note: "e.g. `process.save`, `process.publish`, `process.discard`, `content.convert`" },
         { name: "target", type: "text", note: "the id it is about" },
         { name: "detail", type: "text not null default ''", note: "e.g. version 4: note; the changes were last saved by …" },
       ],
@@ -582,7 +582,7 @@ practice   |                        ← generated ('' when absent)`,
  "changes_by":"morgan@example.com","changes_by_name":"Morgan Member","deleted":false}
 
 select count(*) from working_drafts;   → 0`,
-          note: "One transaction: `documents` updated to version 2, the version row with `changes_by`, the `audit_log` entry `pattern.publish`, the working draft deleted.",
+          note: "One transaction: `documents` updated to version 2, the version row with `changes_by`, the `audit_log` entry `process.publish`, the working draft deleted.",
         },
         {
           label: "A save still made from version 1 is refused",

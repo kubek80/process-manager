@@ -118,7 +118,7 @@ test("a real notice of each kind is the alert on its page", async ({ page }) => 
   await expect(overdue.locator(".alert-desc")).toHaveText("Read it through, correct what changed on the editing screen, then press “Mark as reviewed”.");
   expect(await overdue.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(DESIGNER.problem);
   // information: a link with a filter that no longer exists
-  await open(page, "/processes?platform=mars");
+  await open(page, "/patterns?platform=mars");
   const gone = page.locator(".alert.alert-info.list-notice");
   await expect(gone).toHaveRole("status");
   await expect(gone.locator(".alert-desc")).toHaveText("A filter in this link no longer exists and was left out.");

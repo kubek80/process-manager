@@ -52,7 +52,7 @@ export function EditProcessPage(props: {
   const { catalog } = useCatalog();
   const ctx = useMemo(() => ({ processIds: all.map((p) => p.id), standardIds: standards.map((s) => s.id), catalog }), [all, standards, catalog]);
   const check = useCallback((p: Process) => validateProcess(p, ctx), [ctx]);
-  if (!canDraft(perms, "process", process)) return <NoRight noun="process" title={process.title} readHref={href({ page: "process", id: process.id, tab: "flow" })} />;
+  if (!canDraft(perms, "process", process)) return <NoRight noun="pattern" title={process.title} readHref={href({ page: "process", id: process.id, tab: "flow" })} />;
   return (
     <EditSession<Process> o={{
       kind: "process", doc: process, meta: props.meta, others: all, tidy, stamp, check, drawable: isDrawableProcess,

@@ -126,7 +126,7 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   // one list: no row of tabs
   await expect(page.locator(".cat-kinds-groups")).toHaveCount(0);
   await expect(detail(page).locator('[data-field="name"]')).toHaveValue("DNS record change");
-  await expect(detail(page).getByRole("heading", { name: "Used by 1 process" })).toBeVisible();
+  await expect(detail(page).getByRole("heading", { name: "Used by 1 pattern" })).toBeVisible();
   await expect(detail(page).getByRole("button", { name: "Remove this service" })).toBeDisabled();
 
   // a new one: what is missing is to fix, by name
@@ -188,7 +188,7 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await expect(page.locator(".btn.primary")).toHaveText("Request this service");
 });
 
-test("a service in a process: chosen on the editing screen, a box on the map and in the step, listed under Used in", async ({ page, request }) => {
+test("a service in a pattern: chosen on the editing screen, a box on the map and in the step, listed under Used in", async ({ page, request }) => {
   test.setTimeout(90_000);
   await login(request);
   const { processes } = await (await request.get("/api/processes")).json();
@@ -228,7 +228,7 @@ test("a service in a process: chosen on the editing screen, a box on the map and
   expect(skill.content).toContain("Request the service “Firewall rule change” from the team “Network team” through its front-door form: <https://forms.example.com/network/firewall-rule>");
 });
 
-test("a service a process uses, and a team that performs services, cannot be removed: the refusal says who", async ({ request }) => {
+test("a service a pattern uses, and a team that performs services, cannot be removed: the refusal says who", async ({ request }) => {
   const used = await changeLists(request, (c) => { c.services = c.services.filter((s: { id: string }) => s.id !== "dns-record-change"); });
   expect(used.status()).toBe(400);
   expect(await used.text()).toContain("“dns-record-change” is still used by “Onboard a site to Akamai”");
@@ -369,7 +369,7 @@ test("Admin › Teams names the services a team performs, each leading to it und
   await signIn(page, ALEX);
   await open(page, "/admin/teams/teams/network-team");
   const usage = detail(page).locator(".cat-usage");
-  await expect(usage.getByRole("heading")).toHaveText(["Used by no process or standard", "Performs 1 service"]);
+  await expect(usage.getByRole("heading")).toHaveText(["Used by no pattern or standard", "Performs 1 service"]);
   await usage.getByRole("button", { name: /Firewall rule change/ }).click();
   await expect(page).toHaveURL(/#\/admin\/services$/);
   await expect(page.locator(".admin-main > header.admin-head h1")).toHaveText("Services");

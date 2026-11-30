@@ -22,7 +22,7 @@
   "review": {
     "intervalMonths": 6,
     "lastReviewedAt": "2026-06-01",
-    "reviewedBy": "Process owner"
+    "reviewedBy": "Pattern owner"
   },
   "prerequisites": [
     {
@@ -45,7 +45,7 @@
     {
       "id": "me",
       "name": "You",
-      "description": "The engineer or BA following this process."
+      "description": "The engineer or BA following this pattern."
     },
     {
       "id": "cloud-governance",

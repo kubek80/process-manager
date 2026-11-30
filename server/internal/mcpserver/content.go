@@ -218,7 +218,7 @@ type Ref struct {
 
 // DocRef points at another process or standard. A title is only given for a published one.
 type DocRef struct {
-	Kind    string `json:"kind" jsonschema:"process or standard"`
+	Kind    string `json:"kind" jsonschema:"process (a pattern) or standard"`
 	ID      string `json:"id"`
 	Title   string `json:"title,omitempty" jsonschema:"missing when it is not available"`
 	Retired bool   `json:"retired,omitempty"`
@@ -252,7 +252,7 @@ type Resource struct {
 
 // Header is what every answer says about a process or standard.
 type Header struct {
-	Kind       string       `json:"kind" jsonschema:"process or standard"`
+	Kind       string       `json:"kind" jsonschema:"process (a pattern) or standard"`
 	ID         string       `json:"id"`
 	Title      string       `json:"title"`
 	Summary    string       `json:"summary"`
@@ -528,7 +528,7 @@ type Process struct {
 	Steps             []Step         `json:"steps"`
 	Standards         []DocRef       `json:"standards" jsonschema:"standards this pattern helps to meet"`
 	Resources         []Resource     `json:"resources"`
-	Skills            []SkillRef     `json:"skills" jsonschema:"generated skills for this process"`
+	Skills            []SkillRef     `json:"skills" jsonschema:"generated skills for this pattern"`
 }
 
 func resources(list []resource) []Resource {

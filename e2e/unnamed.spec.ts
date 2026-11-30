@@ -42,9 +42,9 @@ async function stillThere(page: Page, errors: string[], after: string) {
 
 const undoTitle = (page: Page) => page.locator(".edit-bar").getByRole("button", { name: "Undo" }).getAttribute("title");
 
-test("a process: empty items added and names cleared never break the screen; Undo names them by their place; the checker lists them", async ({ page, request }) => {
+test("a pattern: empty items added and names cleared never break the screen; Undo names them by their place; the checker lists them", async ({ page, request }) => {
   const id = `${PREFIX}process`;
-  await copyOf(request, "process", "publish-internal-library", id, "Unnamed demo process");
+  await copyOf(request, "process", "publish-internal-library", id, "Unnamed demo pattern");
   const errors = faults(page);
   await signIn(page, ALEX);
   await openEditor(page, "process", id);
@@ -119,12 +119,12 @@ test("a process: empty items added and names cleared never break the screen; Und
   // the name of the process cleared
   await outline(page, "About");
   await fields(page).getByRole("textbox", { name: /^Name/ }).first().fill("");
-  await stillThere(page, errors, "the name of the process cleared");
+  await stillThere(page, errors, "the name of the pattern cleared");
   await expect(page.locator(".eb-title h1")).toHaveText("(no name yet)");
 
   // Undo takes the last back and says so; the screen is still there
   await page.locator(".edit-bar").getByRole("button", { name: "Undo" }).click();
-  await expect(page.locator(".eb-title h1")).toHaveText("Unnamed demo process");
+  await expect(page.locator(".eb-title h1")).toHaveText("Unnamed demo pattern");
   await stillThere(page, errors, "Undo");
   await outline(page, /^3 /);
   await page.locator(".edit-bar").getByRole("button", { name: "Redo" }).click();

@@ -182,6 +182,14 @@ export const reading: CodeCategory = {
       tests: ["src/lib/__tests__/lists.test.ts", "src/lib/__tests__/review.test.ts"],
     },
     {
+      path: "src/lib/kinds.ts",
+      role: "What the two kinds of document are called for people: the kind `process` of the data, the API and the code is a pattern. Every sentence built from a kind takes its words from here.",
+      requirements: [
+        { text: "A document of the kind `process` is called a pattern wherever a person reads it; the data keeps `process`.", at: "process: { one: \"pattern\", many: \"patterns\" }," },
+      ],
+      tests: ["src/lib/__tests__/vocabulary.test.ts"],
+    },
+    {
       path: "src/components/HomePage.tsx",
       role: "Home: one search box, bookmarks, recently updated, most viewed, and ways in by platform, practice, team and category.",
       requirements: [
@@ -368,7 +376,7 @@ export const reading: CodeCategory = {
       path: "src/components/GroupPage.tsx",
       role: "The page of a team, a platform or a practice: what it is, how to reach it, who is behind it, and what belongs to it. For a team, also the tribe and domain it is part of (`partOf`). `GroupDocs`, what belongs to it, is shared with the page of a tribe or domain.",
       requirements: [
-        { text: "What belongs to it is found by the same `search()` with the group's filter, so the page and \"Show in the search\" always agree. Drafts are only those the server sent this person: no second way to decide who sees one.", at: "search({ patterns, standards, catalog, filters, drafts: true })" },
+        { text: "What belongs to it is found by the same `search()` with the group's filter, so the page and \"Show in the search\" always agree. Drafts are only those the server sent this person: no second way to decide who sees one.", at: "search({ processes, standards, catalog, filters, drafts: true })" },
         { text: "Details are saved only through `/api/groups/…`, where `server/internal/httpapi/groups.go` checks who may change them; `canChangeDetails` here only shows the button.", at: "await putGroupDetails(kind, id, {" },
         { text: "A team's page lists the services it performs, a quiet section only when there are any.", at: "{kind === \"team\" && servicesOfTeam(catalog, id).length > 0 && (" },
       ],
@@ -388,7 +396,7 @@ export const reading: CodeCategory = {
       role: "The place Services (`#/services`: every service with its summary, the team that performs it as a link and its request button; a search and a choice of team in the address) and the page of one (`#/service/:id`: its quiet mark, summary, team with its place, the one main button that opens the front-door form, the description through `RichText`, and where it is used).",
       requirements: [
         { text: "The front-door form opens in a new tab with `rel=\"noopener noreferrer\"`; on a service's page it is the one main button of the view.", at: "<a className=\"btn primary svc-request\" href={s.form} target=\"_blank\" rel=\"noopener noreferrer\">" },
-        { text: "\"Used in\" lists only published patterns (`serviceUses`): a draft is never revealed, also to those who may see it elsewhere.", at: "const uses = serviceUses(patterns, id);" },
+        { text: "\"Used in\" lists only published patterns (`serviceUses`): a draft is never revealed, also to those who may see it elsewhere.", at: "const uses = serviceUses(processes, id);" },
         { text: "With no services the place says so, and tells a lists manager where to add one.", at: "{manager && <p className=\"muted\">Add the first one in" },
       ],
       tests: ["e2e/services.spec.ts", "src/lib/__tests__/services.test.ts"],

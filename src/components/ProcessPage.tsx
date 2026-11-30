@@ -121,7 +121,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
         notice={(status === "deprecated" || ((editor || manages) && review.state === "overdue")) && <>
           {status === "deprecated" && (
             <Alert tone="warning" className="banner" title="This pattern is retired">
-              {replacement ? <>Use <a className="kind-link pattern" href={`#/p/${replacement.id}/flow`}>{replacement.title}</a> instead.</> : "It is kept for reference only."}
+              {replacement ? <>Use <a className="kind-link process" href={`#/p/${replacement.id}/flow`}>{replacement.title}</a> instead.</> : "It is kept for reference only."}
             </Alert>
           )}
           {(editor || manages) && review.state === "overdue" && (
