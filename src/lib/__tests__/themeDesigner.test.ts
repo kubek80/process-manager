@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
 import {
-  ALERT, ALERT_TEXT, confusion, contrast, DEFAULT_COLOR, fullTokens, MAP_TOKENS, readingPairs, TEXT_MIN, DEFAULT_LOOK, derive, DESIGNER, distance, groundOf, INK_TEXT, kindsAlikeToColourBlindText, lookProperties, mix, paletteName, PALETTES,
+  ALERT, ALERT_TEXT, confusion, LANE_POOL, MAP_APART_COLOUR_BLIND, contrast, DEFAULT_COLOR, fullTokens, MAP_TOKENS, readingPairs, TEXT_MIN, DEFAULT_LOOK, derive, DESIGNER, distance, groundOf, INK_TEXT, kindsAlikeToColourBlindText, lookProperties, mix, paletteName, PALETTES,
   PROBLEM_RED, PROCESS_TEAL, seenWithout, SURFACES, TINT_STEPS, TOKENS, warningCount,
 } from "../theme";
 
@@ -194,21 +194,59 @@ describe("the map joins the look", () => {
     for (const m of Object.values(STEP_META)) { expect(m.color).toMatch(/^var\(--step-(work|check|system|service|plain)\)$/); expect(m.tile).toBe(m.color.replace(")", "-bg)")); }
     expect(new Set(Object.values(STEP_META).map((m) => m.color)).size).toBe(5);
     expect(LANE_COLORS).toEqual(LANE_TILES.map((t) => t.replace("-bg)", ")")));
-    for (const k of Object.keys(MAP_TOKENS)) expect(read("styles.css")).toContain(`--${k}: var(--${MAP_TOKENS[k][0]}); --${k}-bg: var(--${MAP_TOKENS[k][1]});`);
+    // the kinds of steps are the look's own colours; the lanes are worked out per look and theme, with fallbacks
+    for (const k of Object.keys(MAP_TOKENS).filter((x) => x.startsWith("step-"))) expect(read("styles.css")).toContain(`--${k}: var(--${MAP_TOKENS[k][0]}); --${k}-bg: var(--${MAP_TOKENS[k][1]});`);
+    for (const n of [1, 2, 3, 4, 5, 6]) for (const m of ["light", "dark"]) expect(read("styles.css")).toContain(`--lane-${n}: var(--theme-${m}-lane-${n}, #`);
   });
-  it("lanes are never a state, and neighbouring lanes differ also for people who cannot tell red from green", () => {
-    const states = ["good", "warn", "bad", "info"];
-    const lanes = Object.keys(MAP_TOKENS).filter((k) => k.startsWith("lane-"));
-    for (const l of lanes) expect(states).not.toContain(MAP_TOKENS[l][0]);
-    for (const m of ["light", "dark"] as const) {
-      const t = fullTokens({}, m);
-      for (let i = 0; i < lanes.length; i++) {
-        const a = t[MAP_TOKENS[lanes[i]][0]], b = t[MAP_TOKENS[lanes[(i + 1) % lanes.length]][0]];
-        const cb = Math.min(...(["deuteranopia", "protanopia"] as const).map((k) => distance(seenWithout(a, k), seenWithout(b, k))));
-        expect(Math.min(distance(a, b), cb), `${m}: ${lanes[i]} beside the next`).toBeGreaterThanOrEqual(15);
-        for (const s of ["good", "warn", "bad"]) expect(distance(a, t[s]), `${m}: ${lanes[i]} like ${s}`).toBeGreaterThanOrEqual(20);
+  it("lanes are never a state: lane 1 is the brand, the others the look's own colours, apart from it and from their neighbours", () => {
+    const pool = LANE_POOL.map(([c]) => c);
+    for (const look of [{}, ...PALETTES.map((p) => p.colors)]) for (const m of ["light", "dark"] as const) {
+      const t = fullTokens(look, m);
+      expect(t["lane-1"]).toBe(t.accent);
+      const lanes = [1, 2, 3, 4, 5, 6].map((n) => t[`lane-${n}`]);
+      for (const l of lanes.slice(1)) expect(pool.map((c) => t[c]), `${m}: ${l}`).toContain(l);
+      for (let i = 1; i < 6; i++) {
+        const near = (a: string, b: string) => Math.min(distance(a, b) / 25, ...(["deuteranopia", "protanopia"] as const).map((k) => distance(seenWithout(a, k), seenWithout(b, k)) / MAP_APART_COLOUR_BLIND));
+        expect(near(lanes[i], lanes[0]), `${m}: lane ${i + 1} beside "You"`).toBeGreaterThanOrEqual(1);
+        expect(near(lanes[i], lanes[i - 1]), `${m}: lane ${i + 1} beside lane ${i}`).toBeGreaterThanOrEqual(1);
+        for (const st of ["good", "warn", "bad"]) expect(distance(lanes[i], t[st]), `${m}: lane ${i + 1} like ${st}`).toBeGreaterThanOrEqual(20);
       }
     }
+    // the designer's order where it already holds: the default light look keeps it
+    const light = fullTokens({}, "light");
+    expect([2, 3, 4, 5, 6].map((n) => light[`lane-${n}`])).toEqual(["kind-process", "mark-sky", "text-2", "kind-standard", "mark-brown"].map((k) => light[k]));
+    // in the default dark look Sky is too near the brand (17): another colour of the look takes its place
+    const dark = fullTokens({}, "dark");
+    expect(dark["lane-3"]).not.toBe(dark["mark-sky"]);
+  });
+});
+
+describe("rules every look keeps in the stylesheets", () => {
+  it("no mask anywhere (a mask cuts away focus rings), no faded withdrawn row, no fill under a field reached from a tip", () => {
+    for (const f of sheets) expect(read(f), f).not.toMatch(/mask-image\s*:\s*(?!none)/);
+    expect(read("styles.css")).not.toMatch(/\.cat-item\.withdrawn\s*\{[^}]*opacity/);
+    const visited = read("edit.css").match(/@keyframes visited-field \{[^\n]*\}/)![0];
+    expect(visited).not.toContain("background");
+    // open feedback is the warning family, never the problem colour
+    expect(read("styles.css")).toMatch(/\.report\.has \{ background: var\(--warn-bg\); color: var\(--warn\); \}/);
+  });
+});
+
+describe("the ready-made palettes", () => {
+  // an admin who picks a palette offered as ready-made is never told it is not good enough
+  for (const p of PALETTES) {
+    it(`${p.name} makes no warning at all, in either theme`, () => {
+      const d = derive(p.colors);
+      const all = [...d.colors.flatMap((c) => [...c.warnings, ...c.like]), ...d.workedOut, ...(d.kindsAlike.length ? ["kinds alike"] : []), ...(d.kindsAlikeToColourBlind.length ? ["kinds alike without red or green"] : [])];
+      expect(all).toEqual([]);
+      expect(warningCount(d)).toBe(0);
+    });
+  }
+  it("the warnings of the map and of services are counted and worded for an admin", () => {
+    // the near-black brand of the critic: its steps fall together with Task in the dark look
+    const black = derive({ brand: "#111111" });
+    expect(black.workedOut.join(" ")).toContain("On the map, steps such as “Fill in a form” and “Task” will look alike in the dark look");
+    expect(warningCount(black)).toBeGreaterThanOrEqual(black.workedOut.length + 1);
   });
 });
 

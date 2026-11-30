@@ -63,15 +63,18 @@ export function cutEdges(scrollLeft: number, scrollWidth: number, clientWidth: n
 
 /**
  * A strip that scrolls sideways (tabs, a row of sections on a phone) says that there is more:
- * `data-fade` names its cut edges ("start", "end"), which the stylesheet fades out.
+ * `data-fade` names its cut edges ("start", "end") on the strip's frame (its parent, `.fade-frame`),
+ * which draws the fade over the strip's edges. Never a mask on the strip itself: a mask would cut
+ * away the focus ring of whatever inside it has the keyboard.
  */
 export function useScrollFade(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const frame = el.parentElement?.classList.contains("fade-frame") ? el.parentElement : el;
     const set = () => {
       const edges = cutEdges(el.scrollLeft, el.scrollWidth, el.clientWidth);
-      if (edges) el.setAttribute("data-fade", edges); else el.removeAttribute("data-fade");
+      if (edges) frame.setAttribute("data-fade", edges); else frame.removeAttribute("data-fade");
     };
     set();
     el.addEventListener("scroll", set, { passive: true });

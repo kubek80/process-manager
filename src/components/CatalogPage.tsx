@@ -399,6 +399,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
         <button className={`cat-item ${current === r ? "on" : ""}`} onClick={() => { setSelected(r.id); setAdding(false); }}>
           <EntryIcon icon={WITH_ICON.includes(key) ? r.icon : undefined} size={32}
             fallback={key === "paths" ? <span className="cat-avatar path-avatar" data-symbol={r.symbol ?? "none"}><PathSymbolIcon symbol={r.symbol} size={18} /></span>
+              : key === "services" ? <span className="cat-avatar service"><ConciergeBell size={16} aria-hidden="true" /></span>
               : <span className="cat-avatar">{ORDERED.includes(key) ? rank + (key === "tiers" ? 0 : 1) : r.name.slice(0, 1).toUpperCase()}</span>} />
           <span className="cat-item-text">
             <span className="cat-item-line">
@@ -553,9 +554,10 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               <header className="cat-detail-head">
                 <EntryIcon icon={WITH_ICON.includes(key) ? current.icon : undefined} size={56}
                   fallback={key === "paths" ? <span className="cat-avatar big path-avatar" data-symbol={current.symbol ?? "none"}><PathSymbolIcon symbol={current.symbol} size={28} /></span>
+                    : key === "services" ? <span className="cat-avatar big service"><ConciergeBell size={26} aria-hidden="true" /></span>
                     : <span className="cat-avatar big">{ORDERED.includes(key) ? rows.findIndex((x) => x.id === current.id) + (key === "tiers" ? 0 : 1) : current.name.slice(0, 1).toUpperCase()}</span>} />
                 <div>
-                  <span className="eyebrow">{kind.noun}</span>
+                  <span className={`eyebrow ${key === "services" ? "service" : ""}`.trim()}>{kind.noun}</span>
                   <h2>{group && !isNew(current.id) ? <a className="group-link" href={href({ page: "group", kind: group, id: current.id })}>{current.name || "Unnamed"}</a>
                     : inner && !isNew(current.id) ? <a className="group-link" href={href({ page: KIND_OF_LIST[key as GroupingList], id: current.id })}>{current.name || "Unnamed"}</a>
                     : current.name || "Unnamed"}</h2>
@@ -754,7 +756,7 @@ function ListTabs({ id, name, chosen, children }: { id: string; name: string; ch
     <div className="cat-kinds-group" data-group={id}>
       <span className="sr-only" id={`cat-kinds-${id}`}>{name}</span>
       {/* tabIndex -1: a row that scrolls sideways is not a Tab stop of its own (the browser would make it one) */}
-      <div ref={box} className="tabs cat-kinds" role="tablist" aria-labelledby={`cat-kinds-${id}`} tabIndex={-1}>{children}</div>
+      <div className="fade-frame"><div ref={box} className="tabs cat-kinds" role="tablist" aria-labelledby={`cat-kinds-${id}`} tabIndex={-1}>{children}</div></div>
     </div>
   );
 }

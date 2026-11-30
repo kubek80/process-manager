@@ -34,13 +34,16 @@
   --alert-warn-bg: var(--theme-light-alert-warn-bg, #fffae0); --alert-warn-icon: var(--theme-light-alert-warn-icon, #8c6d00);
   --alert-bad-bg: var(--theme-light-alert-bad-bg, #ffebeb); --alert-bad-icon: var(--theme-light-alert-bad-icon, #c4182b);
     --shadow-1: none; --shadow-2: none; --shadow-3: none;
-    --seg-on: var(--theme-light-seg-on, #ffffff); --seg-on-line: var(--line-strong); --control-line: var(--theme-light-control-line, #908e9a);
+    --seg-on: var(--theme-light-seg-on, #ffffff); --seg-on-line: var(--line-strong); --control-line: var(--theme-light-control-line, #8a8794);
     --mark-green: var(--theme-light-mark-green, #00753e); --mark-green-bg: var(--theme-light-mark-green-bg, #ccf0df);
     --mark-brown: var(--theme-light-mark-brown, #8f662a); --mark-brown-bg: var(--theme-light-mark-brown-bg, #faf5ee);
     --mark-sky: var(--theme-light-mark-sky, #006eb3); --mark-sky-bg: var(--theme-light-mark-sky-bg, #e0f3ff);
+    --kind-service: var(--theme-light-kind-service, #493df5); --kind-service-fill: var(--theme-light-kind-service-fill, #493df5); --kind-service-ink: var(--theme-light-kind-service-ink, #ffffff);
+    --kind-service-bg: var(--theme-light-kind-service-bg, #edecfe); --kind-service-line: var(--theme-light-kind-service-line, #b6b1fb);
+    --lane-1: var(--theme-light-lane-1, #1165dc); --lane-1-bg: var(--theme-light-lane-1-bg, #e8f1fd); --lane-2: var(--theme-light-lane-2, #0a786e); --lane-2-bg: var(--theme-light-lane-2-bg, #e7f3f1); --lane-3: var(--theme-light-lane-3, #006eb3); --lane-3-bg: var(--theme-light-lane-3-bg, #e0f3ff); --lane-4: var(--theme-light-lane-4, #3e3d51); --lane-4-bg: var(--theme-light-lane-4-bg, #e2e2e5); --lane-5: var(--theme-light-lane-5, #913199); --lane-5-bg: var(--theme-light-lane-5-bg, #f4eaf5); --lane-6: var(--theme-light-lane-6, #8f662a); --lane-6-bg: var(--theme-light-lane-6-bg, #faf5ee);
     color-scheme: light;
   }
-  /* the map's colours (--step-…, --lane-…) are built on the tokens above, so paper gets their light values */
+  /* the map's colours: the steps (--step-…) are built on the tokens above, the lanes (--lane-…) are the light ones, so paper gets their light values */
 
   /* colours, fills and marks print as on the screen (tags, level bars, ticks, kind colours) */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

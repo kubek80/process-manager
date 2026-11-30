@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, CalendarCheck, ChartColumn, CodeXml, Flag, KeyRound, List, Palette, Search, Server, ShieldCheck, Sparkles, Users, Workflow, Wrench, ConciergeBell } from "lucide-react";
+import { Activity, Archive, CalendarCheck, ChartColumn, CodeXml, Flag, KeyRound, List, Palette, Search, Server, ShieldCheck, Sparkles, Users, Workflow, Wrench, ConciergeBell } from "lucide-react";
 import type { AuditEntry, FeedbackByTarget, Process, Skill, Standard, TargetKind } from "../types";
 import { teamName, useCatalog } from "../lib/catalog";
 import { reviewOf, statusOf } from "../lib/lifecycle";
@@ -82,7 +82,7 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
                 <li key={s.id}>
                   <button className={`cat-item ${current?.id === s.id ? "on" : ""} ${s.active ? "" : "withdrawn"}`} onClick={() => setOpen(s.id)}>
                     <span className={`skill-icon small ${s.kind}`}><K.icon size={15} /></span>
-                    <span className="cat-item-text"><strong>{s.title}</strong><em>{s.active ? `from the ${kindNoun(s.sourceKind)} · ${formatDate(s.updatedAt)}` : "withdrawn"}</em></span>
+                    <span className="cat-item-text"><strong>{s.title}</strong>{s.active ? <em>{`from the ${kindNoun(s.sourceKind)} · ${formatDate(s.updatedAt)}`}</em> : <em className="cat-withdrawn"><Archive size={12} aria-hidden="true" />withdrawn</em>}</span>
                     <span className="cat-uses" title="Version">v{s.version}</span>
                   </button>
                 </li>
@@ -276,6 +276,8 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
   }, [current.id]);
   return (
     <div className={`page admin ${current.id === "code" ? "cm-admin" : ""}`}>
+      {/* the frame draws the faded edges of the strip (a phone): the strip itself is never masked */}
+      <div className="fade-frame admin-nav-frame">
       <aside ref={nav} className="admin-nav" aria-label="Admin">
         <p className="admin-nav-title">Admin</p>
         {allowed.flatMap((s) => (s.id === "lists"
@@ -286,6 +288,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
           })
           : [<a key={s.id} className={current.id === s.id ? "on" : ""} aria-current={current.id === s.id ? "page" : undefined} href={href({ page: "admin", section: s.id })} title={s.hint}><s.icon size={16} />{s.label}</a>]))}
       </aside>
+      </div>
       <div className="admin-main">
         {/* the code map has a heading of its own: the category or the file that is open */}
         {current.id !== "code" && <header className="admin-head">{current.id === "lists"

@@ -59,8 +59,12 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     return () => { watch?.disconnect(); el.removeEventListener("scroll", check); };
   }, []);
   const scrolls = more.left || more.right;
+  // the fade is drawn by the frame over the block's edge, never as a mask on the block: a mask would
+  // cut away the focus ring of the block, which takes the keyboard exactly when it scrolls
+  const fade = [more.left ? "start" : "", more.right ? "end" : ""].filter(Boolean).join(" ");
   return (
-    <pre ref={ref} className={`md-code ${more.left ? "more-left" : ""} ${more.right ? "more-right" : ""}`.replace(/\s+/g, " ").trim()}
-      {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": "Code, scrolls sideways" } : {})}>{children}</pre>
+    <div className="fade-frame md-code-frame" data-fade={fade || undefined}>
+      <pre ref={ref} className="md-code" {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": "Code, scrolls sideways" } : {})}>{children}</pre>
+    </div>
   );
 }

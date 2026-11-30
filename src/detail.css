@@ -3,6 +3,8 @@
 .engage-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); flex: none; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
 @media (hover: hover) { .engage-btn:hover { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); } }
 .engage-btn.on { color: var(--accent); border-color: var(--ocean-35); background: var(--accent-soft); }
+/* a vote or bookmark already given still answers the pointer */
+@media (hover: hover) { .engage-btn.on:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } }
 .engage-btn.engage-page { padding: 0 10px; border-color: var(--line-strong); }
 .engage-btn.unknown { color: var(--text-3); }
 .engage-btn.bookmark-btn.engage-card { padding: 0; justify-content: center; width: 30px; }

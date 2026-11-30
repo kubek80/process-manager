@@ -40,7 +40,8 @@ export function ServiceCard({ service, team, heading = "h2" }: { service: Servic
   const H = heading;
   return (
     <li className="card svc-card" data-id={service.id}>
-      {team !== undefined && <div className="card-top"><span className="card-eyebrow"><span className="card-cat">Performed by {team}</span></span></div>}
+      {/* the service's mark, as a pattern's or a standard's card carries its kind; who performs it beside it */}
+      <div className="card-top"><span className="card-eyebrow"><span className="kind-tag service"><ConciergeBell size={13} aria-hidden="true" />Service</span>{team !== undefined && <span className="card-cat">Performed by {team}</span>}</span></div>
       <H className="card-title"><a className="card-link" href={href({ page: "service", id: service.id })}>{service.name}</a></H>
       {service.summary && <p className="card-summary">{service.summary}</p>}
       <div className="svc-card-foot"><RequestButton service={service} size="small" /></div>

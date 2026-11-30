@@ -27,8 +27,8 @@
   --kind-standard: var(--theme-light-kind-standard, #913199); --kind-standard-fill: var(--theme-light-kind-standard-fill, #913199); --kind-standard-ink: var(--theme-light-kind-standard-ink, #ffffff);
   --kind-standard-bg: var(--theme-light-kind-standard-bg, #f4eaf5); --kind-standard-line: var(--theme-light-kind-standard-line, #d3add6);
   /* services: a colour of their own, worked out in theme.ts (serviceColor), apart from the brand, both kinds and every state */
-  --kind-service: var(--theme-light-kind-service, #926403); --kind-service-fill: var(--theme-light-kind-service-fill, #ca8a04); --kind-service-ink: var(--theme-light-kind-service-ink, #11121c);
-  --kind-service-bg: var(--theme-light-kind-service-bg, #faf3e6); --kind-service-line: var(--theme-light-kind-service-line, #d3c19a);
+  --kind-service: var(--theme-light-kind-service, #493df5); --kind-service-fill: var(--theme-light-kind-service-fill, #493df5); --kind-service-ink: var(--theme-light-kind-service-ink, #ffffff);
+  --kind-service-bg: var(--theme-light-kind-service-bg, #edecfe); --kind-service-line: var(--theme-light-kind-service-line, #b6b1fb);
   --good: var(--theme-light-good, #007d43); --good-bg: var(--theme-light-good-bg, #e6f7ef); --good-fill: var(--theme-light-good-fill, #00b35f); --good-ink: var(--theme-light-good-ink, #11121c);
   --warn: var(--theme-light-warn, #c33e00); --warn-bg: var(--theme-light-warn-bg, #fff0e9); --warn-fill: var(--theme-light-warn-fill, #ff6720); --warn-ink: var(--theme-light-warn-ink, #11121c);
   --bad: var(--theme-light-bad, #be123c); --bad-bg: var(--theme-light-bad-bg, #f9e7ec); --bad-fill: var(--theme-light-bad-fill, #be123c); --bad-ink: var(--theme-light-bad-ink, #ffffff);
@@ -36,11 +36,14 @@
   --highlight: var(--theme-light-highlight, #f3ea5d); --highlight-ink: var(--theme-light-highlight-ink, #11121c); --search-mark: var(--theme-light-search-mark, #f3ea5d);
   --quiet: var(--theme-light-quiet, #f6eee1); --quiet-line: var(--theme-light-quiet-line, #ecdabe);
   /* a chosen segment, tab count, chip or page number stands on --seg-on; inputs, selects, text areas and chips are outlined in --control-line (3:1) */
-  --seg-on: var(--theme-light-seg-on, #ffffff); --control-line: var(--theme-light-control-line, #908e9a);
+  --seg-on: var(--theme-light-seg-on, #ffffff); --control-line: var(--theme-light-control-line, #8a8794);
   /* marks that are no state (the paths' pictures, the lanes of the map): a readable colour for text and icons, and its soft tile */
   --mark-green: var(--theme-light-mark-green, #00753e); --mark-green-bg: var(--theme-light-mark-green-bg, #ccf0df);
   --mark-brown: var(--theme-light-mark-brown, #8f662a); --mark-brown-bg: var(--theme-light-mark-brown-bg, #faf5ee);
   --mark-sky: var(--theme-light-mark-sky, #006eb3); --mark-sky-bg: var(--theme-light-mark-sky-bg, #e0f3ff);
+  /* the lanes of the map, worked out per look (laneColors in theme.ts): lane 1 is the brand ("You"), the others are
+     colours of the look that are no state, each apart from lane 1 and from its neighbours, also without red or green */
+  --lane-1: var(--theme-light-lane-1, #1165dc); --lane-1-bg: var(--theme-light-lane-1-bg, #e8f1fd); --lane-2: var(--theme-light-lane-2, #0a786e); --lane-2-bg: var(--theme-light-lane-2-bg, #e7f3f1); --lane-3: var(--theme-light-lane-3, #006eb3); --lane-3-bg: var(--theme-light-lane-3-bg, #e0f3ff); --lane-4: var(--theme-light-lane-4, #3e3d51); --lane-4-bg: var(--theme-light-lane-4-bg, #e2e2e5); --lane-5: var(--theme-light-lane-5, #913199); --lane-5-bg: var(--theme-light-lane-5-bg, #f4eaf5); --lane-6: var(--theme-light-lane-6, #8f662a); --lane-6-bg: var(--theme-light-lane-6-bg, #faf5ee);
   --logo-plate: transparent;
   /* the main button of a view (the brand unless chosen) and the other buttons (neutral unless chosen) */
   --action-fill: var(--theme-light-action-fill, var(--accent-fill)); --action-ink: var(--theme-light-action-ink, var(--accent-ink));
@@ -77,8 +80,8 @@
   --kind-standard: var(--theme-dark-kind-standard, #cc76d3); --kind-standard-fill: var(--theme-dark-kind-standard-fill, #913199); --kind-standard-ink: var(--theme-dark-kind-standard-ink, #ffffff);
   --kind-standard-bg: var(--theme-dark-kind-standard-bg, #2d1d42); --kind-standard-line: var(--theme-dark-kind-standard-line, #533765);
   /* services: a colour of their own, worked out in theme.ts (serviceColor), apart from the brand, both kinds and every state */
-  --kind-service: var(--theme-dark-kind-service, #cb8b04); --kind-service-fill: var(--theme-dark-kind-service-fill, #ca8a04); --kind-service-ink: var(--theme-dark-kind-service-ink, #11121c);
-  --kind-service-bg: var(--theme-dark-kind-service-bg, #362b2a); --kind-service-line: var(--theme-dark-kind-service-line, #533d23);
+  --kind-service: var(--theme-dark-kind-service, #9089f9); --kind-service-fill: var(--theme-dark-kind-service-fill, #493df5); --kind-service-ink: var(--theme-dark-kind-service-ink, #ffffff);
+  --kind-service-bg: var(--theme-dark-kind-service-bg, #221f50); --kind-service-line: var(--theme-dark-kind-service-line, #403d71);
   --good: var(--theme-dark-good, #00b35f); --good-bg: var(--theme-dark-good-bg, #163238); --good-fill: var(--theme-dark-good-fill, #00b35f); --good-ink: var(--theme-dark-good-ink, #11121c);
   --warn: var(--theme-dark-warn, #ff6720); --warn-bg: var(--theme-dark-warn-bg, #3f252e); --warn-fill: var(--theme-dark-warn-fill, #ff6720); --warn-ink: var(--theme-dark-warn-ink, #11121c);
   --bad: var(--theme-dark-bad, #f1698a); --bad-bg: var(--theme-dark-bad-bg, #341833); --bad-fill: var(--theme-dark-bad-fill, #be123c); --bad-ink: var(--theme-dark-bad-ink, #ffffff);
@@ -91,6 +94,7 @@
   --mark-green: var(--theme-dark-mark-green, #00b660); --mark-green-bg: var(--theme-dark-mark-green-bg, #15383a);
   --mark-brown: var(--theme-dark-mark-brown, #e6cda8); --mark-brown-bg: var(--theme-dark-mark-brown-bg, #433d49);
   --mark-sky: var(--theme-dark-mark-sky, #66c5ff); --mark-sky-bg: var(--theme-dark-mark-sky-bg, #293b5a);
+  --lane-1: var(--theme-dark-lane-1, #74aaf4); --lane-1-bg: var(--theme-dark-lane-1-bg, #1a3873); --lane-2: var(--theme-dark-lane-2, #0da999); --lane-2-bg: var(--theme-dark-lane-2-bg, #172a3c); --lane-3: var(--theme-dark-lane-3, #c3c3c9); --lane-3-bg: var(--theme-dark-lane-3-bg, #2d2c42); --lane-4: var(--theme-dark-lane-4, #cc76d3); --lane-4-bg: var(--theme-dark-lane-4-bg, #2d1d42); --lane-5: var(--theme-dark-lane-5, #e6cda8); --lane-5-bg: var(--theme-dark-lane-5-bg, #433d49); --lane-6: var(--theme-dark-lane-6, #9089f9); --lane-6-bg: var(--theme-dark-lane-6-bg, #221f50);
   /* an uploaded logo stands on a light plate, so that a dark logo does not vanish */
   --logo-plate: #eef0f5;
   --action-fill: var(--theme-dark-action-fill, var(--accent-fill)); --action-ink: var(--theme-dark-action-ink, var(--accent-ink));
@@ -134,12 +138,6 @@
   --step-system: var(--kind-process); --step-system-bg: var(--kind-process-bg);
   --step-service: var(--kind-service); --step-service-bg: var(--kind-service-bg);
   --step-plain: var(--text-2); --step-plain-bg: var(--line);
-  --lane-1: var(--accent); --lane-1-bg: var(--accent-soft);
-  --lane-2: var(--kind-process); --lane-2-bg: var(--kind-process-bg);
-  --lane-3: var(--mark-sky); --lane-3-bg: var(--mark-sky-bg);
-  --lane-4: var(--text-2); --lane-4-bg: var(--line);
-  --lane-5: var(--kind-standard); --lane-5-bg: var(--kind-standard-bg);
-  --lane-6: var(--mark-brown); --lane-6-bg: var(--mark-brown-bg);
 }
 /* The type scale (the designer's): body text has three sizes with their line heights (LG 16/24,
    MD 14/20, SM 12/16) and three weights (Regular 400, Medium 500, Bold 700), plus italic for
@@ -174,7 +172,11 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nav { display: flex; flex: none; gap: 2px; margin-left: 8px; }
 .nav-link { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 32px; padding: 0 11px; border-radius: 8px; font-weight: var(--fw-medium); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); white-space: nowrap; }
-.nav-link.on { background: var(--surface-2); color: var(--text); }
+/* the current place: its text at full strength and a 2 px line in the brand under it (3:1 or more, as the
+   Menu's mark); drawn over the link's own box, so no width the bar measures (barLayout) changes */
+.nav-link.on { position: relative; background: var(--surface-2); color: var(--text); }
+.nav-link.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -12px; height: 2px; border-radius: 2px; background: var(--accent); }
+.menu-sheet .nav-link.on::after { content: none; }
 @media (hover: hover) { .nav-link:hover { background: var(--surface-2); color: var(--text); } }
 /* Narrower screens, by measure (barLayout / useBarFolds in src/lib/media.ts): first the name of the person goes
    (`.no-person`); when the places and the portal's whole name still do not fit, and always below 1120, the places move
@@ -235,6 +237,10 @@ a.btn { color: var(--action-other, var(--accent)); }
 .btn.ghost { border-color: transparent; background: transparent; box-shadow: none; color: var(--text-2); }
 @media (hover: hover) { .btn.ghost:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line); } }
 .btn.danger { color: var(--bad); }
+/* one disabled style for buttons with words: a muted fill with the muted text at full strength (4.5:1
+   in every look), never the whole button faded, so the words stay legible; the main button too */
+.btn:disabled, .btn.primary:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--text-3); box-shadow: none; }
+.btn:disabled svg { color: var(--text-3); }
 .btn.small { height: 30px; padding: 0 10px; font-size: var(--fs-sm); line-height: var(--lh-sm); border-radius: 8px; }
 .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--text-2); flex: none; }
 @media (hover: hover) { .icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } }
@@ -346,6 +352,8 @@ a.btn { color: var(--action-other, var(--accent)); }
 /* what a notice offers (Continue editing, Mark as reviewed, Reload): under its text, 8 from it */
 .alert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .alert-actions .btn { flex: none; }
+/* an outlined button inside a tinted box (an alert, a sub-pattern or service box) keeps a 3:1 edge against the tint */
+:is(.alert, .subproc, .svc-box) .btn:not(.primary):not(.ghost):not(:disabled) { border-color: var(--control-line); }
 
 /* prerequisites */
 .prereqs { margin-bottom: 18px; }
@@ -387,9 +395,10 @@ a.btn { color: var(--action-other, var(--accent)); }
 .arrow.edge { fill: var(--text-3); } .arrow.edge-back { fill: var(--warn); } .arrow.edge-hot { fill: var(--accent); }
 .edge-label { position: absolute; z-index: 3; transform: translate(-50%, -50%); padding: 1px 8px; border-radius: 999px; font-size: var(--fs-sm); font-weight: var(--fw-strong); line-height: var(--lh-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text-2); }
 .edge-label.hot { border-color: var(--accent); color: var(--accent); }
-.block { position: absolute; z-index: 2; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1); transition: box-shadow .15s, transform .15s, border-color .15s; }
+/* a block's 1 px edge is the controls' line: 3:1 or more against every lane (surface, surface-2, the brand's 10 % tint) in every look */
+.block { position: absolute; z-index: 2; border-radius: 14px; background: var(--surface); border: 1px solid var(--control-line); box-shadow: var(--shadow-1); transition: box-shadow .15s, transform .15s, border-color .15s; }
 .block::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); }
-.block.mine { border-color: color-mix(in srgb, var(--c) 45%, var(--line-strong)); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 22%, transparent), var(--shadow-1); }
+.block.mine { border-color: var(--control-line); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 22%, transparent), var(--shadow-1); }
 .block:not(.mine) { background: var(--surface-2); }
 @media (hover: hover) { .block:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); } }
 .block.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ocean-35), var(--shadow-2); }
@@ -630,8 +639,10 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 @media (hover: hover) { .report-btn:hover:not(:disabled) { background: var(--bad-bg); border-color: var(--bad); } }
 .report { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px; border-radius: 8px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); color: var(--text-3); opacity: 0; transition: opacity .12s; flex: none; }
 .step:hover .report, .report:focus-visible, .report.has { opacity: 1; }
-@media (hover: hover) { .report:hover { background: var(--bad-bg); color: var(--bad); } }
-.report.has { background: var(--bad-bg); color: var(--bad); }
+/* open feedback is the warning family everywhere (the list, the page head, the requirement, the outline):
+   someone asked something, nothing is broken */
+@media (hover: hover) { .report:hover { background: var(--warn-bg); color: var(--warn); } }
+.report.has { background: var(--warn-bg); color: var(--warn); }
 .tab-count { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 999px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-strong); background: var(--bad-fill); color: var(--bad-ink); }
 .fb-tab { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 28px; align-items: start; }
 @media (max-width: 860px) { .fb-tab { grid-template-columns: 1fr; } }
@@ -960,6 +971,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .req-check.automated svg { color: var(--good); }
 .req-only { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .req-toggle { display: inline-flex; align-items: center; gap: 4px; font-weight: var(--fw-medium); color: var(--accent); margin-left: auto; }
+@media (hover: hover) { .req-toggle:hover { text-decoration: underline; text-underline-offset: 2px; } }
 .req-review { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: var(--fs-md); line-height: var(--lh-md); display: grid; gap: 8px; }
 /* wide: the text of a requirement at a reading measure on the left, its examples beside it (how to
    comply always stays in the left column, under why; without examples it is one column); the name above and the foot below span both. The last row
@@ -1023,13 +1035,15 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 /* on a phone code wraps, as in Source; wider, a block longer than its box scrolls inside itself with
    a faded edge on the side that has more (CodeBlock in Markdown.tsx) */
 @media (max-width: 760px) { .markdown pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
-.markdown pre.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.markdown pre.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
-.markdown pre.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.markdown pre code { padding: 0; background: none; }
+.markdown pre code { padding: 0; background: none; border: 0; }
+.markdown .md-code-frame { --fade-ground: var(--surface-2); border-radius: 8px; }
 .markdown blockquote { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--line-strong); color: var(--text-2); }
 .markdown hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
 .markdown a { color: var(--accent); }
+/* a link inside running text is underlined, in every look: colour alone does not tell it from the words
+   around it (in the dark look a link is about 2:1 from the text). Links that stand alone (the bar, card
+   titles, buttons, tabs, the way back) are not running text. */
+:is(p, dd, blockquote, figcaption, .markdown li, .rich-text li, .alert-desc) a:not(.btn, .chip, .tab, .card-link, .back, [role="tab"], [role="button"]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .markdown .md-link-words { text-decoration: underline dotted; text-underline-offset: 2px; }
 .markdown .md-image { color: var(--text-2); }
 .markdown .md-table { overflow-x: auto; }
@@ -1067,7 +1081,8 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .skills-empty svg { color: var(--text-3); flex: none; }
 .skill-kinds { margin: 8px 12px 0; align-self: flex-start; }
 .skill-kinds .seg-item { height: 26px; padding: 0 9px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.cat-item.withdrawn { opacity: .55; }
+/* a withdrawn skill is said by its word and icon, never by fading the row: its text stays readable */
+.cat-withdrawn { display: inline-flex; align-items: center; gap: 4px; }
 .source-link { align-self: flex-start; width: auto !important; }
 
 /* ---------- history ---------- */
@@ -1143,7 +1158,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
    the whole block; the arrow keys still go through all of them (tabAfterKey) */
 @media (max-width: 760px) {
   .cat-kinds-group { flex: 1 1 100%; }
-  .tabs.cat-kinds { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .tabs.cat-kinds { flex-wrap: wrap; overflow: visible; }
 }
 @media (min-width: 861px) { .skills-split { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); } }
 .skills-split .cat-detail > * { max-width: none; }
@@ -1330,9 +1345,14 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
 @media (prefers-reduced-motion: no-preference) { .skip-link { transition: transform .12s ease-out; } }
 .main-region:focus, .main-region main:focus { outline: none; }
 /* a strip with more to one side fades out on that side (data-fade, set by useScrollFade) */
-:is(.admin-nav, .tabs.cat-kinds)[data-fade="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
-:is(.admin-nav, .tabs.cat-kinds)[data-fade="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
-:is(.admin-nav, .tabs.cat-kinds)[data-fade="start end"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+/* a strip with more to one side fades out on that side: drawn over the strip by its frame (.fade-frame,
+   data-fade set by useScrollFade or CodeBlock), never as a mask on the strip, which would cut away the
+   focus ring of what inside it has the keyboard; what is focused is kept clear of the fade (scroll-padding) */
+.fade-frame { position: relative; min-width: 0; }
+.fade-frame[data-fade~="start"]::before, .fade-frame[data-fade~="end"]::after { content: ""; position: absolute; top: 1px; bottom: 1px; width: 32px; z-index: 2; pointer-events: none; }
+.fade-frame[data-fade~="start"]::before { left: 0; background: linear-gradient(to left, transparent, var(--fade-ground, var(--bg))); }
+.fade-frame[data-fade~="end"]::after { right: 0; background: linear-gradient(to right, transparent, var(--fade-ground, var(--bg))); }
+.fade-frame > :is(.admin-nav, .tabs, pre) { scroll-padding-inline: 40px; }
 
 /* ---------- admin: tiles, activity, system, members (G2) ---------- */
 /* a tile's split in words under its label ("6 overdue · 5 due") */

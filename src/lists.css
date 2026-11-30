@@ -101,7 +101,7 @@
 .results-foot .pager { margin: 0; }
 
 .filter-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
-.filter-chip { display: inline-flex; align-items: center; gap: 5px; flex: none; max-width: 100%; min-height: 30px; padding: 3px 8px 3px 11px; border-radius: 999px; border: 1px solid var(--ocean-35); background: var(--accent-soft); color: var(--text); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.filter-chip { display: inline-flex; align-items: center; gap: 5px; flex: none; max-width: 100%; min-height: 30px; padding: 3px 8px 3px 11px; border-radius: 999px; border: 1px solid var(--control-line); background: var(--accent-soft); color: var(--text); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
 @media (hover: hover) { .filter-chip:hover { border-color: var(--accent); } }
 .filter-chip svg { flex: none; color: var(--accent); }
 .filter-chip-key { color: var(--text-2); font-weight: var(--fw-medium); }

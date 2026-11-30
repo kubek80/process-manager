@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SERVICE_TOKENS,
+import { SERVICE_TOKENS, LANE_TOKENS,
   ALL_PROPERTIES, ALIKE, BAR, warningCount, warningsText, cleanLook, COLOR_PARTS, FONT_FAMILY, FONT_PROPERTY, seenWithout, STATE_PARTS, TOKENS, confusion, contrast, DEFAULT_NAME, derive, distance, FILL_MIN, inkOn, isDark, kindsAlikeText, lookProblems, lookProperties, luminance, mix, nameOf, SEMANTIC, underlineLinks,
   PALETTES, readable, SURFACES, tidyLook,
 } from "../theme";
@@ -54,15 +54,16 @@ describe("the readable variant of a colour", () => {
 
 describe("the derived tokens", () => {
   it("leave every part that was not chosen to the default look in CSS", () => {
-    expect(derive({})).toEqual({ tokens: { light: {}, dark: {} }, colors: [], kindsAlike: [], kindsAlikeToColourBlind: [] });
+    expect(derive({})).toEqual({ tokens: { light: {}, dark: {} }, colors: [], kindsAlike: [], kindsAlikeToColourBlind: [], workedOut: [] });
     expect(derive({ name: "Acme", brand: "nope" }).colors).toEqual([]);
   });
   it("give the brand colour a readable accent, its ink and a soft tint in both themes", () => {
     const d = derive({ brand: "#facc15" });
     for (const mode of ["light", "dark"] as const) {
       const t = d.tokens[mode], s = SURFACES[mode];
-      // a chosen brand can move the colour of services too, which is worked out from it (serviceColor)
-      expect(Object.keys(t).sort()).toEqual([...TOKENS.brand, ...SERVICE_TOKENS].sort());
+      // a chosen brand can move what is worked out from it: the colour of services (serviceColor), the
+      // lanes of the map (laneColors) and the controls' line, which also holds on the brand's tint
+      expect(Object.keys(t).sort()).toEqual([...TOKENS.brand, ...SERVICE_TOKENS, ...LANE_TOKENS, "control-line"].sort());
       expect(min(t.accent, [s.bg, s.surface, s.surface2, t["accent-soft"]])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(t["accent-ink"], t["accent-fill"])).toBeGreaterThanOrEqual(4.5);
     }
@@ -102,7 +103,7 @@ describe("the derived tokens", () => {
     expect(p["--theme-light-accent"]).toBe("#0369a1");
     expect(p["--theme-dark-accent"]).toMatch(/^#[0-9a-f]{6}$/);
     expect(p["--theme-light-kind-process"]).toBe("initial");
-    expect(ALL_PROPERTIES).toHaveLength(2 * (Object.values(TOKENS).flat().length + SERVICE_TOKENS.length) + 1);
+    expect(ALL_PROPERTIES).toHaveLength(2 * (Object.values(TOKENS).flat().length + SERVICE_TOKENS.length + LANE_TOKENS.length) + 1);
     for (const t of ["--theme-light-ocean-35", "--theme-dark-sky-10", "--theme-light-text", "--theme-dark-bar", "--theme-light-search-mark", "--theme-dark-quiet"]) expect(ALL_PROPERTIES).toContain(t);
     expect(p[FONT_PROPERTY]).toBe("initial");
     expect(lookProperties({ font: "inter" })[FONT_PROPERTY]).toBe(FONT_FAMILY.inter);
@@ -151,9 +152,12 @@ describe("fills, warnings and adjustments people can see", () => {
     expect(derive({}).kindsAlike).toEqual([]);
     expect(kindsAlikeText(["dark"])).toBe("Patterns and standards will be hard to tell apart in the dark look: their marks and tags have nearly the same colour. Choose colours further apart.");
   });
-  it("underlines links when the brand colour is nearly grey", () => {
+  it("underlines every link when the brand is nearly grey, or when links are too close to the text in either theme", () => {
     for (const g of ["#808080", "#334155", "#0b1f3a"]) expect(underlineLinks({ brand: g }), g).toBe(true);
-    for (const c of ["#4f46e5", "#2b4c7e", "#facc15"]) expect(underlineLinks({ brand: c }), c).toBe(false);
+    // a navy as dark as the ink (1.05:1 in the light look), a yellow-green and a yellow as light as the dark look's text
+    for (const c of ["#0a1433", "#c6f25a", "#f6e05e", "#facc15"]) expect(underlineLinks({ brand: c }), c).toBe(true);
+    // the default look (2.15:1 in the dark look), Lagoon and an indigo: links in running text are underlined anyway (styles.css)
+    for (const c of ["#4f46e5", "#2b4c7e", "#0369a1"]) expect(underlineLinks({ brand: c }), c).toBe(false);
     expect(underlineLinks({})).toBe(false);
   });
 });
@@ -225,7 +229,7 @@ describe("buttons and states", () => {
       for (const mode of ["light", "dark"] as const) {
         const t = d.tokens[mode], s = SURFACES[mode];
         const bgs = mode === "dark" ? [s.bg, s.surface, s.surface2, ...BAR] : [s.bg, s.surface, s.surface2];
-        expect(Object.keys(t).sort()).toEqual([...TOKENS.mainButton, ...TOKENS.otherButtons, ...STATE_PARTS.flatMap((p) => TOKENS[p]), ...SERVICE_TOKENS].sort());
+        expect(Object.keys(t).sort()).toEqual([...new Set([...TOKENS.mainButton, ...TOKENS.otherButtons, ...STATE_PARTS.flatMap((p) => TOKENS[p]), ...SERVICE_TOKENS, ...LANE_TOKENS, "control-line"])].sort());
         expect(contrast(t["action-ink"], t["action-fill"]), `${c} ${mode}`).toBeGreaterThanOrEqual(4.5);
         expect(contrast(t["action-fill"], s.surface), `${c} ${mode}`).toBeGreaterThanOrEqual(FILL_MIN);
         expect(min(t["action-other"], [...bgs, t["action-other-soft"]]), `${c} ${mode}`).toBeGreaterThanOrEqual(4.5);
@@ -303,7 +307,10 @@ describe("how many warnings a look has", () => {
     expect(warningCount(derive({}))).toBe(0);
     // a red brand looks like problems, and like warnings in Earth, the orange of the default look
     expect(warningCount(derive({ brand: "#dc2626" }))).toBe(2);
-    expect(warningCount(derive({ process: "#0369a1", standard: "#0284c7" }))).toBe(1);
+    // two blue kinds: alike, and on the map the steps drawn in them (and the lanes) are said too
+    const blue = derive({ process: "#0369a1", standard: "#0284c7" });
+    expect(warningCount(blue)).toBe(1 + blue.workedOut.length);
+    expect(blue.workedOut.join(" ")).toContain("On the map, steps such as “Review” and “Sub-pattern” will look alike");
     const careless = derive({ mainButton: "#be123c", otherButtons: "#e11d48", success: "#ca8a04", warning: "#d97706", problem: "#dc2626", info: "#b45309" });
     expect(warningCount(careless)).toBe(careless.colors.reduce((n, c) => n + c.warnings.length, 0));
     expect(warningCount(careless)).toBeGreaterThan(4);

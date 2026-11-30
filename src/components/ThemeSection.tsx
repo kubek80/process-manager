@@ -206,6 +206,10 @@ function ThemeEditor({ saved, onSaved, processes, standards }: { saved: SavedLoo
             {derived.kindsAlikeToColourBlind.length > 0 && (
               <p className="color-note warn" role="status" tabIndex={-1}><TriangleAlert size={14} aria-hidden="true" /><span>{kindsAlikeToColourBlindText(derived.kindsAlikeToColourBlind)}</span></p>
             )}
+            {/* what is worked out from these colours: the colour of services, the map's steps and lanes */}
+            {derived.workedOut.map((w) => (
+              <p key={w} className="color-note warn worked-out" role="status" tabIndex={-1}><TriangleAlert size={14} aria-hidden="true" /><span>{w}</span></p>
+            ))}
           </section>
 
           <section className="theme-group" aria-labelledby="theme-buttons">
