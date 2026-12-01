@@ -84,4 +84,4 @@
 /* a link in rich text or Markdown leaves the portal: the same visible mark as the request button */
 a.leaves .leave-mark { display: inline; vertical-align: -1px; margin-left: 2px; }
 /* what only paper shows (a request form's address in words) */
-.print-only { display: none; }
+.print-only, .print-only-block { display: none; }

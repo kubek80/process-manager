@@ -143,7 +143,8 @@ test("Download saves the version shown; a formatted skill is read at its full le
   await panel.locator(".skill-extra textarea").fill("Round one: download the version shown.");
   await panel.getByRole("button", { name: "Save to the published skill" }).click();
   await expect(panel.locator(".skill-version select")).toContainText(`${before + 1} (latest)`);
-  await expect(panel.getByRole("link", { name: "Download" })).toHaveAttribute("href", "/api/skills/process-publish-internal-library/download");
+  // always the version shown, also the latest
+  await expect(panel.getByRole("link", { name: "Download" })).toHaveAttribute("href", `/api/skills/process-publish-internal-library/download?version=${before + 1}`);
   await panel.locator(".skill-version select").selectOption(String(before));
   const older = panel.getByRole("link", { name: `Download version ${before}` });
   await expect(older).toHaveAttribute("href", `/api/skills/process-publish-internal-library/download?version=${before}`);
@@ -172,7 +173,8 @@ test("Admin › Skills: the skill in the address stays open while the search fil
   expect(await page.locator(".cat-list-bar .search").evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe("none");
   // still the GCP skill, as the address says; the list says it is not among the results
   await expect(panel.locator(".skill-head h2")).toHaveText("Pattern: Request a GCP project");
-  await expect(page).toHaveURL(/#\/admin\/skills\/process-request-gcp-project$/);
+  // the search is in the address too, so a link shows the same
+  await expect(page).toHaveURL(/#\/admin\/skills\/process-request-gcp-project\?q=logging$/);
   await expect(page.locator(".skill-not-listed")).toHaveText("“Pattern: Request a GCP project”, the one shown, is not among the results for “logging”.");
   // the counts are of what matches; the line sits right under them
   const kinds = page.getByRole("group", { name: "Kind" });
@@ -185,7 +187,7 @@ test("Admin › Skills: the skill in the address stays open while the search fil
   await page.getByPlaceholder("Search skills").fill("logging");
   // choosing a result opens it and puts it in the address
   await page.locator(".cat-item", { hasText: "Review: Secure logging" }).click();
-  await expect(page).toHaveURL(/#\/admin\/skills\/review-secure-logging$/);
+  await expect(page).toHaveURL(/#\/admin\/skills\/review-secure-logging\?q=logging$/);
   await expect(page.locator(".skill-not-listed")).toHaveCount(0);
 });
 

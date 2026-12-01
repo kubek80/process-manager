@@ -213,7 +213,8 @@ test("the search of a list stays with that list, for readers and in Admin", asyn
   await open(page, "/teams");
   await search.fill("team");
   await page.locator(".cat-item", { hasText: "DNS team" }).click();
-  await expect(page).toHaveURL(/#\/teams\/teams\/dns-team$/);
+  // a reader's search is in the address with the entry, so a link shows the same
+  await expect(page).toHaveURL(/#\/teams\/teams\/dns-team\?q=team$/);
   await expect(search).toHaveValue("team");
   await to(`#/teams/teams/${other.id}`); // another entry of the same list, by its address
   await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText(other.name);
@@ -226,9 +227,10 @@ test("the search of a list stays with that list, for readers and in Admin", asyn
   await expect(page).toHaveURL(/#\/tools$/);
   await expect(search).toHaveValue("");
   await search.fill("terra");
-  await page.goBack(); // Back to the pillars
+  await page.goBack(); // Back to the pillars, with the search they had: it is in their address
   await expect(tabs(page).filter({ hasText: /^Pillars/ })).toHaveAttribute("aria-selected", "true");
-  await expect(search).toHaveValue("");
+  await expect(page).toHaveURL(/#\/teams\/pillars\?q=core$/);
+  await expect(search).toHaveValue("core");
   // Admin's two entries
   await open(page, "/admin/teams");
   await search.fill("team");

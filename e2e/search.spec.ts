@@ -346,7 +346,8 @@ test("services are no results, but a search names those its words find, linked, 
   await signIn(page, SAM);
   await open(page, "/search?q=firewall");
   const aside = page.locator(".search-services");
-  await expect(aside).toHaveText("2 services match “firewall”: CDN configuration change and Firewall rule change. A service is work another team does for you when you ask.");
+  // those found by their name first, then the rest
+  await expect(aside).toHaveText("2 services match “firewall”: Firewall rule change and CDN configuration change. A service is work another team does for you when you ask.");
   await expect(aside.getByRole("link", { name: "Firewall rule change" })).toHaveAttribute("href", "#/service/firewall-rule-change");
   // not a result: no standard or pattern, and no "Nothing found… try another word" beside the services
   await expect(page.locator("p.list-count")).toHaveText("No standard or pattern for “firewall”");

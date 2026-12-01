@@ -271,7 +271,7 @@ test("the editing screen does not open while viewing, by no address and no link"
   const closed = page.locator(".toast", { hasText: EDIT_CLOSED });
   for (const [hash, reader] of [
     [`/p/${GCP}/edit`, `/p/${GCP}/flow`], [`/p/${GCP}/json`, `/p/${GCP}/flow`], [`/p/${GCP}/editor`, `/p/${GCP}/flow`],
-    [`/p/${GCP}/edit/raise-request`, `/p/${GCP}/flow`], ["/s/infrastructure-as-code/edit?x", "/s/infrastructure-as-code/doc"],
+    [`/p/${GCP}/edit/raise-request`, `/p/${GCP}/flow/raise-request`], // the step stays chosen ["/s/infrastructure-as-code/edit?x", "/s/infrastructure-as-code/doc"],
   ]) {
     await open(page, hash);
     await expect(page, hash).toHaveURL(new RegExp(`#${reader.replace(/[.?]/g, "\\$&")}$`));

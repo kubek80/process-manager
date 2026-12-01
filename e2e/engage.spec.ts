@@ -288,10 +288,10 @@ test.describe("sharing", () => {
   test("the link with its copy icon, “Copy link and title” and Email; no Slack or Google Chat", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await signIn(page, SAM);
-    await open(page, `/p/${ID}/flow/approve-budget`); // a step is open: the link is still to the process itself
+    await open(page, `/p/${ID}/flow/approve-budget`); // a step is open: the link is to what is on screen, the step too
     await page.getByRole("button", { name: "Share" }).click();
     const dialog = page.getByRole("dialog", { name: `Share “${TITLE}”` });
-    const url = `http://127.0.0.1:8090/#/p/${ID}`;
+    const url = `http://127.0.0.1:8090/#/p/${ID}/flow/approve-budget`;
     await expect(dialog.getByRole("textbox", { name: "Link" })).toHaveValue(url);
     const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
 
@@ -353,7 +353,7 @@ test.describe("sharing", () => {
     const device = dialog.getByRole("button", { name: /^Share…/ });
     await device.click();
     const shared = () => page.evaluate(() => (window as unknown as { shared: ShareData[] }).shared);
-    expect(await shared()).toEqual([{ title: TITLE, text: SUMMARY, url: `http://127.0.0.1:8090/#/p/${ID}` }]);
+    expect(await shared()).toEqual([{ title: TITLE, text: SUMMARY, url: `http://127.0.0.1:8090/#/p/${ID}/flow` }]);
     await expect(dialog.getByRole("status")).toHaveText("");
 
     // the person closes the share sheet without choosing: nothing to say
@@ -379,11 +379,11 @@ test.describe("sharing", () => {
     const dialog = page.getByRole("dialog", { name: "Share “Secure logging”" });
     await dialog.getByRole("button", { name: "Copy link", exact: true }).click();
     const field = dialog.getByRole("textbox", { name: "Text to copy" });
-    await expect(field).toHaveValue("http://127.0.0.1:8090/#/s/secure-logging");
+    await expect(field).toHaveValue("http://127.0.0.1:8090/#/s/secure-logging/doc");
     await expect(field).toBeFocused();
     await expect(dialog).toContainText("Your browser did not allow copying.");
     await expect(dialog.getByRole("status")).toHaveText("");
     await dialog.getByRole("button", { name: /^Copy link and title/ }).click();
-    await expect(field).toHaveValue("Secure logging · Pattern Catalog\nhttp://127.0.0.1:8090/#/s/secure-logging");
+    await expect(field).toHaveValue("Secure logging · Pattern Catalog\nhttp://127.0.0.1:8090/#/s/secure-logging/doc");
   });
 });

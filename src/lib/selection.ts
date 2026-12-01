@@ -25,11 +25,14 @@ export function useSelectedItem(item: string | undefined, address: (id: string |
   const opened = useRef<string | null>(null);
 
   // the address has caught up, or was changed by Back, a link or a typed address
+  const hadItem = useRef(item);
   useEffect(() => {
     setChosen(undefined);
     if (!item) opened.current = null;
+    const closed = !item && !!hadItem.current;
+    hadItem.current = item;
     // closed by Back (the panel that had the keyboard is gone): the keyboard goes to the page's heading, never the body
-    if (!item) requestAnimationFrame(() => {
+    if (closed) requestAnimationFrame(() => {
       if (document.activeElement && document.activeElement !== document.body) return;
       const h1 = document.querySelector<HTMLElement>(".edit-bar h1, main h1, #main h1");
       if (!h1) return;

@@ -323,8 +323,13 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     setQHere(v); searchSays.current = v;
     if (!editor && (routeQ ?? "") !== v) readerAt(keyRef.current, selectedRef.current, v);
   };
-  // Back, Forward or a link with another search: the box follows the address
-  useEffect(() => { if (!editor && (routeQ ?? "") !== searchSays.current) { setQHere(routeQ ?? ""); searchSays.current = routeQ ?? ""; } }, [routeQ]); // eslint-disable-line react-hooks/exhaustive-deps
+  // an address with a search: the box follows it; an address of another entry of the same list without
+  // one: the search stays with the list (searchStays) and is put back into the address, in place
+  useEffect(() => {
+    if (editor) return;
+    if (routeQ) { if (routeQ !== searchSays.current) { setQHere(routeQ); searchSays.current = routeQ; } return; }
+    if (searchSays.current.trim() && (!routeList || routeList === keyRef.current)) readerAt(keyRef.current, routeId ?? null, searchSays.current);
+  }, [routeQ, routeId, routeList]); // eslint-disable-line react-hooks/exhaustive-deps
   const typingAny = useTyping(".cat-detail");
   const issues = validateCatalog(clean);
   const issuesShown = useRef(issues);

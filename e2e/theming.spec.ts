@@ -218,7 +218,7 @@ test("name, colours and logo: the preview follows before saving; saved, everyone
   await sam.page.goto("/#/s/secure-logging/doc");
   await sam.page.getByRole("button", { name: "Share" }).click();
   await sam.page.getByRole("dialog", { name: "Share “Secure logging”" }).getByRole("button", { name: /^Copy link and title/ }).click();
-  expect(await sam.page.evaluate(() => navigator.clipboard.readText())).toBe(`Secure logging · Acme Ways of Working\n${BASE}/#/s/secure-logging`);
+  expect(await sam.page.evaluate(() => navigator.clipboard.readText())).toBe(`Secure logging · Acme Ways of Working\n${BASE}/#/s/secure-logging/doc`);
   // nothing is fetched from another host, and the policy refuses nothing
   expect([...hosts].filter((h) => h !== "127.0.0.1:8090")).toEqual([]);
   expect(samCsp).toEqual([]);

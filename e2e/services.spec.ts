@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { ALEX, CSRF, DANA, SAM, navigate, open, openEditor, outline, pickKind, publish, readCatalog, signIn, watchErrors } from "./helpers";
+import { ALEX, CSRF, DANA, SAM, navigate, open, openEditor, outline, pickKind, publish, readCatalog, signIn, unfold, watchErrors } from "./helpers";
 // @ts-expect-error a module of the scripts, without types
 import { db } from "../scripts/env.mjs";
 
@@ -258,7 +258,7 @@ test("the find boxes of a long chooser: under the field's label, by other name a
   // more than eight services and architectures, added through the API
   const added = await changeLists(request, (c) => {
     for (let i = 1; i <= 4; i++) c.services.push({ id: `${PREFIX}find-${i}`, name: `Find demo ${i}`, team: "dns-team", form: `https://forms.example.com/find-${i}` });
-    c.services.push({ id: `${PREFIX}find-pentest`, name: "Security assessment demo", alsoCalled: ["pentest demo"], team: "security", form: "https://forms.example.com/assess" });
+    c.services.push({ id: `${PREFIX}find-pentest`, name: "Security assessment demo", alsoCalled: ["zz audit"], team: "security", form: "https://forms.example.com/assess" });
     for (let i = 1; i <= 4; i++) c.patterns.push({ id: `find-arch-${i}`, name: `Find architecture ${i}`, ...(i === 1 ? { alsoCalled: ["FAD"] } : {}) });
   });
   expect(added.ok(), await added.text()).toBeTruthy();
@@ -282,7 +282,7 @@ test("the find boxes of a long chooser: under the field's label, by other name a
     // by an other name, with the keyboard
     const find = field.getByRole("searchbox", { name: "Find a service" });
     await find.focus();
-    await page.keyboard.type("pentest");
+    await page.keyboard.type("zz audit");
     await expect(field.locator(".find-count")).toHaveText(/^1 of \d+$/);
     await expect(field.locator("select option:not([value=''])")).toHaveText(["Security assessment demo"]);
     await page.keyboard.press("Tab");
@@ -297,8 +297,9 @@ test("the find boxes of a long chooser: under the field's label, by other name a
     await expect(find).toHaveValue("");
     // the architectures: by an other name, the chosen ones first
     await outline(page, "About");
+    await unfold(page, "Architectures");
     const archFind = page.getByRole("searchbox", { name: "Find an architecture" });
-    await archFind.scrollIntoViewIfNeeded();
+    await expect(archFind).toBeVisible();
     await archFind.fill("fad");
     const chips = page.getByRole("group", { name: "Architectures" }).locator(".chip");
     await expect(chips).toHaveText(["Find architecture 1"]);
