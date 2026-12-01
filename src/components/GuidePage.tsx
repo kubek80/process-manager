@@ -537,7 +537,7 @@ export function GuidePage() {
           <ProcessPicture className="guide-fig" process={patternSkillFlow} caption="A pattern written once becomes a skill the engineer keeps in the repository; the assistant then does the person's steps and says who does the others." />
           <h3 className="guide-h3">What a skill looks like</h3>
           <p>The start of the skill of a sample pattern, shortened, as the Skills tab shows it formatted:</p>
-          <div className="guide-skill-example skill-content skill-formatted"><MarkdownText text={SKILL_EXAMPLE} base={4} frontMatter /></div>
+          <div className="guide-skill-example"><MarkdownText text={SKILL_EXAMPLE} base={4} frontMatter /></div>
           <h3 className="guide-h3">The workbench’s tips</h3>
           <p>What the skill workbench may suggest, and the field each tip leads to. They are tips, never something to fix.</p>
           <table className="guide-table guide-tips">

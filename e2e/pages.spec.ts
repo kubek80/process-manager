@@ -356,7 +356,7 @@ test("a pattern prints as a document: no bar or controls, “Before you start”
   await expect(page.locator(".list-view .step .step-body")).toHaveCount(gcp.steps.length);
   for (const body of await page.locator(".list-view .step .step-body").all()) await expect(body).toBeVisible();
   // the last line: which process, which version, when its content changed, when and from where it was printed
-  await expect(page.locator(".print-foot")).toHaveText(/^Request a GCP project · Version \d+ · content changed \d{4}-\d\d-\d\d · printed \d{4}-\d\d-\d\d \d\d:\d\d from http:\/\/127\.0\.0\.1:8090\/#\/p\/request-gcp-project/);
+  await expect(page.locator(".print-foot")).toHaveText(/^Request a GCP project · Version \d+ · (first published \d{4}-\d\d-\d\d · )?content changed \d{4}-\d\d-\d\d · (last reviewed \d{4}-\d\d-\d\d · )?printed \d{4}-\d\d-\d\d \d\d:\d\d from http:\/\/127\.0\.0\.1:8090\/#\/p\/request-gcp-project/);
   // always light, whatever the theme
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(255, 255, 255)");
   // back on the screen: the map again, no last line
@@ -380,7 +380,7 @@ test("a standard prints every requirement, whatever level is chosen on the scree
   await expect(page.locator(".req")).toHaveCount(all);
   await expect(page.locator(".req-bar")).toBeHidden();
   await expect(page.locator(".standard-intro")).toBeVisible();
-  await expect(page.locator(".print-foot")).toHaveText(/^Secure logging · Version \d+ · content changed \d{4}-\d\d-\d\d · printed /);
+  await expect(page.locator(".print-foot")).toHaveText(/^Secure logging · Version \d+ · first published \d{4}-\d\d-\d\d · content changed \d{4}-\d\d-\d\d · last reviewed \d{4}-\d\d-\d\d · printed /);
   await page.emulateMedia({ media: "screen" });
   await expect.poll(() => page.locator(".req").count()).toBeLessThan(all);
 });

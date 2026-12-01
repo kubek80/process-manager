@@ -14,9 +14,14 @@
  */
 
 /** Finds a control for a moment (it may be drawn a little later) and gives it the keyboard. */
-export function focusSoon(find: () => HTMLElement | null | undefined, options: { scroll?: boolean; tries?: number } = {}) {
+export function focusSoon(find: () => HTMLElement | null | undefined, options: { scroll?: boolean; tries?: number;
+  /** Give up when the person put the keyboard on another field meanwhile (never take it back from them). */
+  unlessMoved?: boolean } = {}) {
   let tries = options.tries ?? 20;
+  const from = typeof document !== "undefined" ? document.activeElement : null;
   const attempt = () => {
+    const now = document.activeElement;
+    if (options.unlessMoved && now && now !== from && now !== document.body && now.isConnected) return;
     const el = find();
     if (!el || !el.isConnected) { if (tries-- > 0) setTimeout(attempt, 30); return; }
     el.focus({ preventScroll: !options.scroll });

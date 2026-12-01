@@ -457,7 +457,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     addedHere.current.set(newId, selected ?? current?.id ?? null);
     setSelected(newId); setAdding(false); setNewName(""); setQ("");
     // the new entry's Name takes the keyboard (the box it was typed in is gone)
-    focusSoon(() => document.querySelector<HTMLElement>('.cat-detail [data-field="name"]'));
+    focusSoon(() => document.querySelector<HTMLElement>('.cat-detail [data-field="name"]'), { unlessMoved: true });
     announce(`${newName.trim()} added. Fill in its details below.`);
   };
   const switchTo = (k: Key) => { setKey(k); setSelected(null); setAdding(false); setQ(""); };

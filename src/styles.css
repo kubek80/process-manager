@@ -1426,3 +1426,8 @@ html { scroll-padding-top: calc(var(--stuck-top, 56px) + 8px); scroll-padding-bo
 button.improve-skill { background: none; border: 0; padding: 0; font: inherit; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; cursor: not-allowed; }
 /* Admin › Skills: the order, beside the search and the kind */
 .skill-order { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--text-2); }
+/* the Guide's example of a skill and its list of tips: within the column, words wrap */
+.guide-skill-example { max-width: 100%; min-width: 0; overflow: hidden; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.guide-tips { width: 100%; table-layout: fixed; }
+.guide .guide-tips td, .guide .guide-tips th { white-space: normal; width: auto; overflow-wrap: anywhere; vertical-align: top; text-align: left; }
+.guide .guide-tips th:first-child { width: 55%; }
