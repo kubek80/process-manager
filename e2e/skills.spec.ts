@@ -207,7 +207,8 @@ test("Admin › Skills: the order box stays inside the list with its label on on
     expect(label.height).toBeLessThanOrEqual(select.height + 1);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByLabel("Order").selectOption("updated");
+  // by its place, not its label: a skill may be named "Order …"
+  await page.locator(".skill-order select").selectOption("updated");
   await expect(page).toHaveURL(/#\/admin\/skills\/[a-z0-9-]+\?sort=updated$/);
 });
 
