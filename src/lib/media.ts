@@ -60,6 +60,16 @@ export function usePrinting(): boolean {
  * from a newer one. e.g. "Request a GCP project · Version 3 · content changed 2026-11-13 ·
  * printed 2026-11-20 10:04 from https://…/#/p/request-gcp-project".
  */
+/**
+ * What a document's page prints: what is on screen. The Skills tab prints the skill (or review agent)
+ * shown, Feedback prints the feedback; the map and the checklist print the checklist (the steps in
+ * order, which paper can hold), the requirements the requirements.
+ */
+export function printedView<T extends string>(kind: "process" | "standard", tab: T): "steps" | "doc" | "skills" | "feedback" {
+  if (tab === "skills" || tab === "feedback") return tab as "skills" | "feedback";
+  return kind === "process" ? "steps" : "doc";
+}
+
 export function printedLine(o: { title: string; version?: number; changed?: string; printedAt: Date | string; address?: string }): string {
   return [
     o.title || "(no name yet)",

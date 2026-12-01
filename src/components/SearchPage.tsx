@@ -3,7 +3,7 @@ import { Blend, CircleHelp, ConciergeBell, SearchX, Sparkles, Type } from "lucid
 import type { FeedbackByTarget, Process, Standard } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { useEngagement } from "../lib/engagement";
-import { pageOf, sizeOf, useListView, usePageSize } from "../lib/paging";
+import { DEFAULT_PAGE_SIZE, pageOf, sizeOf, useListView, usePageSize } from "../lib/paging";
 import { useProfile, useRemembered } from "../lib/profile";
 import { canDraft, canManage, useMe, usePerms } from "../lib/session";
 import { sortOf, sortResults, type MetaByKind, type SortKey } from "../lib/sorting";
@@ -106,7 +106,8 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
   const size = route.size ? sizeOf(route.size) : mySize;
   const sort: SortKey = sortOf(route.sort);
   // what stays in the address when something else changes: the page size and the order
-  const keep = { ...(route.size ? { size: route.size } : {}), ...(sort ? { sort } : {}) };
+  // (the size the person sees, whenever it is not the built-in one, so that a page number means the same to everyone)
+  const keep = { ...(size !== DEFAULT_PAGE_SIZE ? { size } : {}), ...(sort ? { sort } : {}) };
   // who may change it, if only as a draft (a member of its platform or practice), sees whether it needs fixing
   const mayEdit = (kind: "process" | "standard", d: Process | Standard) => canDraft(perms, kind, d);
   const manages = (kind: "process" | "standard", d: Process | Standard) => canManage(perms, kind, d);
@@ -228,12 +229,16 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
     go({ page: "search", q, ...filters, pageNo: p, size, ...(sort ? { sort } : {}), ...modeParam });
     toResults(results.current);
   };
+  // a page number past the end is put right in place
+  useEffect(() => {
+    if (route.pageNo && n > 0 && page.page !== route.pageNo) go({ page: "search", q, ...filters, ...keep, ...modeParam, ...(page.page > 1 ? { pageNo: page.page } : {}) }, { replace: true });
+  }, [route.pageNo, page.page, n]); // eslint-disable-line react-hooks/exhaustive-deps
   const changeSize = (s: number) => {
     setMySize(s);
     go({ page: "search", q, ...filters, size: s, ...(sort ? { sort } : {}), ...modeParam }, { replace: true });
   };
   // a new order starts again on the first page
-  const changeSort = (k: SortKey) => go({ page: "search", q, ...filters, ...(route.size ? { size: route.size } : {}), ...(k ? { sort: k } : {}), ...modeParam }, { replace: true });
+  const changeSort = (k: SortKey) => go({ page: "search", q, ...filters, ...(size !== DEFAULT_PAGE_SIZE ? { size } : {}), ...(k ? { sort: k } : {}), ...modeParam }, { replace: true });
 
   const ids = useMemo(() => ({ processIds: processes.map((p) => p.id), standardIds: standards.map((s) => s.id), catalog }), [processes, standards, catalog]);
   const usedBy = (id: string) => processes.filter((p) => Array.isArray(p.steps) && p.steps.some((s) => s && s.subProcessId === id)).length;

@@ -23,6 +23,7 @@ import { hasErrors, validateCatalog } from "../lib/validate";
 import { checkerSummary, issueText, listIssueField, listIssuePlace, refusalText } from "../lib/editing";
 import { focusWhenShown, useFieldMarks } from "../lib/fieldMarks";
 import { addressedList, searchStays, tabAfterKey } from "../lib/listTabs";
+import { Alert } from "./Alert";
 import { Field, IssueList, notify, unavailable, useScrollFade, whileViewing } from "./ui";
 import { onDemand } from "./OnDemand";
 import { listsStep } from "../lib/listsUndo";
@@ -236,10 +237,12 @@ const tidyCatalog = tidyLists;
  * editable it is Admin › Teams and Admin › Tools: one page and one draft of the one document of
  * the lists, whichever place it shows.
  */
-export function CatalogPage({ processes, standards, editable: editor, place: routePlace, list: routeList, id: routeId }: {
+export function CatalogPage({ processes, standards, editable: editor, place: routePlace, list: routeList, id: routeId, q: routeQ }: {
   processes: Process[]; standards: Standard[]; editable: boolean;
   /** The place, the list and the entry the address names (`#/teams/platforms/google-cloud`). */
   place?: ListPlace; list?: CatalogList; id?: string;
+  /** A reader's search, from the address (Admin's editing lists keep theirs on the page). */
+  q?: string;
 }) {
   const { catalog, version, save, reload } = useCatalog();
   const viewOnly = useChangeBlocked(); // viewing as somebody else: Save is unavailable, the changes stay
@@ -288,27 +291,40 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
       : addressedList<Key, ListPlace>(editor, routePlace ?? "teams", routeList, routeId, keyRef.current, (p) => PLACE_LISTS[p][0], placeOfList);
     if (!a) return;
     // the search belongs to the list: another list (another tab, the other place) starts without one
-    if (!searchStays(keyRef.current, a.list)) setQ("");
+    if (!searchStays(keyRef.current, a.list)) { setQHere(""); searchSays.current = ""; }
     setKeyHere(a.list); keyRef.current = a.list; setSelectedHere(a.id); if (editor) setAdding(false);
   }, [editor, routePlace, routeList, routeId]);
   const place = placeOfList(key);
   useEffect(() => { lastIn.current[placeOfList(key)] = { key, selected }; }, [key, selected]);
+  // a reader's search is in the address with the list and the entry (replaced in place, as the lists do)
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const readerAt = (list: Key, id: string | null, q: string) =>
+    go({ page: "catalog", list, ...(id ? { id } : {}), ...(q.trim() ? { q } : {}) }, { replace: true });
   const setKey = (k: Key) => {
     const moved = placeOfList(k) !== placeOfList(keyRef.current);
     setKeyHere(k); keyRef.current = k;
-    if (!editor) go({ page: "catalog", list: k }, { replace: true });
+    if (!editor) readerAt(k, null, searchSays.current);
     // Admin: the address follows the list shown, in place (no new step of the history; the page and
     // its one draft stay); going to a problem of the other place moves to that place's menu entry too
     else go({ page: "admin", section: "lists", ...(moved ? { place: placeOfList(k) } : {}), list: k }, { replace: true });
   };
   const setSelected = (id: string | null) => {
-    setSelectedHere(id);
+    setSelectedHere(id); selectedRef.current = id;
     // the address names the entry shown, so that a link or a reload shows it again
-    go(editor ? { page: "admin", section: "lists", list: keyRef.current, ...(id ? { id } : {}) } : { page: "catalog", list: keyRef.current, ...(id ? { id } : {}) }, { replace: true });
+    if (editor) go({ page: "admin", section: "lists", list: keyRef.current, ...(id ? { id } : {}) }, { replace: true });
+    else readerAt(keyRef.current, id, searchSays.current);
   };
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
-  const [q, setQ] = useState("");
+  const [q, setQHere] = useState(editor ? "" : routeQ ?? "");
+  const searchSays = useRef(q);
+  const setQ = (v: string) => {
+    setQHere(v); searchSays.current = v;
+    if (!editor && (routeQ ?? "") !== v) readerAt(keyRef.current, selectedRef.current, v);
+  };
+  // Back, Forward or a link with another search: the box follows the address
+  useEffect(() => { if (!editor && (routeQ ?? "") !== searchSays.current) { setQHere(routeQ ?? ""); searchSays.current = routeQ ?? ""; } }, [routeQ]); // eslint-disable-line react-hooks/exhaustive-deps
   const typingAny = useTyping(".cat-detail");
   const issues = validateCatalog(clean);
   const issuesShown = useRef(issues);
@@ -350,12 +366,17 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   // readers: the teams under their domain, tribe and pillar, when the lists have pillars
   const sections = !editor && key === "teams" && (draft.pillars ?? []).length > 0 ? teamSections(draft, shown) : null;
   const first = sections ? sections[0]?.groups[0]?.teams[0] as Row | undefined : shown[0];
-  const current = adding ? undefined : rows.find((r) => r.id === selected) ?? first;
-  // the entry in the address is gone (an Undo took back its adding, another list's change): the
-  // address follows what is shown, in place
+  // an entry the address names that is not in the list (never was, was removed, a typo) is said, with
+  // the list, and nothing is chosen in its place; one this page added, taken back by Undo, returns
+  // to the entry shown before the add
+  const missing = !adding && !!selected && !rows.some((r) => r.id === selected);
+  const current = adding ? undefined : selected ? rows.find((r) => r.id === selected) : first;
+  const addedHere = useRef(new Map<string, string | null>());
   useEffect(() => {
-    if (!adding && selected && current && current.id !== selected && !rows.some((r) => r.id === selected)) setSelected(current.id);
-  }, [adding, selected, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!missing || !selected || !addedHere.current.has(selected)) return;
+    const before = addedHere.current.get(selected) ?? null;
+    setSelected(before && rows.some((r) => r.id === before) ? before : first?.id ?? null);
+  }, [missing, selected]); // eslint-disable-line react-hooks/exhaustive-deps
   // standards before patterns (KIND_ORDER), as wherever the two stand side by side
   const allUses = current ? sortByKind(usesOf(key, current.id, docs)) : [];
   // a never-published document is a draft as much as unpublished changes are: counted and marked so
@@ -365,6 +386,9 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const draftCount = neverPublished.length + (drafted?.by.length ?? 0) + (drafted?.hidden ?? 0);
   // what uses it in words, for its heading and for why it cannot go: "1 pattern and 1 draft"
   const usedWords = [countOf(uses), draftCount ? `${draftCount} ${draftCount === 1 ? "draft" : "drafts"}` : ""].filter(Boolean).join(" and ");
+  // used only by published versions whose working drafts (which the person may see) no longer use it:
+  // publishing those changes frees it
+  const publishFirst = uses.length > 0 && !draftCount && uses.every((u) => (drafted?.dropped ?? []).some((x) => x.id === u.process.id && x.kind === ("requirements" in u.process ? "standard" : "process")));
   // only drafts the person cannot see: nothing they can change themselves
   const onlyHidden = !!drafted?.hidden && draftCount === drafted.hidden && !uses.length;
   // the teams of a tribe, the tribes of a domain, as the lists now have them
@@ -397,6 +421,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   const add = () => {
     if (!slugify(newName) || takenBy) return;
     setRows([...rows, { id: newId, name: newName.trim() }]);
+    addedHere.current.set(newId, selected ?? current?.id ?? null);
     setSelected(newId); setAdding(false); setNewName(""); setQ("");
     // the new entry's Name takes the keyboard (the box it was typed in is gone)
     focusSoon(() => document.querySelector<HTMLElement>('.cat-detail [data-field="name"]'));
@@ -559,7 +584,10 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                 // Undo and Redo bring the entry they touched into view in its place, and say what they did
                 const st = listsStep(dir, before, after);
                 if (!st) { announce(steppedMessage(dir)); return; }
-                if ((Object.keys(KINDS) as Key[]).includes(st.list as Key) && st.id) { setKey(st.list as Key); setSelected(st.id); setAdding(false); }
+                // an add taken back returns to the entry that was shown before the add
+                const back = st.gone && addedHere.current.has(st.gone) ? addedHere.current.get(st.gone) ?? null : null;
+                const to = back && ((after[st.list] ?? []) as Row[]).some((r) => r.id === back) ? back : st.id;
+                if ((Object.keys(KINDS) as Key[]).includes(st.list as Key) && to) { setKey(st.list as Key); setSelected(to); setAdding(false); }
                 announce(st.sentence);
               }} />
           </div>
@@ -641,6 +669,11 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
             </div>
           )}
 
+          {missing && !addedHere.current.has(selected!) && (
+            <Alert tone="info" className="cat-missing" title={`This ${kind.noun} is no longer in the list.`}>
+              It may have been removed or renamed. Choose one from the list.
+            </Alert>
+          )}
           {!adding && current && (
             <>
               <header className="cat-detail-head">
@@ -819,7 +852,9 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
                     <Trash2 size={15} />Remove this {kind.noun}
                   </button>
                   <span className="muted small" id={removeWhy}>{twin ? `Another ${kind.noun} has the same id: what uses it keeps the other one.` : inner && grouped.length ? groupedHint(grouped.length, inner, kind.noun)
-                    : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length) : removeHint(usedWords, stillMembers, kind.noun, onlyHidden ? drafted!.hidden : 0)}</span>
+                    : performs.length && !uses.length && !draftCount && !stillMembers ? performsHint(performs.length)
+                    : publishFirst && !stillMembers ? `Still used by ${usedWords}: the published version still uses it; publish the change first, then it can be removed.`
+                    : removeHint(usedWords, stillMembers, kind.noun, onlyHidden ? drafted!.hidden : 0)}</span>
                 </div>
               )}
             </>

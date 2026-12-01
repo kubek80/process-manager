@@ -25,7 +25,7 @@ export function ServiceBox({ id }: { id: string }) {
           <a className="svc-box-name" href={href({ page: "service", id: s.id })}><strong>{s.name}</strong></a>
           <span className="svc-box-ask small">Ask {askWho(team)}</span>
         </div>
-        <RequestButton service={s} size="small" />
+        <span className="svc-ask-at"><RequestButton service={s} size="small" host /></span>
       </div>
     </div>
   );
@@ -55,10 +55,23 @@ export function ServiceCard({ service, team, heading = "h2" }: { service: Servic
  * everywhere; its size by its place: `primary` on the service's page (the view's one main button),
  * `small` where the app uses small buttons (cards, boxes, lists), else an ordinary other button.
  */
-export function RequestButton({ service, size }: { service: Service; size?: "small" | "primary" }) {
+export function RequestButton({ service, size, host }: { service: Service; size?: "small" | "primary";
+  /** Says where it leads beside it ("Opens forms.example.com"): on the service's page and in a step's box. */
+  host?: boolean }) {
+  const where = formHost(service.form);
   return (
-    <a className={`btn ${size ?? ""} svc-request typed-words`.replace(/\s+/g, " ").trim()} href={service.form} target="_blank" rel="noopener noreferrer" aria-label={formName(service)}>
-      {formWords(service)}<ExternalLink size={size === "small" ? 13 : 15} aria-hidden="true" />
-    </a>
+    <>
+      <a className={`btn ${size ?? ""} svc-request typed-words`.replace(/\s+/g, " ").trim()} href={service.form} target="_blank" rel="noopener noreferrer" aria-label={formName(service)}>
+        {formWords(service)}<ExternalLink size={size === "small" ? 13 : 15} aria-hidden="true" />
+      </a>
+      {host && where && <span className="svc-host muted small">Opens {where}</span>}
+      {/* on paper the button is gone: its words and the form's address, spelled out */}
+      <span className="print-only svc-print-form">{formWords(service)}: {service.form}</span>
+    </>
   );
+}
+
+/** The host a request form opens ("forms.example.com"), for the line beside the button; "" when it is no web address. */
+export function formHost(form: string | undefined): string {
+  try { const u = new URL(form ?? ""); return /^https?:$/.test(u.protocol) ? u.host : ""; } catch { return ""; }
 }

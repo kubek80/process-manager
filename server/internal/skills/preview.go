@@ -107,7 +107,9 @@ func (s *Store) Preview(ctx context.Context, d *docs.Store, kind, id string, bod
 		if f.Published && hash(g.Body+"\n"+FooterMark+footer) == latest {
 			f.Same, f.Content = true, latestContent
 		} else {
-			f.Content = g.Body + "\n---\n\n" + FooterMark + fmt.Sprintf(footer, docs.KindWord(kind), id, next, version+1)
+			// a preview is a preview wherever it goes (copied, pasted into a ticket): its footer never
+			// reads like a published version's
+			f.Content = g.Body + "\n---\n\n" + FooterMark + fmt.Sprintf(PreviewFooter, docs.KindWord(kind), id)
 		}
 		files = append(files, f)
 	}

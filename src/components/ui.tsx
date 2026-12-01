@@ -4,6 +4,7 @@ import { ClipboardList, GitPullRequest, Stamp, Eye, Hourglass, Send, Users, Bot,
 import type { Issue, StepType } from "../types";
 import { STEP_META } from "../lib/stepMeta";
 import { copyText, isLoadFailure } from "../lib/store";
+import "../share.css";
 import { announce, sentences } from "../lib/announce";
 import { focusNear, focusSoon } from "../lib/focus";
 
@@ -390,16 +391,37 @@ export function CopyButton({ text, label, primary, icon, name, copied }: {
   copied?: string;
 }) {
   const [ok, setOk] = useState(false);
+  // the browser refused: the text, selected, to copy by hand (as Share's dialog does)
+  const [manual, setManual] = useState<string | null>(null);
   return (
-    <button
-      className={`btn ${primary ? "primary" : ""}`} aria-label={name}
-      onClick={async () => { if (await copyText(text())) { setOk(true); announce(copied ?? "Copied."); setTimeout(() => setOk(false), 1600); } }}
-    >
-      {ok ? <Check size={16} /> : icon ?? <Copy size={16} />}
-      {ok ? "Copied" : label}
-    </button>
+    <>
+      <button
+        className={`btn ${primary ? "primary" : ""}`} aria-label={name}
+        onClick={async () => {
+          const t = text();
+          let done = false;
+          try { done = await copyText(t); } catch { done = false; }
+          if (done) { setOk(true); announce(copied ?? "Copied."); setTimeout(() => setOk(false), 1600); } else setManual(t);
+        }}
+      >
+        {ok ? <Check size={16} /> : icon ?? <Copy size={16} />}
+        {ok ? "Copied" : label}
+      </button>
+      {manual !== null && <Modal title="Copy it yourself" onClose={() => setManual(null)}><ManualCopy text={manual} rows={12} /></Modal>}
+    </>
   );
 }
+
+/** The one way to copy by hand when the browser does not allow copying: the sentence and the text, selected. */
+export function ManualCopy({ text, rows = 2 }: { text: string; rows?: number }) {
+  return (
+    <div className="share-manual">
+      <p>{MANUAL_COPY}</p>
+      <textarea readOnly rows={rows} value={text} aria-label="Text to copy" autoFocus onFocus={(e) => e.currentTarget.select()} />
+    </div>
+  );
+}
+export const MANUAL_COPY = "Your browser did not allow copying. Select the text below and copy it (Ctrl+C, or ⌘C on a Mac).";
 
 /**
  * A control that cannot be used right now stays reachable with the keyboard: `aria-disabled`, its

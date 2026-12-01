@@ -155,7 +155,7 @@ export function SkillWorkbench({ kind, doc, state, tips, goTo, changes, here }: 
         {/* not drawn again for the other file: the switch keeps the keyboard */}
         {file && <SkillText text={file.content} label={`The ${word(file)} as it would be made now`} base={3}
           before={files.length > 1 ? <SkillPicker files={files} current={file.id} onPick={setOpen} /> : undefined}
-          tools={<CopyButton label="Copy" name={`Copy the ${word(file)}`} copied={`The ${word(file)} is copied.`} text={() => file.content} />} />}
+          tools={<CopyButton label="Copy" name={`Copy the ${word(file)}`} copied={file.same ? `The ${word(file)} is copied.` : `A preview of the ${word(file)} is copied; it is not published yet.`} text={() => file.content} />} />}
       </section>
 
       {files.length > 0 && (

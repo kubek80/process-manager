@@ -261,7 +261,7 @@ export const opensChange = (hash: string) => isEditing(parseRoute(hash));
 /** The reader's page of what an address of the editing screen opens; the address itself for anything else. */
 export const readerOf = (hash: string): string => {
   const r = parseRoute(hash);
-  return isEditing(r) ? href(r.page === "edit-process" ? { page: "process", id: r.id, tab: "flow" } : { page: "standard", id: r.id, tab: "doc" }) : hash;
+  return isEditing(r) ? href(pageWhileViewing(r, { viewedBy: true } as unknown as ViewingState)) : hash;
 };
 
 /**
@@ -271,7 +271,9 @@ export const readerOf = (hash: string): string => {
  */
 export const pageWhileViewing = (r: Route, me: ViewingState): Route => {
   if (!me.viewedBy || !isEditing(r)) return r;
-  return r.page === "edit-process" ? { page: "process", id: r.id, tab: "flow" } : { page: "standard", id: r.id, tab: "doc" };
+  // the step or requirement of the address stays chosen on the reader's page
+  const item = r.item ? { item: r.item } : {};
+  return r.page === "edit-process" ? { page: "process", id: r.id, tab: "flow", ...item } : { page: "standard", id: r.id, tab: "doc", ...item };
 };
 
 /**

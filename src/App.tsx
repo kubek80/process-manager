@@ -4,7 +4,7 @@ import { ArrowLeft, Shapes, BookOpen, ClipboardCheck, LayoutGrid, LogOut, Menu, 
 import { Lightbulb } from "lucide-react";
 import type { Catalog, DocMeta, Feedback, FeedbackByTarget, Me, Process, Standard, TargetKind } from "./types";
 import {
-  ApiError, confirmReview, correctAddressInPlace, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, putCatalog, putProcess, putStandard,
+  ApiError, confirmReview, correctAddressInPlace, createFeedback, deleteFeedback, go, href, loadCatalog, loadFeedback, loadMe, loadProcesses, loadStandards, logout, pageTitle, placeOfView, readerPageOf, putCatalog, putProcess, putStandard,
   removeProcess, removeStandard, savedMeta, setAlsoHit, setResolved, SIGNED_IN, SIGNED_OUT, forgetUnsaved, hasUnsaved, unsavedSaver, unsavedWork, useRoute, type MetaById,
 } from "./lib/store";
 import { CatalogContext, EMPTY_CATALOG, useCatalog } from "./lib/catalog";
@@ -14,7 +14,7 @@ import { belongsRefused, canDraft, canManageLists, draftAudience, editsAll, newD
 import { blankProcess, blankStandard, slugify, tidy, tidyStandard, today, uniqueId, type BelongsTo } from "./lib/edit";
 import { CatalogPage } from "./components/CatalogPage";
 import { Library } from "./components/Library";
-import { TeamOptions } from "./components/Governance";
+import { PagePrintFoot, TeamOptions } from "./components/Governance";
 import { Login } from "./components/Login";
 import { ProcessPage, processAiSpec } from "./components/ProcessPage";
 import { StandardPage, standardAiSpec } from "./components/StandardPage";
@@ -84,6 +84,25 @@ function NotFound({ noun, recheck }: { noun: "process" | "standard" | GroupKind 
   );
 }
 
+/** The name of a skill of Admin › Skills by its id, for the tab's title: its document's title, a review agent said so. */
+function skillTitleOf(id: string, processes: Process[], standards: Standard[]): string | undefined {
+  const m = /^(process|standard|review)-(.+)$/.exec(id);
+  if (!m) return undefined;
+  const doc = (m[1] === "process" ? processes : standards).find((d) => d.id === m[2]);
+  return doc ? (m[1] === "review" ? `Review agent: ${doc.title}` : doc.title) : undefined;
+}
+
+/** An address the app cannot read at all: said so, with the way Home; the address stays as it was opened. */
+function NowherePage() {
+  return (
+    <div className="page not-found nowhere">
+      <h1>This address does not lead anywhere</h1>
+      <p className="muted">The link may have been cut off or mistyped. Nothing in the portal has this address.</p>
+      <a className="btn" href="#/">Go to Home</a>
+    </div>
+  );
+}
+
 /** Signed out: the sign-in screen. Signed in: the app. */
 export default function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -92,6 +111,8 @@ export default function App() {
   // that the first thing drawn already has the portal's name, logo and colours
   const { name, known } = useLook();
   const refresh = useCallback(() => { setError(null); loadMe().then(setMe).catch((e) => setError(e.message)); }, []);
+  // signed in on this page (a deep link opened signed out): the page then starts with the keyboard on its heading
+  const signedInHere = useRef(false);
   useEffect(refresh, [refresh]);
   // the look as it is now: also before signing in, for the sign-in page
   useEffect(() => { void refreshLook(); }, []);
@@ -100,8 +121,8 @@ export default function App() {
   let body;
   if (error) body = <main className="login"><div className="login-card"><h1>{name}</h1><LoadError page what="The portal could not be opened." error={error} onRetry={refresh} /></div></main>;
   else if (!me || !known) body = null;
-  else if (!me.authenticated) body = <Login me={me} onSignedIn={refresh} />;
-  else body = <MeContext.Provider value={me}><EngagementProvider key={me.user!.email}><Shell key={me.user!.email} me={me} onSignedOut={refresh} /></EngagementProvider>{me.viewedBy && <ViewAsBand me={me} />}<ViewingWatch me={me} /></MeContext.Provider>;
+  else if (!me.authenticated) body = <Login me={me} onSignedIn={() => { signedInHere.current = true; refresh(); }} />;
+  else body = <MeContext.Provider value={me}><EngagementProvider key={me.user!.email}><Shell key={me.user!.email} me={me} onSignedOut={refresh} arrived={signedInHere.current} /></EngagementProvider>{me.viewedBy && <ViewAsBand me={me} />}<ViewingWatch me={me} /></MeContext.Provider>;
   return <>{body}<Notices /></>;
 }
 
@@ -367,7 +388,7 @@ function SignedOutDialog({ me, onBack, onOther }: { me: Me; onBack: () => void; 
   );
 }
 
-function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
+function Shell({ me, onSignedOut, arrived }: { me: Me; onSignedOut: () => void; arrived?: boolean }) {
   // while viewing the portal as somebody else, the editing screen is never the page (rights.ts)
   const route = pageWhileViewing(useRoute(mayLeave), me);
   // a new page (not the same page changed in place: a tab, a filter, the entry shown) puts the
@@ -375,7 +396,8 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   const pageKey = route.page === "admin" ? `admin:${route.section}:${placeOfView(route)}` : route.page === "catalog" ? `catalog:${placeOfView(route)}`
     : `${route.page}:${"kind" in route ? route.kind : ""}:${"id" in route ? route.id : ""}`;
   const firstPage = useRef(true);
-  useEffect(() => { if (firstPage.current) { firstPage.current = false; return; } focusNewPage(location.hash); }, [pageKey]);
+  // the first page after signing in here takes the keyboard on its heading too (the sign-in's button is gone)
+  useEffect(() => { if (firstPage.current) { firstPage.current = false; if (!arrived) return; } focusNewPage(location.hash); }, [pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const perms = usePerms();
   const { look, name, dark } = useLook();
   const [processes, setProcesses] = useState<Process[] | null>(null);
@@ -645,11 +667,23 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   useEffect(() => {
     correctAddressInPlace({ noArchitectures });
   }, [route, noArchitectures]);
+  // a reader sent a link to an entry in Admin (a service, an architecture, a team…) is taken to
+  // that entry's own page, in place; any other Admin address keeps the page that says no access
+  const adminEntry = route.page === "admin" && route.section === "lists" && route.id && route.list ? { list: route.list, id: route.id } : null;
+  useEffect(() => {
+    if (adminEntry && !canOpenAdmin(perms)) go(readerPageOf(adminEntry.list, adminEntry.id), { replace: true });
+  }, [adminEntry?.list, adminEntry?.id, perms]); // eslint-disable-line react-hooks/exhaustive-deps
   const group = route.page === "group" ? groupEntry(catalog, route.kind, route.id)
     : route.page === "pillar" || route.page === "tribe" || route.page === "domain" ? clusterEntry(catalog, route.page, route.id)
     : route.page === "architecture" ? (catalog.patterns ?? []).find((p) => p.id === route.id) : undefined;
   const service = route.page === "service" ? (catalog.services ?? []).find((s) => s.id === route.id) : undefined;
-  const title = pageTitle(route, { process: process?.title, standard: standard?.title, group: group?.name, service: service?.name, loading: !processes }, name);
+  // the entry of Teams, Tools or Admin's lists, the skill of Admin › Skills: the first words of the tab's title
+  const listEntry = (route.page === "catalog" || (route.page === "admin" && route.section === "lists")) && route.list && route.id
+    ? ((catalog[route.list] ?? []) as { id: string; name?: string }[]).find((e) => e.id === route.id)?.name : undefined;
+  const skillEntry = route.page === "admin" && route.section === "skills" && route.id ? skillTitleOf(route.id, all, standards) : undefined;
+  const title = pageTitle(route, { process: process?.title, standard: standard?.title, group: group?.name, service: service?.name, loading: !processes,
+    entry: listEntry || skillEntry, canEdit: route.page === "edit-process" || route.page === "edit-standard" ? editing : undefined,
+    noAccess: route.page === "admin" && !canOpenAdmin(perms) }, name);
   useEffect(() => { document.title = title; }, [title]);
 
   // the page itself is the main region; the editing screen has a main region of its own inside
@@ -686,7 +720,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       {processes && route.page === "standards" && (
         <StandardsLibrary standards={standards} processes={all} feedback={feedback.standard} meta={standardMeta} onAi={() => setAi("standard")} onNew={newStandard} />
       )}
-      {processes && route.page === "catalog" && <CatalogPage processes={all} standards={standards} editable={false} place={route.place} list={route.list} id={route.id} />}
+      {processes && route.page === "catalog" && <CatalogPage processes={all} standards={standards} editable={false} place={route.place} list={route.list} id={route.id} q={route.q} />}
       {processes && route.page === "group" && (group
         ? <GroupPage key={`${route.kind}/${route.id}`} kind={route.kind} id={route.id} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }}
           onNew={(noun, place) => { setPending(null); setPreset(place); if (noun === "standard") newStandard(); else setNaming("process"); }} />
@@ -697,7 +731,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
       {processes && route.page === "architecture" && ((catalog.patterns ?? []).some((p) => p.id === route.id)
         ? <ArchitecturePage key={route.id} id={route.id} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
         : <NotFound key={`a/${route.id}`} noun="architecture" recheck={refreshAll} />)}
-      {processes && route.page === "services" && <ServicesPage q={route.q} team={route.team} at={route.at} />}
+      {processes && route.page === "services" && <ServicesPage q={route.q} team={route.team} at={route.at} size={route.size} />}
       {processes && route.page === "service" && (service
         ? <ServicePage key={route.id} id={route.id} processes={all} />
         : <NotFound key={`sv/${route.id}`} noun="service" recheck={refreshAll} />)}
@@ -707,15 +741,16 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
           onReviewed={(kind, id) => reviewed(kind, id, (kind === "process" ? processMeta : standardMeta)[id]?.version ?? 0)} />
       )}
       {processes && route.page === "guide" && <GuidePage />}
+      {route.page === "nowhere" && <NowherePage />}
       {processes && route.page === "admin" && (canOpenAdmin(perms)
-        ? <AdminPage section={route.section} place={route.place} list={route.list} id={route.id} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
+        ? <AdminPage section={route.section} place={route.place} list={route.list} id={route.id} q={route.section === "skills" ? route.q : undefined} skillKind={route.skillKind} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
         : <div className="page not-found"><h1>Admin</h1><p className="muted">You do not have access to the Admin panel. An admin can give it to you.</p></div>)}
       {processes && route.page === "process" && (process
-        ? <ProcessPage key={process.id} process={process} meta={processMeta[process.id]} all={all} standards={standards} tab={route.tab} item={route.item}
+        ? <ProcessPage key={process.id} process={process} meta={processMeta[process.id]} all={all} standards={standards} tab={route.tab} item={route.item} skill={{ file: route.file, version: route.version }}
           onReviewed={(base) => reviewed("process", process.id, base)} feedback={feedback.process[process.id] ?? []} />
         : <NotFound key={`p/${route.id}`} noun="process" recheck={refreshAll} />)}
       {processes && route.page === "standard" && (standard
-        ? <StandardPage key={standard.id} standard={standard} meta={standardMeta[standard.id]} all={standards} processes={all} tab={route.tab} item={route.item}
+        ? <StandardPage key={standard.id} standard={standard} meta={standardMeta[standard.id]} all={standards} processes={all} tab={route.tab} item={route.item} skill={{ file: route.file, version: route.version }}
           onReviewed={(base) => reviewed("standard", standard.id, base)} feedback={feedback.standard[standard.id] ?? []} />
         : <NotFound key={`s/${route.id}`} noun="standard" recheck={refreshAll} />)}
       {processes && route.page === "edit-process" && (process
@@ -730,6 +765,10 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
         : <NotFound key={`s/${route.id}`} noun="standard" recheck={refreshAll} />)}
       </Suspense>
       </ErrorBoundary>
+      {/* every printed page of the portal ends with the line that says what, when and from where
+          (a pattern, a standard and a skill write their own, with their version) */}
+      {processes && !["process", "standard", "edit-process", "edit-standard", "home", "nowhere"].includes(route.page)
+        && !(route.page === "admin" && route.section === "skills") && <PagePrintFoot title={title.replace(new RegExp(` · ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "")} />}
       </Main>
       <Suspense fallback={null}>
         {ai === "process" && <AiDialog spec={processAiSpec(undefined, all, standards, catalog)} onClose={() => setAi(null)} onImport={(p: Process) => { createProcess(p).catch(() => {}); }} />}

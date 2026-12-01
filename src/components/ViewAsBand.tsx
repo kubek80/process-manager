@@ -4,7 +4,7 @@ import type { Me } from "../types";
 import { changeBlocked, mayViewAs, opensChange, readerOf } from "../lib/rights";
 import { personLabel } from "../lib/members";
 import { useMe } from "../lib/session";
-import { correctedAddress, loadMe, loadPeople, startViewAs, stopViewAs } from "../lib/store";
+import { correctedAddress, loadMe, loadPeople, previousAddress, startViewAs, stopViewAs } from "../lib/store";
 import {
   msUntilEnd, NO_ROLES_READER, NO_ROLES_READER_NAME, personChanged, personOption, returnPlace, VIEW_AS_BUTTON, viewAsHint, viewAsName, viewAsProblem, viewingEnds, type KnownPerson,
 } from "../lib/users";
@@ -56,7 +56,10 @@ export function ViewAsBand({ me }: { me: Me }) {
   useLayoutEffect(() => {
     const away = () => {
       if (!opensChange(window.location.hash)) return;
-      window.location.replace(readerOf(window.location.hash));
+      // the reader's page in place of this entry: back to it when it is the entry before (no doubled
+      // page that makes Back do nothing), else replacing this one; the step or requirement kept
+      const reader = readerOf(window.location.hash);
+      if (previousAddress() === reader) history.back(); else window.location.replace(reader);
       notify.error(EDIT_CLOSED, blocked);
     };
     const click = (e: MouseEvent) => {

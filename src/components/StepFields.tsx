@@ -502,6 +502,7 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
   const services = catalog.services ?? [];
   // found by name, other names, team and summary, as the Services page finds them; the chosen one stays
   const [find, setFind] = useState("");
+  const selectId = useId();
   const found = find.trim() ? findServices(catalog, find).filter((x) => x.id !== step.service) : services;
   const listed = [...(step.service ? services.filter((x) => x.id === step.service) : []), ...found.filter((x) => x.id !== step.service)];
   const chosen = services.find((x) => x.id === step.service);
@@ -522,9 +523,11 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
   );
   return (
     <>
-    {services.length > 8 && <FindBox value={find} onChange={setFind} label="Find a service" placeholder="Find by name, other name or team, e.g. pentest" shown={found.length} total={services.length} />}
-    <Field label="Service" hint="The service this step requests from the team that performs it; readers get its request form">
-      <select data-field="service" value={step.service ?? ""} onChange={(e) => {
+    {/* the find box sits under the field's label and hint, above its list: one field */}
+    <div className="field svc-field">
+      <label className="field-label" htmlFor={selectId}>Service{" "}<em id={`${selectId}-hint`} aria-hidden="true">The service this step requests from the team that performs it; readers get its request form</em></label>
+      {services.length > 8 && <FindBox value={find} onChange={setFind} label="Find a service" placeholder="Find by name, other name or team, e.g. pentest" shown={found.length} total={services.length} />}
+      <select id={selectId} aria-describedby={`${selectId}-hint`} data-field="service" value={step.service ?? ""} onChange={(e) => {
         const id = e.target.value || undefined;
         const chosen = services.find((s) => s.id === id);
         onChange({ service: id, ...(chosen && unnamed ? { title: chosen.name.slice(0, 70) } : {}) });
@@ -536,7 +539,7 @@ function ServiceField({ step, onChange }: { step: Step; onChange: (p: Partial<St
       {(perms.admin || perms.catalog)
         ? <p className="muted small field-note">Services are added and changed in <a href={href({ page: "admin", section: "lists", place: "services" })}>Admin › Services</a>.</p>
         : <p className="muted small field-note">Services are added by the people who manage the lists. If the one you need is missing, ask them or an admin of the portal.</p>}
-    </Field>
+    </div>
     {/* the chosen service: who performs it and what it is */}
     {chosen && <p className="muted small field-note svc-chosen">Performed by {catalog.teams.find((t) => t.id === chosen.team)?.name ?? chosen.team}{chosen.summary?.trim() ? `. ${chosen.summary.trim()}` : ""}</p>}
     </>

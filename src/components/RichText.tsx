@@ -1,4 +1,5 @@
 import { createElement, type ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
 import { parseRich, type RichNode } from "../lib/richText";
 
 /**
@@ -17,7 +18,8 @@ function render(nodes: RichNode[]): ReactNode[] {
   return nodes.map((n, i) => {
     if (typeof n === "string") return n;
     if (n.tag === "br") return <br key={i} />;
-    if (n.tag === "a") return <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">{render(n.children)}<span className="sr-only"> (opens in a new tab)</span></a>;
+    // the same visible mark for leaving the portal as the request button's; on paper, its address
+    if (n.tag === "a") return <a key={i} className="leaves" href={n.href} target="_blank" rel="noopener noreferrer">{render(n.children)}<ExternalLink className="leave-mark" size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>;
     return createElement(n.tag, { key: i }, ...render(n.children));
   });
 }

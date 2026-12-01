@@ -47,7 +47,9 @@ describe("viewing the portal as somebody else", () => {
       expect(["edit-process", "edit-standard"]).not.toContain(parseRoute(h).page);
     }
     expect(readerOf("#/p/x/json")).toBe(href({ page: "process", id: "x", tab: "flow" }));
-    expect(readerOf("#/s/y/edit/REQ-1")).toBe(href({ page: "standard", id: "y", tab: "doc" }));
+    // the requirement or step of the address stays chosen on the reader's page
+    expect(readerOf("#/s/y/edit/REQ-1")).toBe(href({ page: "standard", id: "y", tab: "doc", item: "REQ-1" }));
+    expect(readerOf("#/p/x/edit/raise")).toBe("#/p/x/flow/raise");
     expect(readerOf("#/mine")).toBe("#/mine");
   });
 

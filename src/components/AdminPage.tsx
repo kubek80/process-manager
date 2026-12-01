@@ -15,6 +15,7 @@ import { SKILL_KIND, SkillPanel } from "./SkillPanel";
 import { StatisticsSection } from "./StatisticsPage";
 import { ThemeSection } from "./ThemeSection";
 import { LoadError, Loading, useScrollFade } from "./ui";
+import { Alert } from "./Alert";
 import { onDemand } from "./OnDemand";
 import { compareNames } from "../lib/order";
 
@@ -43,13 +44,21 @@ const SECTIONS: { id: AdminSection; label: string; icon: typeof List; admin?: bo
   { id: "code", label: "Code map", icon: CodeXml, admin: true, hint: "How the portal is built, for whoever reviews its code" },
 ];
 
-function SkillsSection({ id, processes, standards }: { id?: string; processes: Process[]; standards: Standard[] }) {
+function SkillsSection({ id, q: qAt, kindAt, processes, standards }: { id?: string; q?: string; kindAt?: Skill["kind"]; processes: Process[]; standards: Standard[] }) {
   const [skills, setSkills] = useState<Skill[] | null>(null);
-  const [q, setQ] = useState("");
-  const [kind, setKind] = useState<"all" | Skill["kind"]>("all");
-  // the skill shown is in the address (#/admin/skills/<id>); choosing one replaces it in place
+  // the search and the kind are in the address, replaced in place as the lists do (a link shows the same)
+  const [q, setText] = useState(qAt ?? "");
+  useEffect(() => { if ((qAt ?? "") !== q.trim() && (qAt ?? "") !== q) setText(qAt ?? ""); }, [qAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kind: "all" | Skill["kind"] = kindAt ?? "all";
   const open = id ?? null;
-  const setOpen = (to: string) => go({ page: "admin", section: "skills", id: to }, { replace: true });
+  const at = (to: { id?: string | null; q?: string; kind?: "all" | Skill["kind"] }) => {
+    const nq = to.q ?? q, nk = to.kind ?? kind, nid = to.id === undefined ? open : to.id;
+    go({ page: "admin", section: "skills", ...(nid ? { id: nid } : {}), ...(nq.trim() ? { q: nq } : {}), ...(nk !== "all" ? { skillKind: nk } : {}) }, { replace: true });
+  };
+  const setQ = (v: string) => { setText(v); at({ q: v }); };
+  const setKind = (k: "all" | Skill["kind"]) => at({ kind: k });
+  // the skill shown is in the address (#/admin/skills/<id>); choosing one replaces it in place
+  const setOpen = (to: string) => at({ id: to });
   const [error, setError] = useState("");
   const reload = useCallback(() => { setError(""); loadSkills().then(setSkills, (e) => setError(e.message)); }, []);
   useEffect(reload, [reload]);
@@ -60,7 +69,10 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
   const shown = matching.filter((s) => kind === "all" || s.kind === kind);
   // the skill in the address stays open while the search filters the list (the list says so);
   // with none in the address, the first shown is opened and put there, so that a link shows it
-  const current = (open ? skills?.find((s) => s.id === open) : undefined) ?? shown[0];
+  // an address that names no skill the person can see opens nothing in its place: the list, and one
+  // sentence (the same words whether it never existed, was removed or is a draft's)
+  const unknown = !!open && !!skills && !skills.some((s) => s.id === open);
+  const current = open ? skills?.find((s) => s.id === open) : shown[0];
   useEffect(() => { if (!open && current) setOpen(current.id); }, [open, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const outside = !!current && !shown.includes(current);
   const docOf = (s: Skill) => (s.sourceKind === "process" ? processes : standards).find((d: Process | Standard) => d.id === s.sourceId);
@@ -118,7 +130,8 @@ function SkillsSection({ id, processes, standards }: { id?: string; processes: P
             <a className="btn small ghost source-link" href={href(current.sourceKind === "process" ? { page: "process", id: current.sourceId, tab: "flow" } : { page: "standard", id: current.sourceId, tab: "doc" })}>
               {current.sourceKind === "process" ? <Workflow size={14} /> : <ShieldCheck size={14} />}Open the {kindNoun(current.sourceKind)} it comes from
             </a>
-          </> : <p className="muted cat-empty">{skills.length ? "No skill matches your search." : "Nothing generated yet. Skills appear when a pattern or standard is active."}</p>}
+          </> : unknown ? <Alert tone="info" className="skill-unknown" title="That skill does not exist, or you may not see it.">Choose one from the list.</Alert>
+            : <p className="muted cat-empty">{skills.length ? "No skill matches your search." : "Nothing generated yet. Skills appear when a pattern or standard is active."}</p>}
         </section>
       </div>}
     </div>
@@ -272,10 +285,12 @@ function SystemSection() {
   );
 }
 
-export function AdminPage({ section, place, list, id, processes, standards, feedback, meta }: {
+export function AdminPage({ section, place, list, id, q: skillsQ, skillKind, processes, standards, feedback, meta }: {
   section: AdminSection;
   /** The lists' two entries, Teams and Tools, at a list and an entry (`#/admin/teams/pillars/compute`). */
   place?: ListPlace; list?: CatalogList; id?: string;
+  /** Admin › Skills: the search and the kind, from the address. */
+  q?: string; skillKind?: Skill["kind"];
   processes: Process[]; standards: Standard[]; feedback: FeedbackByTarget;
   /** When each was first published (`meta[id].publishedAt`): where the first review is counted from. */
   meta?: Partial<Record<TargetKind, MetaById>>;
@@ -315,7 +330,7 @@ export function AdminPage({ section, place, list, id, processes, standards, feed
           : <><h1>{current.label}</h1><p className="lead">{current.hint}</p></>}</header>}
         {current.id === "access" && <UsersSection />}
         {current.id === "lists" && <CatalogPage processes={processes} standards={standards} editable place={place} list={list} id={id} />}
-        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} processes={processes} standards={standards} />}
+        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} q={skillsQ} kindAt={skillKind} processes={processes} standards={standards} />}
         {current.id === "health" && <HealthSection processes={processes} standards={standards} feedback={feedback} meta={meta} />}
         {current.id === "activity" && <ActivitySection processes={processes} standards={standards} feedback={feedback} />}
         {current.id === "statistics" && <StatisticsSection />}

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -299,6 +300,24 @@ func (a *api) getSkillVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"version": n, "content": content})
 }
 
+// skillFileName is the name a skill is downloaded under: SKILL.md (a review agent review-<id>.md),
+// the name it has in a repository, for the current version; an older version, or any version of a
+// withdrawn skill, carries its number (SKILL-v1.md, review-<id>-v1.md), so that versions saved side
+// by side are told apart. version 0 is the latest.
+func skillFileName(sk skills.Skill, version int) string {
+	name := "SKILL"
+	if sk.Kind == skills.KindReview {
+		name = sk.ID
+	}
+	if version == 0 {
+		version = sk.Version
+	}
+	if version != sk.Version || !sk.Active {
+		return fmt.Sprintf("%s-v%d.md", name, version)
+	}
+	return name + ".md"
+}
+
 func (a *api) downloadSkill(w http.ResponseWriter, r *http.Request) {
 	sk, status, err := a.visibleSkill(r, r.PathValue("id"))
 	if err != nil {
@@ -320,12 +339,8 @@ func (a *api) downloadSkill(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	name := "SKILL.md"
-	if sk.Kind == skills.KindReview {
-		name = sk.ID + ".md"
-	}
+	w.Header().Set("Content-Disposition", `attachment; filename="`+skillFileName(sk, version)+`"`)
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write([]byte(content))
 	// Counted for the process or standard it comes from (a skill and a review agent alike), unless

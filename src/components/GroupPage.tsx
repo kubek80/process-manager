@@ -180,7 +180,13 @@ export function GroupDocs({ filters, heading, empty, tools, processes, standards
   const nS = sorted.length - nP;
   const printing = usePrinting();
   const kinds = KIND_ORDER.filter((k) => sorted.some((r) => r.kind === k));
-  const [allOf, setAllOf] = useState<Partial<Record<TargetKind, boolean>>>({});
+  // "Show all" belongs to this entry of the history (history.state, beside the router's own mark):
+  // Back to this page shows the opened list again, so its scroll and the link that had the keyboard come back
+  const [allOf, setAllOfHere] = useState<Partial<Record<TargetKind, boolean>>>(() => ((typeof history !== "undefined" && (history.state as { shown?: Partial<Record<TargetKind, boolean>> } | null)?.shown) || {}));
+  const setAllOf = (v: Partial<Record<TargetKind, boolean>>) => {
+    setAllOfHere(v);
+    try { history.replaceState({ ...(history.state ?? {}), shown: v }, ""); } catch { /* a browser that refuses keeps it on the page only */ }
+  };
   const boxes = useRef<Partial<Record<TargetKind, HTMLDivElement | null>>>({});
   // Show all: the keyboard goes on to the first card it showed; Show fewer: it stays on the button,
   // which is brought into view where the shorter list now ends

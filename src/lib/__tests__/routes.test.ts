@@ -64,14 +64,14 @@ describe("addresses", () => {
   });
   it("fall back to something sensible", () => {
     expect(parseRoute("")).toEqual({ page: "home" });
-    expect(parseRoute("#/nonsense")).toEqual({ page: "home" });
+    expect(parseRoute("#/nonsense")).toEqual({ page: "nowhere", hash: "#/nonsense" });
     expect(parseRoute("#/processes")).toEqual({ page: "library" });
     expect(parseRoute("#/p/some-process")).toEqual({ page: "process", id: "some-process", tab: "flow" });
     expect(parseRoute("#/s/some-standard")).toEqual({ page: "standard", id: "some-standard", tab: "doc" });
     expect(parseRoute("#/admin")).toEqual({ page: "admin", section: "access" });
-    // a requirement id is upper case, a step id lower case: the wrong kind is simply not an item
-    expect(parseRoute("#/s/secure-logging/doc/lower-case")).toEqual({ page: "standard", id: "secure-logging", tab: "doc" });
-    expect(parseRoute("#/s/secure-logging/edit/lower-case")).toEqual({ page: "edit-standard", id: "secure-logging" });
+    // a requirement id is read without regard to capitals (a mail program may change them)
+    expect(parseRoute("#/s/secure-logging/doc/sec-log-02")).toEqual({ page: "standard", id: "secure-logging", tab: "doc", item: "SEC-LOG-02" });
+    expect(parseRoute("#/s/secure-logging/edit/sec-log-02")).toEqual({ page: "edit-standard", id: "secure-logging", item: "SEC-LOG-02" });
   });
   it("of the JSON tab, which no longer exists, open the editing screen", () => {
     expect(parseRoute("#/p/some-process/json")).toEqual({ page: "edit-process", id: "some-process" });

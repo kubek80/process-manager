@@ -189,6 +189,7 @@ POST /api/processes/request-gcp-project/publish?rev=1&note=Shorter%20summary&ove
       path: "src/lib/draftState.ts",
       role: "The state of something being edited (saved, base, draft, past, future) as plain functions, so the rules can be tested without a browser.",
       requirements: [
+        { text: "Two values are the same whatever the order of their keys: the lists stored by an import, a seed or a group's page compare equal to the app's (the lists' conflict, Undo's words, every diff). Tests: `mergeLists.test.ts`, `draftState.test.ts`.", at: "export const sameValue = (a: unknown, b: unknown): boolean => stableJson(a) === stableJson(b);" },
         { text: "Typing in the same single field within `BURST_MS` joins the step before; anything else is a new step, and only the last `UNDO_LIMIT` steps are kept.", at: "const past = burst ? s.past : [...s.past, s.draft].slice(-UNDO_LIMIT);" },
         { text: "An answer older than the base (a refresh that was on its way during a save) is ignored: following it would put old content back on screen.", at: "if (version < s.base) return s;" },
         { text: "With edits on screen a newer version on the server is not followed: the old base stays, so the next save is refused and the two can be compared.", at: "if (isDirty(s, tidy)) return s;" },

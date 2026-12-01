@@ -1,6 +1,7 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { ExternalLink } from "lucide-react";
 import { FRONT_MATTER_WORDS, htmlAsText, markdownHref, shiftedHeading, splitFrontMatter } from "../lib/markdown";
 
 /**
@@ -17,7 +18,7 @@ export default function Markdown({ text, base = 4, frontMatter = true }: { text:
     h1: heading(1), h2: heading(2), h3: heading(3), h4: heading(4), h5: heading(5), h6: heading(6),
     a: ({ href, children }) => {
       const to = markdownHref(href);
-      return to ? <a href={to} target="_blank" rel="noopener noreferrer">{children}<span className="sr-only"> (opens in a new tab)</span></a> : <span className="md-link-words">{children}</span>;
+      return to ? <a className="leaves" href={to} target="_blank" rel="noopener noreferrer">{children}<ExternalLink className="leave-mark" size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a> : <span className="md-link-words">{children}</span>;
     },
     img: ({ alt, src }) => <span className="md-image">{alt ? `${alt} ` : ""}({typeof src === "string" ? src : ""})</span>,
     table: ({ children }) => <TableFrame>{children}</TableFrame>,

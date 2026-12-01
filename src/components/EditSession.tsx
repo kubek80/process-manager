@@ -15,7 +15,7 @@ import { useMe, usePerms } from "../lib/session";
 import { useCatalog } from "../lib/catalog";
 import { statusOf } from "../lib/lifecycle";
 import {
-  ApiError, deleteWorkingDraft, go, guardLeaving, offerSaving, loadHistory, loadMembers, loadVersion, loadWorkingDraft, publishWorkingDraft, putDocReplacingDraft, putWorkingDraft, type WorkingDraft,
+  ApiError, backOver, canonicalHash, deleteWorkingDraft, go, guardLeaving, offerSaving, loadHistory, loadMembers, loadVersion, loadWorkingDraft, publishWorkingDraft, putDocReplacingDraft, putWorkingDraft, type WorkingDraft,
 } from "../lib/store";
 import type { AiSpec } from "./AiDialog";
 import { BehindBanner, ChangeList, ConflictDialog, editNotice, EditingBoundary, HistoryDialog, savedWhen } from "./Editing";
@@ -712,7 +712,16 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
     </>
   ) : null;
 
-  const back = () => go(kind === "process" ? { page: "process", id, tab: "flow" } : { page: "standard", id, tab: "doc" });
+  // "Back to reading": back in the history to the reading page the person came from (the Skills tab
+  // after "Improve this skill", with its file, version and scroll), over the steps chosen here;
+  // otherwise the reading page replaces the editing screen. Never the editing screen as the next Back.
+  const back = () => {
+    const letter = kind === "process" ? "p" : "s";
+    const editingHere = (h: string) => new RegExp(`^#/${letter}/${id}/(edit|json)(/|$)`).test(canonicalHash(h));
+    const { steps, to } = backOver(editingHere);
+    if (steps > 0 && to && new RegExp(`^#/${letter}/${id}(/|$)`).test(canonicalHash(to))) { history.go(-steps); return; }
+    go(kind === "process" ? { page: "process", id, tab: "flow" } : { page: "standard", id, tab: "doc" }, { replace: true });
+  };
   // " by Dana Admin" when somebody else saved it last
   const byOther = (x: { updatedBy?: string; updatedByName?: string }) => { const w = author(x, me); return x.updatedBy?.includes("@") && !w.you ? ` by ${w.name}` : ""; };
   // a fault while showing the screen keeps the work: the draft lives here, above the boundary

@@ -19,7 +19,7 @@ import { Fact, KindTag, PathMarks, PathRoad, PathSymbolIcon } from "./marks";
 import { VersionTag } from "./Editing";
 import { GroupLink, OwnedBy } from "./GroupParts";
 import { formatDate } from "../lib/dates";
-import { printedLine } from "../lib/media";
+import { printedLine, usePrinting } from "../lib/media";
 import "../lists.css";
 import { kindNoun, kindNouns } from "../lib/kinds";
 
@@ -347,6 +347,18 @@ export function DocHead({ kind, doc, meta, review, facts, actions, notice, onBac
 export function PrintFoot({ doc, meta }: { doc: Governed & { title: string }; meta?: DocMeta }) {
   const address = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}${window.location.hash.replace(/^(#\/[ps]\/[a-z0-9-]+).*$/, "$1")}` : undefined;
   return <footer className="print-foot">{printedLine({ title: doc.title, version: meta?.version, changed: doc.updatedAt, printedAt: new Date(), address })}</footer>;
+}
+
+/**
+ * The printed-from line of every other printed page of the portal (a service, an architecture, a
+ * team, the lists, a skill): what it is, its version where it has one, when and from which address
+ * it was printed. Drawn only while printing, with the moment of printing.
+ */
+export function PagePrintFoot({ title, version }: { title: string; version?: number }) {
+  const printing = usePrinting();
+  if (!printing) return null;
+  const address = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}${window.location.hash}` : undefined;
+  return <footer className="print-foot">{printedLine({ title, version, printedAt: new Date(), address })}</footer>;
 }
 
 /** How binding a process is, in words for readers. */

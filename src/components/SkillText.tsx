@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Bot, Sparkles } from "lucide-react";
-import { usePrinting } from "../lib/media";
 import { onDemand } from "./OnDemand";
 
 // the Markdown renderer is loaded only where a skill is shown; when it cannot be, the box says so
@@ -27,7 +26,6 @@ export function MarkdownText({ text, base = 4, frontMatter = false }: { text: st
  */
 export function SkillText({ text, label, base = 4, tools, before }: { text: string; label: string; base?: number; tools?: React.ReactNode; before?: React.ReactNode }) {
   const [view, setView] = useState<SkillView>(rememberedSkillView);
-  const printing = usePrinting(); // a skill prints as formatted text, whatever is shown
   const choose = (v: SkillView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode: it lasts for this page */ } };
   return (
     <div className="skill-text">
@@ -40,7 +38,8 @@ export function SkillText({ text, label, base = 4, tools, before }: { text: stri
         </div>
         {tools}
       </div>
-      {view === "source" && !printing
+      {/* what is on screen is what prints: Formatted prints formatted, Source the whole file */}
+      {view === "source"
         ? <pre className="skill-content" tabIndex={0} aria-label={label}>{text}</pre>
         // formatted, it flows with the page: no Tab stop of its own (its code blocks take one when they scroll)
         : <div className="skill-content skill-formatted" role="group" aria-label={label}><MarkdownText text={text} base={base} frontMatter /></div>}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, SearchX, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ConciergeBell, ExternalLink, PencilLine, SearchX, Share2, Users } from "lucide-react";
+import { ShareDialog } from "./ShareDialog";
 import type { Process, Service } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { canManageLists, ownsServiceButCannotChange } from "../lib/rights";
@@ -10,7 +11,9 @@ import { GroupLink } from "./GroupParts";
 import { RichText } from "./RichText";
 import { itemWords } from "../lib/diff";
 import { ChosenFilters, PageSize, Pager, ResultsFoot, SearchBox, toResults } from "./Lists";
-import { PAGE_SIZES, pageOf, usePageSize } from "../lib/paging";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, pageOf, sizeOf, usePageSize } from "../lib/paging";
+import { DROPPED_FILTER_TEXT } from "../lib/search";
+import { notify } from "./ui";
 import { RequestButton, ServiceCard } from "./ServiceBox";
 import { Fact } from "./marks";
 import "../lists.css";
@@ -30,25 +33,33 @@ export function ServiceMark() {
  * team that performs it; each with the team as a link and the button that opens its front-door
  * form. The search and the team chosen are in the address.
  */
-export function ServicesPage({ q, team, at }: ServicesView) {
+export function ServicesPage({ q, team, at, size: sizeAt }: ServicesView) {
   const { catalog } = useCatalog();
   const perms = usePerms();
   const [text, setText] = useState(q ?? "");
   // the address wins when it changes (Back, a link); typing changes the address in place
   useEffect(() => { setText(q ?? ""); }, [q]);
   // a new search or team starts again on the first page; the page is in the address, so a link and Back show the same
-  const set = (next: ServicesView) => go({ page: "services", ...next }, { replace: true });
-  const [size, setSize] = usePageSize();
+  const [mySize, setSize] = usePageSize();
+  // the page size the person sees is in the address whenever it is not the built-in one, so that a
+  // page number in a link means the same to whoever opens it
+  const size = sizeAt ? sizeOf(sizeAt) : mySize;
+  const sized = (n: number) => (n !== DEFAULT_PAGE_SIZE ? { size: n } : {});
+  const set = (next: ServicesView, n = size) => go({ page: "services", ...next, ...sized(n) }, { replace: true });
   const results = useRef<HTMLParagraphElement>(null);
   // a team that performs no service (an old link, a typo) is dropped, and the address with it
   const known = knownServicesView(catalog, { q, team });
-  useEffect(() => { if (known) set(known); }, [known?.q, known?.team, !!known]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (known) { set(known); notify.info(DROPPED_FILTER_TEXT); } }, [known?.q, known?.team, !!known]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = catalog.services ?? [];
   const teams = serviceTeams(catalog);
   const found = findServices(catalog, text, known ? undefined : team);
   const page = pageOf(found.length, at ?? 1, size);
   const shown = found.slice(page.start, page.end);
-  const toPage = (n: number) => { go({ page: "services", q: text, team, at: n }); toResults(results.current); };
+  const toPage = (n: number) => { go({ page: "services", q: text, team, at: n, ...sized(size) }); toResults(results.current); };
+  // a page number past the end is put right in place
+  useEffect(() => {
+    if (at && found.length > 0 && page.page !== at) go({ page: "services", q: text, team, ...sized(size), ...(page.page > 1 ? { at: page.page } : {}) }, { replace: true });
+  }, [at, page.page, found.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const manager = canManageLists(perms);
   const chosenTeam = !known && team ? teams.find((t) => t.id === team) : undefined;
   return (
@@ -85,7 +96,7 @@ export function ServicesPage({ q, team, at }: ServicesView) {
             <p ref={results} tabIndex={-1} className="svc-count muted" role="status">{page.pages > 1
               ? `Showing ${page.first}–${page.last} of ${found.length === all.length ? `${all.length} services` : `${found.length} services (of ${all.length})`}`
               : found.length === all.length ? `${all.length} service${all.length === 1 ? "" : "s"}` : `${found.length} of ${all.length} services`}</p>
-            {found.length > PAGE_SIZES[0] && <PageSize size={size} onSize={(n) => { setSize(n); set({ q: text, team }); }} label="Services per page" />}
+            {found.length > PAGE_SIZES[0] && <PageSize size={size} onSize={(n) => { setSize(n); set({ q: text, team }, n); }} label="Services per page" />}
             <Pager page={page} onPage={toPage} label="Pages of services" compact />
           </div>
           {found.length === 0
@@ -103,7 +114,7 @@ export function ServicesPage({ q, team, at }: ServicesView) {
                 ))}
               </ol>
             )}
-          <ResultsFoot page={page} onPage={toPage} label="Pages of services, at the end" size={size} onSize={(n) => { setSize(n); set({ q: text, team }); }} />
+          <ResultsFoot page={page} onPage={toPage} label="Pages of services, at the end" size={size} onSize={(n) => { setSize(n); set({ q: text, team }, n); }} />
         </>
       )}
     </div>
@@ -120,8 +131,10 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
   const s = serviceOf(catalog, id)!;
   const team = catalog.teams.find((t) => t.id === s.team);
   const uses = serviceUses(processes, id);
+  const [sharing, setSharing] = useState(false);
   return (
     <div className="page service-page">
+      {sharing && <ShareDialog info={{ kind: "service", id, title: s.name, summary: s.summary }} onClose={() => setSharing(false)} />}
       {/* the head of a pattern's page: the way back, the kind and who performs it in one row; the
           name and what it is; then the way to ask on a line of its own, always in the same place */}
       <header className="doc-head svc-head">
@@ -137,9 +150,13 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
             {serviceOtherNames(s).length > 0 && <p className="svc-also">Also called {serviceOtherNames(s).join(", ")}</p>}
             {s.summary?.trim() ? <p className="lead">{s.summary}</p> : null}
           </div>
-          {canManageLists(perms) && <div className="head-actions"><a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a></div>}
+          <div className="head-actions">
+            {canManageLists(perms) && <a className="btn" href={href({ page: "admin", section: "lists", place: "services", list: "services", id })}><PencilLine size={15} aria-hidden="true" />Edit in Admin › Services</a>}
+            {/* the same Share as a pattern's or a standard's: the address of this page */}
+            <button type="button" className="btn small share-btn" onClick={() => setSharing(true)} aria-haspopup="dialog"><Share2 size={15} aria-hidden="true" /><span className="engage-label">Share</span></button>
+          </div>
         </div>
-        <div className="svc-ask"><RequestButton service={s} size="primary" /></div>
+        <div className="svc-ask"><RequestButton service={s} size="primary" host /></div>
         {ownsServiceButCannotChange(perms, s.team) && <p className="muted small svc-changed-by">{SERVICE_CHANGED_BY}</p>}
       </header>
 

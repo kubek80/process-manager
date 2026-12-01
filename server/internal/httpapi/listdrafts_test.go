@@ -34,6 +34,11 @@ func TestAListEntryAWorkingDraftUsesCannotBeRemoved(t *testing.T) {
 	if fmt.Sprint(use["open"]) != "[map[id:onboard-site-to-akamai kind:process title:Onboard a site to Akamai]]" {
 		t.Fatalf("the draft alex may open: %v", use["open"])
 	}
+	// the service the published version requests and the draft no longer does: named, for "publish the change first"
+	dns := out["uses"].(map[string]any)["services/dns-record-change"].(map[string]any)
+	if fmt.Sprint(dns["dropped"]) != "[map[id:onboard-site-to-akamai kind:process title:Onboard a site to Akamai]]" {
+		t.Fatalf("dropped for alex: %v", dns)
+	}
 	if status, _ := e.as(sam).do("GET", "/api/catalog/drafts", nil); status != 403 {
 		t.Fatalf("a reader read the drafts' uses: %d", status)
 	}
@@ -44,6 +49,9 @@ func TestAListEntryAWorkingDraftUsesCannotBeRemoved(t *testing.T) {
 	wantStatus(t, status, 200, out)
 	if use := out["uses"].(map[string]any)["services/firewall-rule-change"].(map[string]any); fmt.Sprint(use["by"]) != "[]" || fmt.Sprint(use["open"]) != "[]" || num(use["hidden"]) != 1 {
 		t.Fatalf("uses for a lists manager who may not see the draft: %v", use)
+	}
+	if dns, ok := out["uses"].(map[string]any)["services/dns-record-change"].(map[string]any); ok && fmt.Sprint(dns["dropped"]) != "[]" {
+		t.Fatalf("a draft the lists manager may not see is named as dropping an entry: %v", dns)
 	}
 	status, out = e.as(sam).do("PUT", "/api/catalog", e.catalogWith(dropEntry("services", "firewall-rule-change")))
 	// and that it is not theirs to change: what they can do is ask

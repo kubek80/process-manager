@@ -35,6 +35,29 @@ describe("two people changing the lists at once", () => {
   });
 });
 
+describe("entries are compared by value, whatever the order of their keys", () => {
+  // the lists as an import, a seed or a group's page stored them, and as the app writes them
+  const stored = { paths: [{ id: "greenfield", name: "Greenfield", symbol: "sprout", alsoCalled: ["new build"] }], teams: [{ id: "t", name: "T", contacts: { slack: "#t" }, description: "d" }] };
+  const loaded = { paths: [{ alsoCalled: ["new build"], id: "greenfield", symbol: "sprout", name: "Greenfield" }], teams: [{ description: "d", id: "t", contacts: { slack: "#t" }, name: "T" }] };
+  it("nothing changed is nothing changed", () => {
+    const m = mergeLists(stored, loaded, stored);
+    expect(m.mine).toEqual([]);
+    expect(m.theirs).toEqual([]);
+    expect(m.conflicts).toEqual([]);
+  });
+  it("only the real changes are named, on each side", () => {
+    const mine = { ...loaded, teams: [{ ...loaded.teams[0], description: "mine" }] };
+    const theirs = { ...stored, paths: [{ ...stored.paths[0], name: "Green field" }] };
+    const m = mergeLists(stored, mine, theirs);
+    expect(m.mine.map((x) => x.id)).toEqual(["t"]);
+    expect(m.theirs.map((x) => x.id)).toEqual(["greenfield"]);
+    expect(m.conflicts).toEqual([]);
+  });
+  it("Undo says nothing of an entry whose keys only moved", () => {
+    expect(listsStep("undo", stored as unknown as Catalog, loaded as unknown as Catalog)).toBeNull();
+  });
+});
+
 describe("what Undo and Redo of the lists say", () => {
   const c = (tools: object[]) => ({ tools } as unknown as Catalog);
   it("names the entry and the fields", () => {

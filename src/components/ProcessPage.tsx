@@ -6,7 +6,7 @@ import { ArrowUpRight, MousePointerClick, CalendarCheck, Check, ChevronDown, Che
 import type { DocMeta, Feedback, Process } from "../types";
 import { prerequisiteKeys } from "../lib/edit";
 import { isDrawableProcess, validateProcess } from "../lib/validate";
-import { go, useProgress, type Tab } from "../lib/store";
+import { go, useProgress, type SkillView, type Tab } from "../lib/store";
 import { useSelectedItem } from "../lib/selection";
 import { canDraft, canEdit, canManage } from "../lib/rights";
 import { reviewOf, statusOf } from "../lib/lifecycle";
@@ -21,7 +21,7 @@ import { StepDrawer } from "./StepDrawer";
 import type { AiSpec } from "./AiDialog";
 import { Modal, scrollBehavior, whileViewing } from "./ui";
 import { DocHead, PrintFoot, RIGOUR } from "./Governance";
-import { ACTIONS_ON_TABS, PHONE, arrivalTab, useMedia, usePrinting } from "../lib/media";
+import { ACTIONS_ON_TABS, PHONE, arrivalTab, printedView, useMedia, usePrinting } from "../lib/media";
 import { Fact, LevelMark } from "./marks";
 import { DraftLine, HistoryDialog, NotShown } from "./Editing";
 import { platformName, practiceName, useCatalog } from "../lib/catalog";
@@ -37,8 +37,10 @@ const BEFORE_KEY = "pm:map-before";
  * The reader's page of a process. Nothing on it changes the process: whoever may change it gets
  * "Edit", which opens the editing screen; whoever looks after it also "Mark as reviewed".
  */
-export function ProcessPage({ process, meta, all, standards, tab, item, onReviewed, feedback }: {
+export function ProcessPage({ process, meta, all, standards, tab, item, onReviewed, feedback, skill }: {
   process: Process; meta?: DocMeta; all: Process[]; standards: Standard[]; tab: Tab; feedback: Feedback[];
+  /** The Skills tab's version, from the address. */
+  skill?: SkillView;
   /** The step that is open, from the address: a link can point at one step. */
   item?: string;
   /** Records that the version this page shows is still correct. */
@@ -63,6 +65,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
   const { done, toggle, reset } = useProgress(process.id);
   const doc = process;
   const printing = usePrinting();
+  const printed = printing ? printedView("process", tab) : null;
   // from a laptop up, what a reader can do sits on the tab row (and stays there while scrolling); narrower, in the head
   const actionsOnTabs = useMedia(ACTIONS_ON_TABS);
   // on a phone a process opens on its checklist, unless the address names a step on the map
@@ -81,7 +84,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
   const stepsTab: Tab = view === "list" ? "list" : "flow"; // where a step is shown
   const [selected, setSelected] = useSelectedItem(item,
     (id) => ({ page: "process", id: process.id, tab: stepsTab, ...(id ? { item: id } : {}) }),
-    (id) => !renderable || doc.steps.some((s) => s.id === id));
+    (id) => !renderable || doc.steps.some((s) => s.id === id), "That step is not in this pattern.");
   const step = renderable ? doc.steps.find((s) => s.id === selected) : undefined;
 
   const select = (id: string) => { setSelected(id); setReporting(false); if (view === "flow") hint.seen(); };
@@ -159,20 +162,22 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
       </div>
 
       <div {...tabs.panel} className="tab-panel">
-      {(printing || view === "flow" || view === "list") && hasExtras && (
+      {(printed === "steps" || (!printing && (view === "flow" || view === "list"))) && hasExtras && (
         <BeforeYouStart process={doc} all={all} standards={standards} open={extras || printing} full={printing} hasPre={hasPre} tickPre={tickPre} readyCount={readyCount}
           onToggle={() => { const next = !extras; setExtras(next); try { localStorage.setItem(BEFORE_KEY, next ? "open" : "closed"); } catch { /* ignore */ } }} />
       )}
-      {/* printed, a process is its checklist: every step, who does it, what to do and with which tool */}
-      {printing && <ListView process={doc} all={all} done={done} toggle={toggle} reset={reset} selectedId={null} onSelect={select}
+      {/* printed, the map and the checklist are the checklist: every step, who does it, what to do and with which tool;
+          the other tabs print what they show (printedView) */}
+      {printed === "steps" && <ListView process={doc} all={all} done={done} toggle={toggle} reset={reset} selectedId={null} onSelect={select}
         feedback={feedback} onReport={() => undefined} print />}
       {!printing && view === "flow" && <FlowView editable={false} follow process={doc} selectedId={selected} done={done} feedback={feedback} onSelect={select} onReport={setFlagging} />}
       {!printing && view === "list" && <ListView process={doc} all={all} done={done} toggle={toggle} reset={reset} selectedId={selected} onSelect={select}
         feedback={feedback} onReport={(id) => { setSelected(id); setReporting(true); }} />}
-      {!printing && view === "feedback" && <FeedbackTab target={processTarget(doc)} feedback={feedback} onSelect={select} focus={focusFeedback} onFocused={() => setFocusFeedback(false)} />}
-      {!printing && view === "skills" && <SourceSkills kind="process" id={process.id} revision={process} />}
+      {(printing ? printed === "feedback" : view === "feedback") && <FeedbackTab target={processTarget(doc)} feedback={feedback} onSelect={select} focus={focusFeedback} onFocused={() => setFocusFeedback(false)} />}
+      {(printing ? printed === "skills" : view === "skills") && <SourceSkills kind="process" id={process.id} revision={process} at={skill}
+        onAt={(v) => go({ page: "process", id: process.id, tab: "skills", ...v }, { replace: true })} />}
       </div>
-      {printing && <PrintFoot doc={doc} meta={meta} />}
+      {printing && printed !== "skills" && <PrintFoot doc={doc} meta={meta} />}
 
       {step && !printing && (view === "flow" || view === "list") && (
         <StepDrawer process={doc} all={all} step={step} feedback={feedback} reporting={reporting} setReporting={setReporting}

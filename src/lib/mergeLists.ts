@@ -1,3 +1,4 @@
+import { sameValue } from "./draftState";
 /**
  * Two people changing the lists at once: a three-way merge by entry. `base` is what my changes were
  * made from, `mine` what I have now, `theirs` what is saved now. An entry changed on one side only
@@ -17,7 +18,7 @@ export interface ListsMerge {
   theirs: { list: string; id: string; name: string; how: "added" | "changed" | "removed" }[];
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const same = sameValue; // whatever the order of the keys
 const entries = (v: unknown): Entry[] => (Array.isArray(v) ? v.filter((x): x is Entry => !!x && typeof x === "object" && typeof (x as Entry).id === "string") : []);
 const nameOf = (...es: (Entry | undefined)[]) => es.find((e) => e?.name?.trim())?.name?.trim() ?? es.find(Boolean)?.id ?? "";
 

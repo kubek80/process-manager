@@ -20,8 +20,9 @@ describe("the address of a group's page", () => {
     expect(href({ page: "group", kind: "platform", id: "gcp" })).toBe("#/platform/gcp");
   });
   it("is not confused with other addresses", () => {
-    expect(parseRoute("#/platform/")).toEqual({ page: "home" });
-    expect(parseRoute("#/platform/Not_An_Id")).toEqual({ page: "home" });
+    // an address that names nothing the app can read is a page that says so, never Home
+    expect(parseRoute("#/platform/")).toEqual({ page: "nowhere", hash: "#/platform" });
+    expect(parseRoute("#/platform/Not_An_Id")).toEqual({ page: "nowhere", hash: "#/platform/not_an_id" });
     expect(parseRoute("#/team/cloud-platform/")).toEqual({ page: "group", kind: "team", id: "cloud-platform" });
   });
   it("names the group in the browser tab, and says when it does not exist", () => {

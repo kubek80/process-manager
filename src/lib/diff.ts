@@ -1,3 +1,4 @@
+import { sameValue } from "./draftState";
 import type { Catalog, Process, Requirement, Rigour, Standard, Step } from "../types";
 
 /**
@@ -28,7 +29,7 @@ type Doc = Record<string, unknown>;
 
 // nothing, an empty list and an empty text are the same to a reader
 const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
-const same = (a: unknown, b: unknown) => (blank(a) && blank(b)) || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const same = (a: unknown, b: unknown) => (blank(a) && blank(b)) || sameValue(a, b);
 const isObject = (v: unknown): v is Doc => !!v && typeof v === "object" && !Array.isArray(v);
 
 /** What a field belongs to: its name depends on it ("name" of a process, "short name" of a requirement). */

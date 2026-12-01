@@ -4,6 +4,9 @@
    --accent stays the colour of text, links and outlines. */
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+/* words meant only for a screen reader ("(opens in a new tab)", "Requirements:") never come along
+   when text is selected and copied: one rule for every .sr-only, and for the versions' number circles */
+.sr-only, .history-n { -webkit-user-select: none; user-select: none; }
 
 /* ---------- the kind: "PROCESS" round, "STANDARD" square ---------- */
 .kind-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 9px 0 7px; font-size: var(--fs-sm); font-weight: var(--fw-strong); letter-spacing: .06em; text-transform: uppercase; line-height: var(--lh-sm); white-space: nowrap; }
@@ -77,3 +80,8 @@
 .find-box input:focus { outline: none; }
 .find-box:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .find-count { flex: none; }
+
+/* a link in rich text or Markdown leaves the portal: the same visible mark as the request button */
+a.leaves .leave-mark { display: inline; vertical-align: -1px; margin-left: 2px; }
+/* what only paper shows (a request form's address in words) */
+.print-only { display: none; }

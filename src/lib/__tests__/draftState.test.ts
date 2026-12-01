@@ -137,6 +137,13 @@ describe("what counts as one step to undo", () => {
     expect(fieldChanged(flow, structuredClone(flow))).toBe("");
   });
 
+  it("finds the one value that changed whatever the order of the keys", () => {
+    const a = { id: "a", name: "A", summary: "s" }, b = { summary: "s", name: "B", id: "a" };
+    expect(fieldChanged(a, b)).toBe("name");
+    expect(fieldChanged(a, { summary: "s", name: "A", id: "a" })).toBe("");
+    expect(isDirty(start(a, 1), (d) => d)).toBe(false);
+  });
+
   it("the first character typed into an empty field and the typing after it are one step", () => {
     type Entry = { id: string; name: string; summary?: string };
     const list = { services: [{ id: "a", name: "A" }] as Entry[] };

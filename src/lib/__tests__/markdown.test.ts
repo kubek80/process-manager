@@ -61,8 +61,10 @@ describe("hostile Markdown", () => {
   it("opens only http(s) and mailto links, in a new tab without a referrer; any other link is its words", () => {
     const out = html("[a](javascript:alert(1)) [b](data:text/html,<b>x</b>) [c](vbscript:x) [d](https://example.com/x \"A title\") [e](mailto:team@example.com) [f](/relative) [g](JAVASCRIPT:alert(1))");
     expect(out).not.toMatch(/javascript:|data:|vbscript:|href="\/relative"/i);
-    expect(out).toContain('<a href="https://example.com/x" target="_blank" rel="noopener noreferrer">d<span class="sr-only"> (opens in a new tab)</span></a>');
-    expect(out).toContain('<a href="mailto:team@example.com" target="_blank" rel="noopener noreferrer">e<span class="sr-only"> (opens in a new tab)</span></a>');
+    // with the visible mark for leaving the portal (aria-hidden) and the words for a screen reader
+    const mark = /<svg[^>]*class="[^"]*leave-mark"[^>]*aria-hidden="true">.*?<\/svg>/.source;
+    expect(out).toMatch(new RegExp(`<a class="leaves" href="https://example\\.com/x" target="_blank" rel="noopener noreferrer">d${mark}<span class="sr-only"> \\(opens in a new tab\\)</span></a>`));
+    expect(out).toMatch(new RegExp(`<a class="leaves" href="mailto:team@example\\.com" target="_blank" rel="noopener noreferrer">e${mark}<span class="sr-only"> \\(opens in a new tab\\)</span></a>`));
     for (const w of ["a", "b", "c", "f", "g"]) expect(out).toContain(`<span class="md-link-words">${w}</span>`);
     expect(markdownHref("https://ex ample.com")).toBeNull();
   });

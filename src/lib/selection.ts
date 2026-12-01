@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { go, href, type Route } from "./store";
+import { notify } from "../components/ui";
 
 /**
  * The step or requirement that is open. It is part of the address, so that a link can point at
@@ -14,7 +15,9 @@ import { go, href, type Route } from "./store";
  * `item` is the one in the address. `address` builds the route for an item (null: none open).
  * `exists` says whether an item is there: an address that points at nothing is cleaned up.
  */
-export function useSelectedItem(item: string | undefined, address: (id: string | null) => Route, exists: (id: string) => boolean): [string | null, (id: string | null) => void] {
+export function useSelectedItem(item: string | undefined, address: (id: string | null) => Route, exists: (id: string) => boolean,
+  /** What a reader's page says when the address names an item that is not there ("That requirement is not in this standard."). */
+  missing?: string): [string | null, (id: string | null) => void] {
   const [chosen, setChosen] = useState<string | null | undefined>(undefined); // undefined: follow the address
   const selected = chosen !== undefined ? chosen : item ?? null;
   // Where the person was when the open item was opened by a step forward of ours (an address),
@@ -25,11 +28,23 @@ export function useSelectedItem(item: string | undefined, address: (id: string |
   useEffect(() => {
     setChosen(undefined);
     if (!item) opened.current = null;
+    // closed by Back (the panel that had the keyboard is gone): the keyboard goes to the page's heading, never the body
+    if (!item) requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const h1 = document.querySelector<HTMLElement>(".edit-bar h1, main h1, #main h1");
+      if (!h1) return;
+      if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+      h1.focus({ preventScroll: true });
+    });
   }, [item]);
 
   // an address that points at an item that is not there (a discarded new step, an old link)
   const dangling = chosen === undefined && !!item && !exists(item);
-  useEffect(() => { if (dangling) go(address(null), { replace: true }); }, [dangling]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!dangling) return;
+    if (missing) notify.info(missing);
+    go(address(null), { replace: true });
+  }, [dangling]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const select = useCallback((id: string | null) => {
     setChosen(id);

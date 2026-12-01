@@ -44,7 +44,13 @@ export function findServices(c: Pick<Catalog, "teams" | "services">, q: string |
   return (c.services ?? [])
     .filter((s) => !team || s.team === team)
     .filter((s) => { const starts = wordsOf(serviceWords(c, s)); return words.every((w) => forms(w).some((f) => starts.some((t) => t.startsWith(f)))); })
-    .sort((a, b) => compareNames(a.name, b.name));
+    // those found by their name or other names first, then those found only by their team; by name in each
+    .sort((a, b) => Number(!byName(a)) - Number(!byName(b)) || compareNames(a.name, b.name));
+  function byName(s: Service): boolean {
+    if (!words.length) return true;
+    const starts = wordsOf([s.name, ...(s.alsoCalled ?? [])].join(" ").toLowerCase());
+    return words.some((w) => forms(w).some((f) => starts.some((t) => t.startsWith(f))));
+  }
 }
 
 const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);

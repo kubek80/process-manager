@@ -23,6 +23,14 @@ describe("the sample's services", () => {
 });
 
 describe("the list of services", () => {
+  it("puts those found by their name or other name before those found only by their team", () => {
+    const c = { teams: [{ id: "dns-team", name: "DNS team" }], services: [
+      { id: "backup-restore", name: "Backup restore", team: "dns-team", form: "https://f.example.com/b" },
+      { id: "zone-change", name: "Zone change", alsoCalled: ["DNS zone"], team: "other", form: "https://f.example.com/z" },
+      { id: "dns-record-change", name: "DNS record change", team: "dns-team", form: "https://f.example.com/d" },
+    ] } as unknown as Catalog;
+    expect(findServices(c, "dns").map((s) => s.id)).toEqual(["dns-record-change", "zone-change", "backup-restore"]);
+  });
   it("finds by name, summary, team and the words of the description; every word must be found", () => {
     expect(findServices(catalog, "dns").map((s) => s.id)).toEqual(["dns-record-change"]);
     expect(findServices(catalog, "Cyber Security").map((s) => s.id)).toEqual(["cdn-configuration-change", "firewall-rule-change", "penetration-test"]); // its team, and two descriptions that name it

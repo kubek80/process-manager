@@ -23,7 +23,16 @@ export const UNDO_LIMIT = 100;
 /** Changes to the same text closer together than this count as one step: a word, not every letter. */
 export const BURST_MS = 800;
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * A value as JSON with the keys of every object in order: two values that differ only in the order
+ * of their keys (the lists as stored by an import, a seed or a group's page, and as the app writes
+ * them) are the same value. Every "did this change" of the app compares this way.
+ */
+export const stableJson = (v: unknown): string => JSON.stringify(v ?? null, (_k, x: unknown) =>
+  x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x);
+/** The same value, whatever the order of the keys of its objects. */
+export const sameValue = (a: unknown, b: unknown): boolean => stableJson(a) === stableJson(b);
+const same = sameValue;
 
 /**
  * The one value in which two documents differ, as a path such as "steps.2.title" - or null
@@ -36,7 +45,7 @@ export function fieldChanged(a: unknown, b: unknown, path = ""): string | null {
   if (leaf(a) || leaf(b)) return leaf(a) && leaf(b) && typeof a === typeof b ? path || "." : null;
   if (Array.isArray(a) !== Array.isArray(b)) return null;
   const ka = Object.keys(a as object), kb = Object.keys(b as object);
-  if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) {
+  if (ka.length !== kb.length || ka.some((k) => !kb.includes(k))) {
     // one field given or left out (a first character typed into an empty field, a field emptied):
     // still that field, so that the typing after it joins the same step
     const onlyA = ka.filter((k) => !kb.includes(k)), onlyB = kb.filter((k) => !ka.includes(k));

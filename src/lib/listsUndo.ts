@@ -1,3 +1,4 @@
+import { sameValue } from "./draftState";
 import type { Catalog } from "../types";
 
 /**
@@ -5,14 +6,14 @@ import type { Catalog } from "../types";
  * `steppedMessage`: the entry it touched (its list and id, to bring it into view in its place) and
  * a sentence ("Penetration test: other names as before."). Null when nothing of an entry changed.
  */
-export interface ListsStep { list: keyof Catalog; id: string; sentence: string }
+export interface ListsStep { list: keyof Catalog; id: string; sentence: string; /** The entry the step took away (its add undone, its removal redone). */ gone?: string }
 
 const FIELD: Record<string, string> = {
   name: "name", alsoCalled: "other names", summary: "summary", description: "description", team: "team", form: "request form",
   formLabel: "words of the button", contacts: "contact details", contact: "contact details", pillar: "pillar", tribe: "tribe",
   domain: "domain", symbol: "picture", icon: "icon", url: "link",
 };
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const same = sameValue; // whatever the order of the keys
 const named = (e: { id: string; name?: string }) => (e.name?.trim() ? e.name.trim() : `The entry with the id “${e.id}”`);
 
 export function listsStep(dir: "undo" | "redo", before: Catalog, after: Catalog): ListsStep | null {
@@ -30,7 +31,7 @@ export function listsStep(dir: "undo" | "redo", before: Catalog, after: Catalog)
       return { list, id: e.id, sentence: dir === "undo" ? `${named(e)}: ${words} as before.` : `${named(e)}: ${words} changed again.` };
     }
     const gone = was.find((x) => !now.some((e) => e.id === x.id));
-    if (gone) return { list, id: now[0]?.id ?? "", sentence: dir === "undo" ? `${named(gone)} is gone again.` : `${named(gone)} is removed again.` };
+    if (gone) return { list, id: now[0]?.id ?? "", gone: gone.id, sentence: dir === "undo" ? `${named(gone)} is gone again.` : `${named(gone)} is removed again.` };
     // only the order changed
     return { list, id: now[0]?.id ?? "", sentence: dir === "undo" ? "The order is as before." : "The order is changed again." };
   }

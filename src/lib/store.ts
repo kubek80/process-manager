@@ -189,7 +189,9 @@ export async function loadCatalog(): Promise<{ catalog: Catalog; version: number
 export const putCatalog = (c: Catalog, base: number, note?: string) => call<DocMeta>("PUT", `/api/catalog${saveQuery(base, note)}`, c);
 /** How drafts use the entries of the lists, by "<list>/<id>" (for those who manage the lists): the working drafts the person may see in words, the other drafts counted. */
 /** What drafts use of the lists: the working drafts the person may see, in words and (`open`) to open on the editing screen; the rest counted. */
-export type DraftUses = Record<string, { by: string[]; hidden: number; open: { kind: TargetKind; id: string; title: string }[] }>;
+export type DraftUses = Record<string, { by: string[]; hidden: number; open: { kind: TargetKind; id: string; title: string }[];
+  /** Documents whose published version names the entry while their working draft (which the person may see) no longer does. */
+  dropped?: { kind: TargetKind; id: string; title: string }[] }>;
 export const loadDraftUses = async () => (await call<{ uses: DraftUses }>("GET", "/api/catalog/drafts")).uses;
 
 export const loadHistory = async (kind: TargetKind | "catalog", id: string) => (await call<{ versions: DocVersion[] }>("GET", `/api/history/${kind}/${id}`)).versions;
@@ -338,15 +340,19 @@ export type AdminSection = "access" | "lists" | "skills" | "health" | "activity"
  */
 export interface CodeView { category?: string; file?: string; q?: string; at?: string }
 /** What the list of services shows: the words searched for, the team chosen and the page (`#/services?q=dns&team=dns-team&page=2`). */
-export interface ServicesView { q?: string; team?: string; at?: number }
+export interface ServicesView { q?: string; team?: string; at?: number; /** the page size, when it is not the built-in one */ size?: number }
+/** Which file of a document's Skills tab is shown, and which version (left out: the skill, the latest). */
+export interface SkillView { file?: "review"; version?: number }
+/** Admin › Skills: the search and the kind chosen, as the lists keep theirs. */
+export interface SkillsView { q?: string; skillKind?: "skill" | "review-agent" }
 /** `item` is the step or the requirement that is open, so that a link can point at one. */
 export type Route =
   | { page: "home" } | ({ page: "search" } & SearchState)
   | ({ page: "library" } & ListState) | ({ page: "standards" } & ListState) | ({ page: "catalog" } & CatalogView) | { page: "guide" } | { page: "mine" }
   | ({ page: "requests" } & RequestsView)
-  | ({ page: "admin"; section: AdminSection } & CodeView & CatalogView)
-  | { page: "process"; id: string; tab: Tab; item?: string }
-  | { page: "standard"; id: string; tab: StandardTab; item?: string }
+  | ({ page: "admin"; section: AdminSection } & CodeView & CatalogView & Pick<SkillsView, "skillKind">)
+  | ({ page: "process"; id: string; tab: Tab; item?: string } & SkillView)
+  | ({ page: "standard"; id: string; tab: StandardTab; item?: string } & SkillView)
   /** The editing screen; `item` is the step or requirement that is selected. */
   | { page: "edit-process"; id: string; item?: string }
   | { page: "edit-standard"; id: string; item?: string }
@@ -358,13 +364,15 @@ export type Route =
   | { page: "architecture"; id: string }
   /** The list of services, and the page of one. */
   | ({ page: "services" } & ServicesView)
-  | { page: "service"; id: string };
+  | { page: "service"; id: string }
+  /** An address the app cannot read at all: a page that says so (never Home under a wrong address). */
+  | { page: "nowhere"; hash: string };
 
 /** The lists, as the address names them. */
 export const CATALOG_LISTS = ["teams", "pillars", "tribes", "domains", "practices", "platforms", "categories", "tools", "patterns", "tiers", "paths", "environments", "languages", "services"] as const;
 export type CatalogList = (typeof CATALOG_LISTS)[number];
 /** Which list of Teams or Tools is open and which entry is chosen: `#/teams/platforms/google-cloud`. */
-export interface CatalogView { place?: ListPlace; list?: CatalogList; id?: string }
+export interface CatalogView { place?: ListPlace; list?: CatalogList; id?: string; /** the search of a reader's Teams or Tools */ q?: string }
 /**
  * The lists are three places, in the top bar and in Admin: Teams (who: the teams and their groups,
  * practices, platforms), Tools (what things are built with and where rules apply) and Services
@@ -392,6 +400,18 @@ function listsPath(base: string, v: CatalogView): string {
   const list = v.list && (v.id || v.list !== PLACE_LISTS[place][0]) ? `/${LIST_TO_ADDRESS[v.list] ?? v.list}${v.id ? `/${v.id}` : ""}` : "";
   return `${base}${place}${list}`;
 }
+/**
+ * The reader's page of an entry of the lists: a service, an architecture, a team, a platform, a
+ * practice, a pillar, a tribe and a domain have a page of their own; any other entry is shown in
+ * its place (Teams or Tools). For a reader sent a link to the entry in Admin.
+ */
+export function readerPageOf(list: CatalogList, id: string): Route {
+  if (list === "services") return { page: "service", id };
+  if (list === "patterns") return { page: "architecture", id };
+  if (list === "teams" || list === "platforms" || list === "practices") return { page: "group", kind: list === "teams" ? "team" : list === "platforms" ? "platform" : "practice", id };
+  if (list === "pillars" || list === "tribes" || list === "domains") return { page: list === "pillars" ? "pillar" : list === "tribes" ? "tribe" : "domain", id };
+  return { page: "catalog", place: placeOfList(list), list, id };
+}
 /** A reader's address of the lists: the services have a place and a page of their own. */
 function readerLists(v: CatalogView): Route {
   if (v.place !== "services") return { page: "catalog", ...v };
@@ -404,6 +424,7 @@ function parseServicesQuery(query: string): ServicesView {
     if (part.startsWith("q=")) { const q = decode(part.slice(2)); if (q.trim()) v.q = q; }
     if (part.startsWith("team=")) { const t = decodePart(part.slice(5)).trim(); if (/^[a-z0-9-]+$/.test(t)) v.team = t; }
     if (part.startsWith("page=")) { const n = Number(part.slice(5)); if (Number.isInteger(n) && n > 1) v.at = n; }
+    if (part.startsWith("size=")) { const n = Number(part.slice(5)); if (SEARCH_SIZES.includes(n)) v.size = n; }
   }
   return v;
 }
@@ -545,7 +566,30 @@ const TAB_WORD: Record<"process" | "standard", Record<string, string>> = {
   standard: { requirements: "doc" },
 };
 
-const parse = (h: string = location.hash): Route => {
+/** The addresses that take a query (a search, filters, a page); on any other the query is nothing. */
+const TAKES_QUERY = /^#\/(search|patterns|processes|standards|services|requests|teams|tools|catalog|admin\/skills|admin\/code)(\/|$)/;
+/**
+ * An address as the app reads it: ids and words without regard to capitals or percent-encoding
+ * (a requirement's id is in capitals, everything else in small letters), a trailing slash is
+ * nothing, and a query only where the address takes one. The code map's addresses name files and
+ * are taken as written. `correctedAddress` puts the result in the browser's address in place.
+ */
+export function canonicalHash(h: string): string {
+  if (!h.startsWith("#/")) return h;
+  const q = h.indexOf("?");
+  const path = q < 0 ? h : h.slice(0, q), query = q < 0 ? "" : h.slice(q + 1);
+  if (/^#\/admin\/code(\/|$)/i.test(path)) return `#/admin/code${path.slice("#/admin/code".length)}${query ? `?${query}` : ""}`;
+  const raw = path.slice(2).split("/").filter(Boolean).map(decodePart);
+  const segs = raw.map((x) => x.toLowerCase());
+  // a requirement of a standard (`#/s/x/doc/SEC-LOG-02`, `…/edit/SEC-LOG-02`): its id is in capitals
+  if (segs[0] === "s" && segs.length >= 4 && segs[2] !== "skills") segs[3] = raw[3].toUpperCase();
+  const right = `#/${segs.join("/")}`;
+  return query && TAKES_QUERY.test(right) ? `${right}?${query}` : right;
+}
+const parse = (h: string = location.hash): Route => parseExact(canonicalHash(h));
+/** The skill of a document's Skills tab in the address: `/skills`, `/skills/review`, `/skills/v2`, `/skills/review/v2`. */
+const SKILLS_TAIL = /^(?:\/(skill|review))?(?:\/v([1-9]\d{0,5}))?\/?$/;
+const parseExact = (h: string): Route => {
   const search = h.match(/^#\/search(?:\?(.*))?$/);
   if (search) return parseSearch(search[1] ?? "");
   // the list of patterns (`#/patterns`; the older `#/processes` is read the same and corrected)
@@ -557,8 +601,12 @@ const parse = (h: string = location.hash): Route => {
   }
   if (h.startsWith("#/processes") || h.startsWith("#/patterns")) return { page: "library" };
   // Teams and Tools; the older one place "Teams & tools" (#/catalog…) leads to the same list and entry
-  const place = h.match(/^#\/(teams|tools)(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?\/?$/);
-  if (place) return readerLists(parseLists(place[1] as ListPlace, place[2], place[3]));
+  const place = h.match(/^#\/(teams|tools)(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?\/?(?:\?(.*))?$/);
+  if (place) {
+    const v = readerLists(parseLists(place[1] as ListPlace, place[2], place[3]));
+    const q = /(?:^|&)q=([^&]*)/.exec(place[4] ?? "")?.[1];
+    return v.page === "catalog" && q && decode(q).trim() ? { ...v, q: decode(q) } : v;
+  }
   const cat = h.match(/^#\/catalog(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?\/?$/);
   if (cat) return readerLists(parseLists("teams", cat[1], cat[2]));
   // the plural with an entry (a likely slip) is that service's page; the address is corrected
@@ -599,18 +647,42 @@ const parse = (h: string = location.hash): Route => {
   const adminLists = h.match(/^#\/admin\/(teams|tools|lists)(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?\/?$/);
   if (adminLists) return { page: "admin", section: "lists", ...parseLists(adminLists[1] === "tools" ? "tools" : "teams", adminLists[2], adminLists[3]) };
   // Admin › Skills names the skill shown, so that it can be linked and survives a reload
-  const adminSkill = h.match(/^#\/admin\/skills\/([a-z0-9-]+)\/?$/);
-  if (adminSkill) return { page: "admin", section: "skills", id: adminSkill[1] };
+  const adminSkill = h.match(/^#\/admin\/skills(?:\/([a-z0-9-]+))?\/?(?:\?(.*))?$/);
+  if (adminSkill) {
+    const query = adminSkill[2] ?? "";
+    const q = decode(/(?:^|&)q=([^&]*)/.exec(query)?.[1] ?? "");
+    const k = /(?:^|&)kind=([^&]*)/.exec(query)?.[1];
+    return { page: "admin", section: "skills", ...(adminSkill[1] ? { id: adminSkill[1] } : {}), ...(q.trim() ? { q } : {}),
+      ...(k === "skill" || k === "review-agent" ? { skillKind: k } : {}) };
+  }
   const admin = h.match(/^#\/admin(?:\/(access|lists|skills|health|activity|statistics|theming|system|code))?/);
   if (admin) return { page: "admin", section: (admin[1] as AdminSection) ?? "access" };
   const es = h.match(/^#\/s\/([a-z0-9-]+)\/(?:edit(?:\/([A-Z][A-Z0-9-]*))?|json)/);
   if (es) return { page: "edit-standard", id: es[1], ...(es[2] ? { item: es[2] } : {}) };
   const ep = h.match(/^#\/p\/([a-z0-9-]+)\/(?:edit(?:\/([a-z0-9-]+))?|json)/);
   if (ep) return { page: "edit-process", id: ep[1], ...(ep[2] ? { item: ep[2] } : {}) };
-  const s = h.match(/^#\/s\/([a-z0-9-]+)(?:\/(doc|feedback|skills)(?:\/([A-Z][A-Z0-9-]*))?)?/);
-  if (s) return { page: "standard", id: s[1], tab: (s[2] as StandardTab) ?? (TAB_WORD.standard[readerTab(h)] as StandardTab | undefined) ?? "doc", ...(s[3] ? { item: s[3] } : {}) };
-  const m = h.match(/^#\/p\/([a-z0-9-]+)(?:\/(flow|list|feedback|skills)(?:\/([a-z0-9-]+))?)?/);
-  return m ? { page: "process", id: m[1], tab: (m[2] as Tab) ?? (TAB_WORD.process[readerTab(h)] as Tab | undefined) ?? "flow", ...(m[3] ? { item: m[3] } : {}) } : { page: "home" };
+  // the Skills tab: which file and which version (`#/s/x/skills/review/v2`)
+  const sk = h.match(/^#\/([ps])\/([a-z0-9-]+)\/skills(\/.*)?$/);
+  if (sk) {
+    const t = SKILLS_TAIL.exec(sk[3] ?? "");
+    const view: SkillView = { ...(t?.[1] === "review" && sk[1] === "s" ? { file: "review" as const } : {}), ...(t?.[2] ? { version: Number(t[2]) } : {}) };
+    return sk[1] === "s" ? { page: "standard", id: sk[2], tab: "skills", ...view } : { page: "process", id: sk[2], tab: "skills", ...view };
+  }
+  const s = h.match(/^#\/s\/([a-z0-9-]+)(?:\/(doc|feedback)(?:\/([A-Z][A-Z0-9-]*))?)?/);
+  if (s) {
+    // an older word for a tab keeps the requirement after it (`/requirements/SEC-LOG-02` is `/doc/SEC-LOG-02`)
+    const tab = (s[2] as StandardTab) ?? (TAB_WORD.standard[readerTab(h)] as StandardTab | undefined) ?? "doc";
+    const item = s[3] ?? (!s[2] && TAB_WORD.standard[readerTab(h)] ? /^#\/s\/[a-z0-9-]+\/[^/?#]+\/([A-Z][A-Z0-9-]*)/.exec(h)?.[1] : undefined);
+    return { page: "standard", id: s[1], tab, ...(item ? { item } : {}) };
+  }
+  const m = h.match(/^#\/p\/([a-z0-9-]+)(?:\/(flow|list|feedback)(?:\/([a-z0-9-]+))?)?/);
+  if (m) {
+    const tab = (m[2] as Tab) ?? (TAB_WORD.process[readerTab(h)] as Tab | undefined) ?? "flow";
+    const item = m[3] ?? (!m[2] && TAB_WORD.process[readerTab(h)] ? /^#\/p\/[a-z0-9-]+\/[^/?#]+\/([a-z0-9-]+)/.exec(h)?.[1] : undefined);
+    return { page: "process", id: m[1], tab, ...(item ? { item } : {}) };
+  }
+  // Home, or an address the app cannot read: a page that says so, the address left as it is
+  return h === "" || h === "#" || h === "#/" || !h.startsWith("#/") ? { page: "home" } : { page: "nowhere", hash: h };
 };
 /** The route an address stands for; exported for tests. */
 export const parseRoute = (hash: string): Route => parse(hash);
@@ -698,6 +770,28 @@ async function moveTo(hash: string, replace = false) {
 type Mark = { pm?: number } | null;
 
 /**
+ * The addresses of this tab's history as the app has seen them, by the running number of each entry
+ * (`pm`), and the number of the entry shown: where the person came from, for a way back that goes
+ * back in the history instead of adding an entry ("Back to reading"). Only what was seen since the
+ * app was loaded; before that nothing is known, and the caller replaces instead.
+ */
+const trail = new Map<number, string>();
+let trailAt = 0;
+/**
+ * How many entries back the history leaves what `over` says is still the same thing (the editing
+ * screen of one document, its steps chosen) and the address found there; `steps` 0 when not known.
+ */
+/** The address of the entry before the one shown (also while the app has not yet caught up with a move); undefined when not known. */
+export function previousAddress(): string | undefined {
+  return trail.get(trailAt) === location.hash ? trail.get(trailAt - 1) : trail.get(trailAt);
+}
+export function backOver(over: (hash: string) => boolean): { steps: number; to?: string } {
+  let i = trailAt;
+  while (trail.has(i) && over(trail.get(i)!)) i--;
+  return trail.has(i) && i < trailAt ? { steps: trailAt - i, to: trail.get(i) } : { steps: 0 };
+}
+
+/**
  * The current route. `ask` is asked before a move that would lose unsaved edits. Links and
  * buttons of the app are stopped before anything happens. The Back and Forward buttons and a
  * typed address have already moved when the app hears of them: the browser is then sent back
@@ -711,6 +805,7 @@ export function useRoute(ask?: LeaveQuestion): Route {
     // every entry of the history gets a running number, so that a move can be told from its opposite
     let position = (history.state as Mark)?.pm ?? 0;
     if ((history.state as Mark)?.pm === undefined) history.replaceState({ pm: position }, "");
+    trail.set(position, location.hash); trailAt = position;
     let undoing = 0; // moves of our own that put the browser back: not news
     // where the browser itself says we are in its history, where it can tell (most browsers do)
     const at = (): number | undefined => (window as { navigation?: { currentEntry?: { index: number } } }).navigation?.currentEntry?.index;
@@ -725,6 +820,9 @@ export function useRoute(ask?: LeaveQuestion): Route {
       agreed = null;
       if (!lost || !confirmLeave) {
         if (fresh) { position += 1; history.replaceState({ pm: position }, ""); } else position = mark;
+        // a new entry ends what was ahead of it; every entry keeps the address it shows now
+        if (fresh) for (const k of [...trail.keys()]) if (k > position) trail.delete(k);
+        trail.set(position, target); trailAt = position;
         index = at();
         shown = target;
         setRoute(parse(target));
@@ -763,30 +861,39 @@ export function useRoute(ask?: LeaveQuestion): Route {
   return route;
 }
 
+/** `/review/v2` after `skills`: the review agent, an older version; nothing for the skill, the latest. */
+const skillTail = (v: SkillView) => `${v.file === "review" ? "/review" : ""}${v.version ? `/v${v.version}` : ""}`;
+/** Admin › Skills' search and kind in its address. */
+const skillsQuery = (v: { q?: string; skillKind?: string }) => {
+  const parts = [v.q?.trim() ? `q=${encodeURIComponent(v.q)}` : "", v.skillKind ? `kind=${v.skillKind}` : ""].filter(Boolean);
+  return parts.length ? `?${parts.join("&")}` : "";
+};
 export const href = (r: Route): string => {
   switch (r.page) {
     case "home": return "#/";
     case "search": return searchHref(r);
     case "library": return searchHref(listOf(r), "#/patterns");
     case "standards": return searchHref(listOf(r), "#/standards");
-    case "catalog": return listsPath("#/", r);
+    case "catalog": return `${listsPath("#/", r)}${r.q?.trim() ? `?q=${encodeURIComponent(r.q)}` : ""}`;
     case "guide": return "#/guide";
     case "mine": return "#/mine";
     case "requests": return `#/requests${requestsQuery(r)}`;
     case "admin": return r.section === "code" ? codeHref(r) : r.section === "lists" ? listsPath("#/admin/", r)
-      : r.section === "skills" && r.id ? `#/admin/skills/${r.id}` : `#/admin/${r.section}`;
-    case "standard": return r.tab === "json" ? `#/s/${r.id}/edit` : `#/s/${r.id}/${r.tab}${r.item ? `/${r.item}` : ""}`;
-    case "process": return r.tab === "json" ? `#/p/${r.id}/edit` : `#/p/${r.id}/${r.tab}${r.item ? `/${r.item}` : ""}`;
+      : r.section === "skills" ? `#/admin/skills${r.id ? `/${r.id}` : ""}${skillsQuery(r)}` : `#/admin/${r.section}`;
+    case "standard": return r.tab === "json" ? `#/s/${r.id}/edit` : r.tab === "skills" ? `#/s/${r.id}/skills${skillTail(r)}` : `#/s/${r.id}/${r.tab}${r.item ? `/${r.item}` : ""}`;
+    case "process": return r.tab === "json" ? `#/p/${r.id}/edit` : r.tab === "skills" ? `#/p/${r.id}/skills${skillTail(r)}` : `#/p/${r.id}/${r.tab}${r.item ? `/${r.item}` : ""}`;
     case "edit-process": return `#/p/${r.id}/edit${r.item ? `/${r.item}` : ""}`;
     case "edit-standard": return `#/s/${r.id}/edit${r.item ? `/${r.item}` : ""}`;
     case "group": return `#/${r.kind}/${r.id}`;
     case "pillar": case "tribe": case "domain": return `#/${r.page}/${r.id}`;
     case "architecture": return `#/architecture/${r.id}`;
     case "services": {
-      const q = [r.q?.trim() ? `q=${encodeURIComponent(r.q)}` : "", r.team ? `team=${encodeURIComponent(r.team)}` : "", r.at && r.at > 1 ? `page=${r.at}` : ""].filter(Boolean).join("&");
+      const q = [r.q?.trim() ? `q=${encodeURIComponent(r.q)}` : "", r.team ? `team=${encodeURIComponent(r.team)}` : "", r.at && r.at > 1 ? `page=${r.at}` : "",
+        r.size && SEARCH_SIZES.includes(r.size) ? `size=${r.size}` : ""].filter(Boolean).join("&");
       return `#/services${q ? `?${q}` : ""}`;
     }
     case "service": return `#/service/${r.id}`;
+    case "nowhere": return r.hash;
   }
 };
 /**
@@ -816,6 +923,11 @@ export function correctedListsAddress(hash: string): string | null {
  * right already, so that a correction is never corrected again.
  */
 export function correctedAddress(hash: string, here: { noArchitectures?: boolean } = {}): string | null {
+  // capitals, percent-encoding, a trailing slash, a query where none is taken: the address as it is read
+  const canon = canonicalHash(hash);
+  if (canon !== hash) return correctedAddress(canon, here) ?? canon;
+  // the Skills tab names its file and version one way only (`/skills/skill` is `/skills`)
+  if (/^#\/[ps]\/[a-z0-9-]+\/skills\//.test(hash)) { const right = href(parse(hash)); if (right !== hash) return right; }
   // an installation without architectures has no such list for readers: its address is Tools
   if (here.noArchitectures) {
     const r = parse(hash);
@@ -848,32 +960,57 @@ export function correctAddressInPlace(here: { noArchitectures?: boolean } = {}):
   if (right) void moveTo(right, true);
 }
 
-/** What the browser tab says for a page: the thing being read first, the portal's name (Admin › Theming) last. */
-export function pageTitle(r: Route, names: { process?: string; standard?: string; group?: string; service?: string; loading?: boolean } = {}, app = portalName()): string {
+/**
+ * What the browser tab says for a page: the view first (a tab of a document that is not its first,
+ * the entry of a list, a search), then the thing it belongs to, the portal's name (Admin › Theming)
+ * last, so that tabs and the history can be told apart.
+ */
+export interface TitleNames {
+  process?: string; standard?: string; group?: string; service?: string; loading?: boolean;
+  /** The entry chosen in Teams, Tools or Admin's lists; the skill open in Admin › Skills. */
+  entry?: string;
+  /** Whether the person may change the document of an editing address ("Editing …" only then). */
+  canEdit?: boolean;
+  /** The person may not open Admin. */
+  noAccess?: boolean;
+}
+const TAB_TITLE: Record<string, string> = { list: "Checklist", feedback: "Feedback", skills: "Skills" };
+const searched = (q: string | undefined, what: string) => (q?.trim() ? `“${q.trim()}” · ${what}` : what);
+export function pageTitle(r: Route, names: TitleNames = {}, app = portalName()): string {
   const APP = app;
   const of = (name: string | undefined, missing: string) => name ?? (names.loading ? "" : missing);
-  let here: string;
+  const doc = (name: string | undefined, missing: string, tab: string, file?: string) => {
+    const it = of(name, missing);
+    if (!name) return it;
+    const view = tab === "skills" && file === "review" ? "Review agent" : TAB_TITLE[tab];
+    return view ? `${view} · ${it}` : it;
+  };
+  let here = "";
   switch (r.page) {
     case "home": here = ""; break;
-    case "search": here = r.q?.trim() ? `“${r.q.trim()}” · Search` : "Search"; break;
-    case "library": here = "Patterns"; break;
-    case "standards": here = "Standards"; break;
-    case "catalog": here = PLACE_WORD[placeOfView(r)]; break;
-    case "services": here = "Services"; break;
+    case "search": here = searched(r.q, "Search"); break;
+    case "library": here = searched(r.q, "Patterns"); break;
+    case "standards": here = searched(r.q, "Standards"); break;
+    case "catalog": here = names.entry ? `${names.entry} · ${PLACE_WORD[placeOfView(r)]}` : searched(r.q, PLACE_WORD[placeOfView(r)]); break;
+    case "services": here = searched(r.q, "Services"); break;
     case "service": here = of(names.service, "Service not found"); break;
     case "guide": here = "Guide"; break;
     case "mine": here = "My responsibilities"; break;
     case "requests": here = "Requests"; break;
-    case "admin": here = r.section === "lists" ? `${PLACE_WORD[placeOfView(r)]} · Admin`
+    case "admin": here = names.noAccess ? "Admin · no access"
+      : r.section === "lists" ? `${names.entry ? `${names.entry} · ` : ""}${PLACE_WORD[placeOfView(r)]} · Admin`
+      : r.section === "skills" ? `${names.entry ? `${names.entry} · ` : ""}Skills · Admin`
       : r.section !== "code" ? `${r.section.slice(0, 1).toUpperCase()}${r.section.slice(1)} · Admin`
       : `${r.file ? `${r.file.split("/").pop()} · ` : ""}Code map · Admin`; break;
-    case "process": here = of(names.process, "Pattern not found"); break;
-    case "standard": here = of(names.standard, "Standard not found"); break;
-    case "edit-process": here = names.process ? `Editing ${names.process}` : of(undefined, "Pattern not found"); break;
-    case "edit-standard": here = names.standard ? `Editing ${names.standard}` : of(undefined, "Standard not found"); break;
+    case "process": here = doc(names.process, "Pattern not found", r.tab); break;
+    case "standard": here = doc(names.standard, "Standard not found", r.tab, r.file); break;
+    // "Editing …" only for whoever may change it: anybody else gets the reader's page, saying so
+    case "edit-process": here = names.process ? (names.canEdit === false ? names.process : `Editing ${names.process}`) : of(undefined, "Pattern not found"); break;
+    case "edit-standard": here = names.standard ? (names.canEdit === false ? names.standard : `Editing ${names.standard}`) : of(undefined, "Standard not found"); break;
     case "group": here = of(names.group, `${r.kind === "team" ? "Team" : r.kind === "platform" ? "Platform" : "Practice"} not found`); break;
     case "pillar": case "tribe": case "domain": here = of(names.group, `${r.page === "pillar" ? "Pillar" : r.page === "tribe" ? "Tribe" : "Domain"} not found`); break;
     case "architecture": here = of(names.group, "Architecture not found"); break;
+    case "nowhere": here = "Address not found"; break;
   }
   return here ? `${here} · ${APP}` : APP;
 }
@@ -902,6 +1039,30 @@ export async function copyText(text: string): Promise<boolean> {
     ta.remove();
     return ok;
   }
+}
+
+/**
+ * Fetches a skill's file (`/api/skills/<id>/download?version=N`, which the server counts once) and
+ * saves it under the name the server gives. A failure is thrown as a sentence: signed out (and the
+ * signed-out dialog), no longer there, or the server failing; nothing is saved then.
+ */
+export async function fetchDownload(url: string, what: string): Promise<void> {
+  let res: Response;
+  try { res = await fetch(url, { credentials: "same-origin", headers: { "X-Requested-With": "process-manager" } }); } catch {
+    throw new ApiError(0, unreachableMessage("GET"));
+  }
+  if (res.status === 401) { window.dispatchEvent(new Event(SIGNED_OUT)); throw new ApiError(401, "You are signed out. Sign in again, then download it."); }
+  if (res.status === 404) throw new ApiError(404, `This ${what} is no longer published, or that version does not exist. Reload the page to see what there is now.`);
+  if (!res.ok) throw new ApiError(res.status, `The portal could not give the file (answer ${res.status}). Try again in a moment.`);
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "SKILL.md";
+  saveBlob(name, await res.blob());
+}
+function saveBlob(name: string, blob: Blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 export function download(name: string, text: string) {

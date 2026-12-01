@@ -126,6 +126,43 @@
   .printing .req-toggle { display: none; }
   .printing .req-examples pre { font-size: 8.5pt; }
 
+  /* ---------- every page: what is on screen is what prints ---------- */
+  /* what only paper shows: a request form's address in words, the head of a printed skill */
+  .print-only { display: inline !important; }
+  .print-only-block, .svc-print-form { display: block !important; }
+  .svc-print-form { font-size: 9pt; color: var(--text-2); overflow-wrap: anywhere; }
+  .svc-host { display: none !important; }
+  /* code wraps and is never cut at the right edge */
+  pre, pre code, .md-code, .skill-content { white-space: pre-wrap !important; overflow: visible !important; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+  .md-table, .md-code-frame, .md-table-frame, .skill-formatted { overflow: visible !important; }
+  .markdown, .markdown * { overflow-wrap: anywhere; }
+  .markdown table { width: 100%; table-layout: fixed; }
+  .skill-formatted .md-front { margin: 0 0 8px; }
+  .fade-frame::before, .fade-frame::after { display: none !important; }
+  /* links people typed (rich text, Markdown) print their address after their words */
+  a.leaves[href]::after { content: " (" attr(href) ")"; font-size: 8.5pt; font-weight: 400; color: var(--text-3); overflow-wrap: anywhere; }
+  a.leaves .leave-mark { display: none; }
+  /* controls stay off paper: search boxes, lone labels of hidden selects, a chip's ×, Clear all
+     filters, Per page; a list's filters are said in words (the chosen ones, as plain text) */
+  .search-box, .filter-clear, .filter-chip > svg, .page-size, .svc-team-filter, .results-tools, .results-order, .filter-toggle,
+  .cat-list-bar, .skill-kinds, .skill-text-bar, .skill-get, .skill-extra, .skill-not-listed, .list-view-switch { display: none !important; }
+  .filter-chip { border: 0 !important; background: none !important; padding: 0 !important; min-height: 0 !important; }
+  .filter-chosen { gap: 2px 12px; }
+  /* summaries whole on paper, nothing printed faint */
+  .card-summary, .card-hits li, .reading-list p { -webkit-line-clamp: unset !important; display: block !important; overflow: visible !important; }
+  .card.retired, .card.retired .card-title, .card.retired .card-summary, .card.retired .fact, .card.retired .card-entry, .card.retired .level-mark { color: var(--text) !important; opacity: 1 !important; }
+  /* Admin › Skills prints only the skill: no strip, no list, no controls */
+  .admin-nav-frame, .admin-nav, .admin-side, .skills-split > .cat-list, .source-link, .admin-section > .lead { display: none !important; }
+  .skills-split { display: block !important; }
+  .skill-print-head { margin: 0 0 10px; break-after: avoid; }
+  .skill-print-head h2 { font-size: 16pt; margin: 2px 0; }
+  .skill-print-head p { margin: 0; font-size: 10pt; color: var(--text-2); }
+  /* the versions dialog open prints the versions (with "What changed" as opened), not the page under it */
+  html:has(.versions-dialog) .page > :not(.overlay), html:has(.versions-dialog) .viewas-band { display: none !important; }
+  html:has(.versions-dialog) .overlay:has(.versions-dialog) { display: block !important; position: static !important; background: none !important; padding: 0 !important; }
+  .versions-dialog { box-shadow: none !important; max-height: none !important; width: auto !important; max-width: none !important; border: 0 !important; }
+  .versions-dialog .modal-body { overflow: visible !important; max-height: none !important; }
+
   /* ---------- the last line ---------- */
   .print-foot { margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--line-strong); font-size: 8.5pt; color: var(--text-3); overflow-wrap: anywhere; break-inside: avoid; }
 }

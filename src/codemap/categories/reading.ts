@@ -205,7 +205,7 @@ export const reading: CodeCategory = {
       requirements: [
         { text: "Edit appears by `canDraft`, so members of its platform or practice get it too (they save drafts, an owner publishes); the server refuses everyone else. While an admin views as somebody else, `ChangeLink` makes it a control that does nothing, described by the viewing sentence (`whileViewing`).", at: "{drafts && <ChangeLink className=\"btn primary\" href={editHref}><Pencil size={16} />Edit</ChangeLink>}" },
         { text: "A draft has no use line, so the app never records a view of a draft (the server alone would count one from whoever may see it).", at: "{status !== \"draft\" && <DocEngagement kind=\"process\"" },
-        { text: "Printed, the page is the checklist with every step, whatever tab is open.", at: "{printing && <ListView process={doc}" },
+        { text: "Printed, what is on screen (`printedView` in `media.ts`): the map and the checklist print the checklist with every step, the Skills tab the skill shown, Feedback the feedback.", at: "{printed === \"steps\" && <ListView process={doc}" },
         { text: "A pattern stored broken is not drawn (the map would fail); whoever may draft it gets a link to repair it.", at: "const renderable = useMemo(() => isDrawableProcess(doc), [doc]);" },
       ],
       tests: ["e2e/consumer.spec.ts", "e2e/map.spec.ts", "e2e/pages.spec.ts"],
@@ -368,6 +368,7 @@ export const reading: CodeCategory = {
       path: "src/components/SkillPanel.tsx",
       role: "The Skills tab: the generated skill and review agent of a pattern or standard, their versions, download and extra guidance.",
       requirements: [
+        { text: "Download fetches the version shown (`?version=N`, also the latest) and saves it; a failure is said in words (signed out, no longer published, the server failing). The version is in the address (`versionAt`, `onVersion`).", at: "const downloadUrl = `/api/skills/${skill.id}/download?version=${version || skill.version}`;" },
         { text: "Download is a link to the server, which counts it; a copy made with Copy is not counted.", at: "/api/skills/${skill.id}/download" },
         { text: "Extra guidance is saved from the text it was opened on (`from`): a save made from an outdated text is refused with the current one, and `GuidanceConflict` asks.", at: "const d = await putSkillExtra(id, extra, from);" },
       ],
@@ -394,7 +395,7 @@ export const reading: CodeCategory = {
       path: "src/components/Markdown.tsx",
       role: "Markdown as formatted text (react-markdown with remark-gfm): the front matter as a quiet block \"What the assistant reads first\", then the text, headings below the page's own levels.",
       requirements: [
-        { text: "Markdown becomes React elements, never HTML: HTML written in it is shown as text (`htmlAsText`), a link opens only http(s) and mailto by the one link rule, in a new tab without a referrer, and anything else is its words; no picture is loaded.", at: "return to ? <a href={to} target=\"_blank\" rel=\"noopener noreferrer\">{children}<span className=\"sr-only\"> (opens in a new tab)</span></a> : <span className=\"md-link-words\">{children}</span>;" },
+        { text: "Markdown becomes React elements, never HTML: HTML written in it is shown as text (`htmlAsText`), a link opens only http(s) and mailto by the one link rule, in a new tab without a referrer, and anything else is its words; no picture is loaded.", at: "return to ? <a className=\"leaves\" href={to} target=\"_blank\" rel=\"noopener noreferrer\">{children}<ExternalLink className=\"leave-mark\" size={12} aria-hidden=\"true\" /><span className=\"sr-only\"> (opens in a new tab)</span></a> : <span className=\"md-link-words\">{children}</span>;" },
         { text: "An image is its words and its address: nothing is fetched from another host.", at: "img: ({ alt, src }) => <span className=\"md-image\">" },
       ],
       tests: ["src/lib/__tests__/markdown.test.ts", "e2e/skills.spec.ts"],
@@ -458,7 +459,7 @@ export const reading: CodeCategory = {
       role: "The one request button of a service (`RequestButton`), the one service card wherever services are listed (`ServiceCard`: Services and a team's page, without \"Performed by\" on that team's own page), and the box of a service step: The box of a service step in its panel, in the checklist and in print: the service's name to its page, the team that performs it and the button that opens its request form.",
       requirements: [
         { text: "The request form opens in a new tab with `rel=\"noopener noreferrer\"`, through one button everywhere (`RequestButton`, its icon after its words): on a service's page the one main button of the view, small on cards, boxes and lists. Its name for screen readers says which service and that it opens a new tab (`formName`).", at: "href={service.form} target=\"_blank\" rel=\"noopener noreferrer\" aria-label={formName(service)}>" },
-        { text: "Built as the sub-pattern box, in the services' tint: label, the name (the one link to the service's page), whom to ask and the request button. The step's own link is shown beside the box only when it leads elsewhere (`StepBody`), so there are never two buttons that mean the same.", at: "<RequestButton service={s} size=\"small\" />" },
+        { text: "Built as the sub-pattern box, in the services' tint: label, the name (the one link to the service's page), whom to ask and the request button. The step's own link is shown beside the box only when it leads elsewhere (`StepBody`), so there are never two buttons that mean the same.", at: "<span className=\"svc-ask-at\"><RequestButton service={s} size=\"small\" host /></span>" },
       ],
       tests: ["e2e/services.spec.ts"],
     },
@@ -466,7 +467,7 @@ export const reading: CodeCategory = {
       path: "src/components/RichText.tsx",
       role: "The one component that shows rich text (a service's description): rebuilt as React elements from the allow-list (`parseRich`), never trusting what is stored.",
       requirements: [
-        { text: "No `dangerouslySetInnerHTML`: every element is made by React from the tree, so nothing outside the list reaches the page. A link opens in a new tab with `rel=\"noopener noreferrer\"`. Test: the hostile description in `e2e/services.spec.ts`.", at: "if (n.tag === \"a\") return <a key={i} href={n.href} target=\"_blank\" rel=\"noopener noreferrer\">{render(n.children)}<span className=\"sr-only\"> (opens in a new tab)</span></a>;" },
+        { text: "No `dangerouslySetInnerHTML`: every element is made by React from the tree, so nothing outside the list reaches the page. A link opens in a new tab with `rel=\"noopener noreferrer\"`. Test: the hostile description in `e2e/services.spec.ts`.", at: "if (n.tag === \"a\") return <a key={i} className=\"leaves\" href={n.href} target=\"_blank\" rel=\"noopener noreferrer\">{render(n.children)}<ExternalLink className=\"leave-mark\" size={12} aria-hidden=\"true\" /><span className=\"sr-only\"> (opens in a new tab)</span></a>;" },
       ],
       tests: ["e2e/services.spec.ts"],
     },

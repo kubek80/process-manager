@@ -1,3 +1,4 @@
+import { sameValue } from "./draftState";
 import { STEP_META } from "./stepMeta";
 import type { Catalog, Issue, Level, Process, Standard, Status, StepType, TargetKind } from "../types";
 import { cap, compare, describeChange, fieldName, itemWords, type Change, type FieldContext } from "./diff";
@@ -955,7 +956,7 @@ export interface PublishLine { text: string; undoes: boolean }
  */
 export function undoesPublished(kind: TargetKind, c: Change, base: Process | Standard, current: Process | Standard, draft: Process | Standard): boolean {
   const o = (d: unknown) => (d && typeof d === "object" ? d as Record<string, unknown> : {});
-  const eq = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || ((a === undefined || a === "" || (Array.isArray(a) && !a.length)) && (b === undefined || b === "" || (Array.isArray(b) && !b.length)));
+  const eq = (a: unknown, b: unknown) => sameValue(a, b) || ((a === undefined || a === "" || (Array.isArray(a) && !a.length)) && (b === undefined || b === "" || (Array.isArray(b) && !b.length)));
   // a field: the draft still has what the base had, readers now have something else
   const reverts = (k: string, b: Record<string, unknown>, cur: Record<string, unknown>, dr: Record<string, unknown>) => eq(dr[k], b[k]) && !eq(cur[k], b[k]);
   const B = o(base), C = o(current), D = o(draft);

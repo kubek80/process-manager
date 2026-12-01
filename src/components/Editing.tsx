@@ -489,7 +489,7 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
     return <><p className="muted small">Compared with version {previousOf(v)?.version}: {summarize(c)}.</p><ChangeList changes={c} /></>;
   };
   return (
-    <Modal wide title={`Versions of “${title}”`}
+    <Modal wide className="versions-dialog" title={`Versions of “${title}”`}
       subtitle={onRestore
         ? `Every save is a version, drafts saved before the first publication too; the versions readers saw are marked Published.${draftKept ? " Your saved draft of unpublished changes is not listed." : ""} Restoring one puts it into your draft on this screen: nothing is kept until you save the draft, and readers see nothing until you publish.`
         : "Every save is stored as a version: who stored it, when, and what they said about it."}

@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Check, Copy, Mail, Share2, Type } from "lucide-react";
-import { appBase, canShareNatively, copiedStatus, linkAndTitle, mailtoLink, nativeShareData, SHARE_HINT, shareCancelled, shareUrl, type ShareInfo } from "../lib/share";
-import { copyText } from "../lib/store";
-import { Modal } from "./ui";
+import { appBase, canShareNatively, copiedStatus, linkAndTitle, mailtoLink, nativeShareData, SHARE_HINT, shareCancelled, shareNoun, shareUrl, type ShareInfo } from "../lib/share";
+import { canonicalHash, copyText } from "../lib/store";
+import { ManualCopy, Modal } from "./ui";
 import "../share.css";
 import { kindNoun } from "../lib/kinds";
 
@@ -13,7 +13,8 @@ type What = "link" | "title";
  * title, an e-mail, or - where the device has one - its own share sheet. Nothing is sent from here.
  */
 export function ShareDialog({ info, onClose }: { info: ShareInfo; onClose: () => void }) {
-  const url = shareUrl(appBase(), info.kind, info.id);
+  // what is on screen: the tab, the step or requirement, the skill's file and version
+  const url = shareUrl(appBase(), info.kind, info.id, typeof location === "undefined" ? undefined : canonicalHash(location.hash));
   const [copied, setCopied] = useState<What | null>(null);
   const [manual, setManual] = useState<{ what: What; text: string } | null>(null);
   const [problem, setProblem] = useState("");
@@ -41,7 +42,7 @@ export function ShareDialog({ info, onClose }: { info: ShareInfo; onClose: () =>
       if (!shareCancelled(e)) setProblem("This device could not share it. Copy the link instead.");
     }
   };
-  const noun = kindNoun(info.kind);
+  const noun = shareNoun(info.kind);
   const done = (what: What) => copied === what;
   return (
     <Modal title={`Share “${info.title}”`} subtitle={`Send the ${noun} to a colleague. Nothing is posted for you.`} onClose={onClose}>
@@ -69,12 +70,7 @@ export function ShareDialog({ info, onClose }: { info: ShareInfo; onClose: () =>
           )}
         </div>
         <p className={`share-status ${problem ? "bad" : ""}`} role="status" aria-live="polite">{problem || (copied ? copiedStatus(copied) : "")}</p>
-        {manual && (
-          <div className="share-manual">
-            <p>Your browser did not allow copying. Select the text below and copy it (Ctrl+C, or ⌘C on a Mac).</p>
-            <textarea readOnly rows={2} value={manual.text} aria-label="Text to copy" autoFocus onFocus={(e) => e.currentTarget.select()} />
-          </div>
-        )}
+        {manual && <ManualCopy text={manual.text} />}
       </div>
     </Modal>
   );

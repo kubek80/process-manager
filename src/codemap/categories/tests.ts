@@ -249,6 +249,8 @@ export const tests: CodeCategory = {
     spec("editing.spec.ts", "The editing screen and its drafts: unpublished changes only editors see, publishing, discarding, a new draft, retire, unpublish and delete."),
     spec("editor.spec.ts", "Changing a pattern on the editing screen: inserting and dragging steps on the map, moving them in the outline, the checker, About."),
     spec("editscreen.spec.ts", "The editing screen part by part: adding steps by name, moving them in the flow, decisions, delete with Undo, participants, the keyboard."),
+    spec("leaving.spec.ts", "Addresses and what leaves the page: a dozen addresses opened cold (capitals, encoding, slashes, queries, unknown ids), a reader sent to Admin, page size and order in a link, the skill's file and version, Share, Back to reading, the redirect while viewing, copying by hand and without screen-reader words, a failed download."),
+    spec("printing.spec.ts", "Paper shows what the screen shows: a service with its form's address, the Skills tab and Admin › Skills printing the skill, the versions dialog, a list with its filters in words; code wraps, controls stay off."),
     spec("editframe.spec.ts", "The editing screen's frame never scrolls: after tips, \"To the skill\", \"and N more\", a checker entry and the outline, at three window sizes, the bar stays at the top."),
     spec("engage.spec.ts", "Views, upvotes, bookmarks, sharing and skill downloads: counted once per person and day, never shown for what a person may not see."),
     spec("feedback.spec.ts", "Feedback: flagging a step, reporting on a whole pattern, \"I hit this too\", who may mark it fixed or delete it."),

@@ -3,7 +3,7 @@ import type { DocMeta, Feedback, Process, Standard, TargetKind } from "../types"
 import { useCatalog } from "../lib/catalog";
 import { useEngagement } from "../lib/engagement";
 import { needsReview } from "../lib/lifecycle";
-import { pageOf, sizeOf, useListView, usePageSize } from "../lib/paging";
+import { DEFAULT_PAGE_SIZE, pageOf, sizeOf, useListView, usePageSize } from "../lib/paging";
 import { useProfile, useRemembered } from "../lib/profile";
 import { canDraft, canManage, useMe, usePerms } from "../lib/session";
 import { sortOf, useRememberedSort, sortResults, type SortKey } from "../lib/sorting";
@@ -72,7 +72,9 @@ export function DocList({ kind, processes, standards, standardIds, feedback, emp
   const manages = (d: Process | Standard) => canManage(perms, kind, d);
 
   // what stays in the address when something else changes
-  const keep = { ...(state.size ? { size: state.size } : {}), ...(state.sort ? { sort: state.sort } : {}) };
+  // the page size and the order the person sees, whenever they are not the built-in ones: a page
+  // number in a link then means the same to whoever opens it (a bare address keeps the person's own)
+  const keep = { ...(size !== DEFAULT_PAGE_SIZE ? { size } : {}), ...(sort ? { sort } : {}) };
   const to = (s: ListState, replace = true) => go({ page, ...s } as never, { replace });
   // what is typed is in the address at once (a new search starts on the first page)
   const [text, setText] = useState(q);
@@ -103,8 +105,12 @@ export function DocList({ kind, processes, standards, standardIds, feedback, emp
   const n = out.results.length;
   const pg = pageOf(n, state.pageNo ?? 1, size);
   const goTo = (p: number) => { to({ q, ...filters, ...keep, pageNo: p }, false); toResults(results.current); };
-  const changeSize = (s: number) => { setMySize(s); to({ q, ...filters, ...keep, size: s }); };
-  const changeSort = (k: SortKey) => { setMySort(k); to({ q, ...filters, ...(state.size ? { size: state.size } : {}), ...(k ? { sort: k } : {}) }); };
+  const changeSize = (s: number) => { setMySize(s); to({ q, ...filters, ...(sort ? { sort } : {}), ...(s !== DEFAULT_PAGE_SIZE ? { size: s } : {}) }); };
+  const changeSort = (k: SortKey) => { setMySort(k); to({ q, ...filters, ...(size !== DEFAULT_PAGE_SIZE ? { size } : {}), ...(k ? { sort: k } : {}) }); };
+  // a page number past the end (an old link, a list that got shorter) is put right in place
+  useEffect(() => {
+    if (state.pageNo && n > 0 && pg.page !== state.pageNo) to({ q, ...filters, ...keep, ...(pg.page > 1 ? { pageNo: pg.page } : {}) });
+  }, [state.pageNo, pg.page, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ids = useMemo(() => ({ processIds: processes.map((p) => p.id), standardIds, catalog }), [processes, standardIds, catalog]);
   const broken = (d: Process | Standard) => hasErrors(kind === "process" ? validateProcess(d, ids) : validateStandard(d, ids));

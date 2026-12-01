@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { ALEX, CSRF, DANA, SAM, navigate, open, openEditor, pickKind, publish, readCatalog, signIn, watchErrors } from "./helpers";
+import { ALEX, CSRF, DANA, SAM, navigate, open, openEditor, outline, pickKind, publish, readCatalog, signIn, watchErrors } from "./helpers";
 // @ts-expect-error a module of the scripts, without types
 import { db } from "../scripts/env.mjs";
 
@@ -251,6 +251,68 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await open(page, "/service/badge-request");
   await expect(page.locator(".svc-description .rich-text strong").first()).toHaveText("an id");
   await expect(page.locator(".btn.primary")).toHaveText("Request this service");
+});
+
+test("the find boxes of a long chooser: under the field's label, by other name and by team, with the keyboard, the chosen ones first", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  // more than eight services and architectures, added through the API
+  const added = await changeLists(request, (c) => {
+    for (let i = 1; i <= 4; i++) c.services.push({ id: `${PREFIX}find-${i}`, name: `Find demo ${i}`, team: "dns-team", form: `https://forms.example.com/find-${i}` });
+    c.services.push({ id: `${PREFIX}find-pentest`, name: "Security assessment demo", alsoCalled: ["pentest demo"], team: "security", form: "https://forms.example.com/assess" });
+    for (let i = 1; i <= 4; i++) c.patterns.push({ id: `find-arch-${i}`, name: `Find architecture ${i}`, ...(i === 1 ? { alsoCalled: ["FAD"] } : {}) });
+  });
+  expect(added.ok(), await added.text()).toBeTruthy();
+  const { processes } = await (await request.get("/api/processes")).json();
+  const src = processes.find((p: { id: string }) => p.id === "request-github-repository");
+  const id = `${PREFIX}find`;
+  const step = src.steps.find((s: { actor: string }) => s.actor === "me");
+  const res = await request.put(`/api/processes/${id}?base=0`, { data: { ...src, id, title: "Find box demo", status: "draft" }, headers: CSRF });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  try {
+    await signIn(page, ALEX);
+    await openEditor(page, "process", id, step.id);
+    await pickKind(page, "Service request");
+    const fieldsPanel = page.locator(".edit-fields");
+    const field = fieldsPanel.locator(".svc-field");
+    // under the field's label and hint, above its list
+    const order = await field.evaluate((f) => [...f.children].map((c) => (c.tagName === "SELECT" ? "select" : c.className.split(" ")[0])));
+    expect(order.indexOf("field-label")).toBe(0);
+    expect(order.indexOf("find-box")).toBe(1);
+    expect(order.indexOf("select")).toBe(2);
+    // by an other name, with the keyboard
+    const find = field.getByRole("searchbox", { name: "Find a service" });
+    await find.focus();
+    await page.keyboard.type("pentest");
+    await expect(field.locator(".find-count")).toHaveText(/^1 of \d+$/);
+    await expect(field.locator("select option:not([value=''])")).toHaveText(["Security assessment demo"]);
+    await page.keyboard.press("Tab");
+    await expect(field.locator("select")).toBeFocused();
+    await field.locator("select").selectOption({ label: "Security assessment demo" });
+    // by team: the chosen one stays first
+    await find.fill("dns");
+    const names = await field.locator("select option:not([value=''])").allTextContents();
+    expect(names[0]).toBe("Security assessment demo");
+    expect(names).toContain("Find demo 1");
+    await find.press("Escape");
+    await expect(find).toHaveValue("");
+    // the architectures: by an other name, the chosen ones first
+    await outline(page, "About");
+    const archFind = page.getByRole("searchbox", { name: "Find an architecture" });
+    await archFind.scrollIntoViewIfNeeded();
+    await archFind.fill("fad");
+    const chips = page.getByRole("group", { name: "Architectures" }).locator(".chip");
+    await expect(chips).toHaveText(["Find architecture 1"]);
+    await chips.first().click();
+    await archFind.fill("");
+    await expect(chips.first()).toHaveText("Find architecture 1");
+  } finally {
+    await request.delete(`/api/processes/${id}`, { headers: CSRF });
+    const back = await changeLists(request, (c) => {
+      c.services = c.services.filter((x: { id: string }) => !x.id.startsWith(`${PREFIX}find`));
+      c.patterns = c.patterns.filter((x: { id: string }) => !x.id.startsWith("find-arch-"));
+    });
+    expect(back.ok(), await back.text()).toBeTruthy();
+  }
 });
 
 test("a service in a pattern: chosen on the editing screen, a box on the map and in the step, listed under Used in", async ({ page, request }) => {
@@ -522,18 +584,24 @@ test("two people change the lists at once: the conflict says what each changed a
   const summary = detail(page).locator('[data-field="summary"]');
   const was = await summary.inputValue();
   await summary.fill(`${was} Mine.`);
-  // theirs, meanwhile: another service's other names, saved by Dana
+  // theirs, meanwhile: another service's other names, saved by another writer that puts the keys
+  // of every entry in another order (as an import, a seed or a group's page does): that is no change
   const theirs = await changeLists(request, (c) => {
     const s = c.services.find((x: { id: string }) => x.id !== "dns-record-change");
     s.alsoCalled = [...(s.alsoCalled ?? []), "Theirs too"];
+    for (const [k, v] of Object.entries(c)) {
+      if (Array.isArray(v)) c[k] = v.map((e) => (e && typeof e === "object" ? Object.fromEntries(Object.entries(e).reverse()) : e));
+    }
   });
   expect(theirs.ok(), await theirs.text()).toBeTruthy();
   const other = (await readCatalog(request)).services.find((x: { alsoCalled?: string[] }) => x.alsoCalled?.includes("Theirs too"));
   try {
   await page.locator(".cat-save").getByRole("button", { name: "Save changes" }).click();
   const dialog = page.getByRole("dialog", { name: /(saved first|saved in another window first)$/ });
-  await expect(dialog).toContainText(other.name);
-  await expect(dialog).toContainText("DNS record change");
+  // only the real changes, one on each side, by name
+  await expect(dialog.locator("ul.change-list").first().locator("li")).toHaveText([`${other.name} (service) changed`]);
+  await expect(dialog.locator("ul.change-list").nth(1).locator("li")).toHaveText(["DNS record change (service) changed"]);
+  await expect(dialog).toContainText("You changed different entries");
   await dialog.getByRole("button", { name: "Keep both" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator(".cat-save-text")).toHaveCount(0);

@@ -470,6 +470,9 @@ type draftUse struct {
 	Hidden int      `json:"hidden"`
 	// Open: the same working drafts as By, each with what it takes to open it on the editing screen
 	Open []draftRef `json:"open"`
+	// Dropped: documents whose published version names the entry while their working draft, which
+	// the caller may see, no longer does: "the published version still uses it; publish the change first"
+	Dropped []draftRef `json:"dropped"`
 }
 
 // draftRef is a document whose working draft the caller may see and open.
@@ -487,7 +490,7 @@ func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, e
 	out := map[string]*draftUse{}
 	add := func(entry string) *draftUse {
 		if out[entry] == nil {
-			out[entry] = &draftUse{By: []string{}, Open: []draftRef{}}
+			out[entry] = &draftUse{By: []string{}, Open: []draftRef{}, Dropped: []draftRef{}}
 		}
 		return out[entry]
 	}
@@ -528,7 +531,16 @@ func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, e
 			if t, ok := docs.TargetOf(d); ok && t.Title != "" {
 				title = t.Title
 			}
-			each(docs.UsesOf(kind, wd.Body), func(entry string) {
+			after := docs.UsesOf(kind, wd.Body)
+			if mine {
+				each(before, func(entry string) {
+					key, id, _ := strings.Cut(entry, "/")
+					if !after.Lists[key][id] {
+						add(entry).Dropped = append(add(entry).Dropped, draftRef{Kind: kind, ID: d.ID, Title: title})
+					}
+				})
+			}
+			each(after, func(entry string) {
 				key, id, _ := strings.Cut(entry, "/")
 				switch {
 				case before.Lists[key][id]:
@@ -545,6 +557,7 @@ func (a *api) draftUses(ctx context.Context, s session) (map[string]*draftUse, e
 	for _, u := range out {
 		sort.Strings(u.By)
 		sort.Slice(u.Open, func(i, j int) bool { return u.Open[i].Title < u.Open[j].Title })
+		sort.Slice(u.Dropped, func(i, j int) bool { return u.Dropped[i].Title < u.Dropped[j].Title })
 	}
 	return out, nil
 }

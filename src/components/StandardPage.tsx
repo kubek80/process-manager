@@ -12,14 +12,14 @@ import { reviewOf, statusOf } from "../lib/lifecycle";
 import { createStandardPrompt, modifyStandardPrompt } from "../lib/prompt";
 import { canDraft, canEdit, canManage } from "../lib/rights";
 import { useChangeBlocked, usePerms } from "../lib/session";
-import { go, href, type StandardTab } from "../lib/store";
+import { go, href, type SkillView, type StandardTab } from "../lib/store";
 import { isDrawableStandard, validateStandard } from "../lib/validate";
 import type { AiSpec } from "./AiDialog";
 import { FeedbackForm, FeedbackItem, FeedbackTab, openCount, standardTarget } from "./Feedback";
 import { DocActions, DocEngagement } from "./Engage";
 import { DocHead, PrintFoot, ProfileFilter } from "./Governance";
 import { useTabs } from "./Tabs";
-import { ACTIONS_ON_TABS, useMedia, usePrinting } from "../lib/media";
+import { ACTIONS_ON_TABS, printedView, useMedia, usePrinting } from "../lib/media";
 import { Fact, LevelBars, LevelMark } from "./marks";
 import { DraftLine, HistoryDialog, NotShown } from "./Editing";
 import { LEVEL, RequirementCard } from "./Requirements";
@@ -81,8 +81,10 @@ function RequirementDrawer({ r, standard, feedback, reporting, setReporting, onC
  * The reader's page of a standard. Nothing on it changes the standard: whoever may change it gets
  * "Edit", which opens the editing screen; whoever looks after it also "Mark as reviewed".
  */
-export function StandardPage({ standard, meta, all, processes, tab, item, feedback, onReviewed }: {
+export function StandardPage({ standard, meta, all, processes, tab, item, feedback, onReviewed, skill }: {
   standard: Standard; meta?: DocMeta; all: Standard[]; processes: Process[]; tab: StandardTab; feedback: Feedback[];
+  /** The Skills tab's file and version, from the address. */
+  skill?: SkillView;
   /** The requirement that is open, from the address: a link can point at one requirement. */
   item?: string;
   /** Records that the version this page shows is still correct. */
@@ -107,15 +109,15 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
   const actionsOnTabs = useMedia(ACTIONS_ON_TABS);
 
   const renderable = useMemo(() => isDrawableStandard(doc), [doc]);
-  // printed, a standard is its requirements, whatever tab is open
-  const view: StandardTab = tab === "json" || printing ? "doc" : tab;
+  // printed, what is on screen: the requirements, the feedback or the skill shown (printedView)
+  const view: StandardTab = tab === "json" ? "doc" : printing ? printedView("standard", tab) as StandardTab : tab;
   // the page's tabs: one Tab stop, the arrows choose (in place: the address is replaced), a panel named by its tab
   const tabs = useTabs<StandardTab>({ keys: ["doc", "feedback", "skills"], current: view, id: "standard-views",
     onChoose: (id, byKey) => go({ page: "standard", id: standard.id, tab: id }, { replace: byKey }) });
   // the open requirement is part of the address, so a link can point at it and Back closes it
   const [selected, setSelected] = useSelectedItem(item,
     (id) => ({ page: "standard", id: standard.id, tab: "doc", ...(id ? { item: id } : {}) }),
-    (id) => !renderable || doc.requirements.some((r) => r.id === id));
+    (id) => !renderable || doc.requirements.some((r) => r.id === id), "That requirement is not in this standard.");
   const current = renderable ? doc.requirements.find((r) => r.id === selected) : undefined;
   const target = useMemo(() => standardTarget(doc), [doc]);
   const status = statusOf(doc);
@@ -207,9 +209,10 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
           </ol>
         </div>
       )}
-      {printing && <PrintFoot doc={doc} meta={meta} />}
+      {printing && view !== "skills" && <PrintFoot doc={doc} meta={meta} />}
       {view === "feedback" && <FeedbackTab target={target} feedback={feedback} onSelect={select} focus={focusFeedback} onFocused={() => setFocusFeedback(false)} />}
-      {view === "skills" && <SourceSkills kind="standard" id={standard.id} revision={standard} />}
+      {view === "skills" && <SourceSkills kind="standard" id={standard.id} revision={standard} at={skill}
+        onAt={(v) => go({ page: "standard", id: standard.id, tab: "skills", ...v }, { replace: true })} />}
       </div>
 
       {current && view === "doc" && !printing && (

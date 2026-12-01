@@ -5,10 +5,19 @@ const gcp = { kind: "process" as const, id: "request-gcp-project", title: "Reque
 const URL_ = "https://pm.example.com/#/p/request-gcp-project";
 
 describe("the shared address", () => {
-  it("points at the pattern or standard itself, not at the tab or step open", () => {
+  it("is the address of what is on screen: the tab, the step or requirement, the skill's file and version", () => {
     expect(shareUrl("https://pm.example.com/", "process", "request-gcp-project")).toBe(URL_);
     expect(shareUrl("https://pm.example.com/#/p/request-gcp-project/feedback/raise", "process", "request-gcp-project")).toBe(URL_);
     expect(shareUrl("https://pm.example.com/app/?x=1", "standard", "iac")).toBe("https://pm.example.com/app/#/s/iac");
+    expect(shareUrl("https://pm.example.com/", "process", "request-gcp-project", "#/p/request-gcp-project/list/raise")).toBe(`${URL_}/list/raise`);
+    expect(shareUrl("https://pm.example.com/", "standard", "iac", "#/s/iac/skills/review/v2")).toBe("https://pm.example.com/#/s/iac/skills/review/v2");
+    expect(shareUrl("https://pm.example.com/", "standard", "iac", "#/s/iac/doc/IAC-02")).toBe("https://pm.example.com/#/s/iac/doc/IAC-02");
+    expect(shareUrl("https://pm.example.com/", "service", "dns-record-change", "#/service/dns-record-change")).toBe("https://pm.example.com/#/service/dns-record-change");
+  });
+  it("is never another thing's address or the editing screen", () => {
+    expect(shareUrl("https://pm.example.com/", "process", "request-gcp-project", "#/p/request-gcp-project-two/flow")).toBe(URL_);
+    expect(shareUrl("https://pm.example.com/", "process", "request-gcp-project", "#/p/request-gcp-project/edit/raise")).toBe(URL_);
+    expect(shareUrl("https://pm.example.com/", "standard", "iac", "#/patterns?q=x")).toBe("https://pm.example.com/#/s/iac");
   });
 });
 
