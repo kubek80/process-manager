@@ -487,10 +487,10 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
       return false;
     }
     setNotice(null);
-    const ok = await d.save("", keepStatus);
-    // a save that worked ends the failure of saving, also when it says nothing itself
-    if (ok) editNotice.clearFailure();
-    return ok;
+    // trying again ends the failure of the save before: a new failure, or what the save itself
+    // says on its way (kept as the draft, not as the document), is shown afresh and stays
+    editNotice.clearFailure();
+    return d.save("", keepStatus);
   };
   const tryPublish = () => {
     if (busy || d.saving) return;

@@ -64,6 +64,9 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
     || (d.id === "subProcessId" && step.type === "subprocess"));
   const offered = DETAILS.filter((d) => !shown.includes(d));
   const insRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  // the row Add (or a tip) just opened: left empty, it is not kept. A row Undo brought back is not
+  // removed by leaving it, or the next Redo would have nothing to redo.
+  const openedRow = useRef<number | null>(null);
   const focusIns = (i: number) => requestAnimationFrame(() => insRefs.current[i]?.focus());
 
   return (
@@ -119,7 +122,11 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
                 <textarea ref={(el) => { insRefs.current[i] = el; }} rows={1} value={ins} maxLength={300} autoFocus={ins === ""} placeholder="Describe one action" aria-label={`Action ${i + 1}`}
                   onFocus={selectExample(EXAMPLE.instruction)}
                   // an action left empty is not kept (an Add, or a tip that opened one, then nothing typed)
-                  onBlur={(e) => { if (!e.currentTarget.closest(".ins-rows")?.contains(e.relatedTarget as Node | null) && ins === "") onChange({ instructions: instructions.filter((_, j) => j !== i) }); }}
+                  onBlur={(e) => {
+                    if (e.currentTarget.closest(".ins-rows")?.contains(e.relatedTarget as Node | null)) return;
+                    const fresh = openedRow.current === i; openedRow.current = null;
+                    if (fresh && ins === "") onChange({ instructions: instructions.filter((_, j) => j !== i) });
+                  }}
                   onChange={(e) => onChange({ instructions: instructions.map((x, j) => (j === i ? e.target.value : x)) })}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onChange({ instructions: [...instructions.slice(0, i + 1), "", ...instructions.slice(i + 1)] }); }
@@ -130,7 +137,7 @@ export function StepFields({ process, all, step, feedback, issues, onChange, set
               </li>
             ))}
           </ol>
-          <button className="btn small ghost add-row" data-field="instructions" data-adds="" onClick={() => onChange({ instructions: [...instructions, ""] })}><Plus size={14} />Add action</button>
+          <button className="btn small ghost add-row" data-field="instructions" data-adds="" onClick={() => { openedRow.current = instructions.length; onChange({ instructions: [...instructions, ""] }); }}><Plus size={14} />Add action</button>
         </div>
       </EditSection>
 

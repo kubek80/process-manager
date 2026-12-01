@@ -166,6 +166,8 @@ test("Admin › Tools has Architectures: other names, a used one that cannot be 
   await expect(detail.getByRole("heading", { name: "Cell-based" })).toBeVisible();
   const also = detail.locator('[data-field="alsoCalled"]');
   await also.fill("microservices");
+  await expect(also).toHaveAttribute("aria-invalid", "true"); // its own mark at once
+  await also.blur(); // the list, once the field is left
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
   await expect(issues).toContainText("The architecture “Cell-based” is also called “microservices”, which is the name of the architecture “Microservices”: take it off “Cell-based”.");
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");

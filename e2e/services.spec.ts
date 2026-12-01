@@ -190,14 +190,21 @@ test("a lists manager adds a service in Admin › Services: its fields, the edit
   await expect(detail(page).getByLabel("Request form")).toHaveValue("https://forms.example.com/badge");
   await detail(page).getByLabel("Performed by").selectOption({ label: "Service Management" });
   await detail(page).getByLabel("Request form").fill("forms.example.com/badge");
-  await expect(checker).toContainText("The request form of the service “Badge request” is not a whole link: write it with https:// at the start.");
+  // while typing, the field's own mark follows at once; the list of what is to fix waits until it is left
+  // (leaving it would give it https://, so the field's own line is what says it here)
+  await expect(detail(page).getByLabel("Request form")).toHaveAttribute("aria-invalid", "true");
+  await expect(detail(page).getByLabel("Request form")).toHaveAccessibleDescription(/The request form of the service “Badge request” is not a whole link: write it with https:\/\/ at the start\./);
+  await expect(page.locator(".cat-issues", { hasText: "is not a whole link" })).toHaveCount(0);
   await detail(page).getByLabel("Request form").fill("https://forms.example.com/badge");
   // an other name belongs to one service only; what stops saving is a button on the save bar
   await detail(page).getByLabel("Also called").fill("DNS change");
+  await detail(page).getByLabel("Also called").blur();
   await expect(checker).toContainText("The services “DNS record change” and “Badge request” are both also called “DNS change”: keep it on one of them.");
   await page.locator(".cat-save").getByRole("button", { name: "1 to fix" }).click();
   await expect(checker.getByRole("button").first()).toBeFocused();
   await detail(page).getByLabel("Also called").fill("");
+  await expect(detail(page).getByLabel("Also called")).not.toHaveAttribute("aria-invalid", "true"); // its own mark at once
+  await detail(page).getByLabel("Also called").blur(); // the list, once it is left
   await expect(checker).toHaveCount(0);
 
   // the description: typed with the keyboard, formatted with the buttons and shortcuts
@@ -452,15 +459,16 @@ test("the editor keeps the word after three backticks, offers Remove the link wh
   await area.locator("p").last().click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
+  const pres = await area.locator("pre").count(); // the sample's own code blocks
   // the word after the backticks is text, never a language swallowed
   await page.keyboard.type("```npm install");
-  await expect(area.locator("pre")).toHaveCount(0);
+  await expect(area.locator("pre")).toHaveCount(pres);
   await expect(area).toContainText("```npm install");
   await page.keyboard.press("Enter");
   await page.keyboard.type("``` ");
-  await expect(area.locator("pre")).toHaveCount(1);
+  await expect(area.locator("pre")).toHaveCount(pres + 1);
   await page.keyboard.type("go build");
-  await expect(area.locator("pre")).toHaveText("go build");
+  await expect(area.locator("pre").last()).toHaveText("go build");
   // one ring: around the editor while its text has the keyboard, only the button's own on a button
   const ring = () => page.locator(".rich-editor").evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(await ring()).toBe("solid");
@@ -500,7 +508,7 @@ test("the New box of a unique-name list says a name is taken while it is typed, 
   const addButton = page.getByRole("button", { name: "Add service" });
   await expect(addButton).toHaveAttribute("aria-disabled", "true");
   await expect(addButton).toHaveAccessibleDescription(why);
-  await addButton.click();
+  await addButton.click({ force: true }); // pressed all the same: nothing happens
   await expect(page.locator(".cat-new")).toBeVisible(); // nothing added
   await name.fill("DNS record change, urgent");
   await expect(page.locator("#cat-new-taken")).toHaveCount(0);
@@ -521,8 +529,9 @@ test("two people change the lists at once: the conflict says what each changed a
   });
   expect(theirs.ok(), await theirs.text()).toBeTruthy();
   const other = (await readCatalog(request)).services.find((x: { alsoCalled?: string[] }) => x.alsoCalled?.includes("Theirs too"));
+  try {
   await page.locator(".cat-save").getByRole("button", { name: "Save changes" }).click();
-  const dialog = page.getByRole("dialog", { name: /saved first/ });
+  const dialog = page.getByRole("dialog", { name: /(saved first|saved in another window first)$/ });
   await expect(dialog).toContainText(other.name);
   await expect(dialog).toContainText("DNS record change");
   await dialog.getByRole("button", { name: "Keep both" }).click();
@@ -531,6 +540,7 @@ test("two people change the lists at once: the conflict says what each changed a
   const now = await readCatalog(request);
   expect(now.services.find((x: { id: string }) => x.id === "dns-record-change").summary).toBe(`${was} Mine.`);
   expect(now.services.find((x: { id: string }) => x.id === other.id).alsoCalled).toContain("Theirs too");
+  } finally {
   // put the sample back
   const back = await changeLists(request, (c) => {
     c.services.find((x: { id: string }) => x.id === "dns-record-change").summary = was;
@@ -539,6 +549,7 @@ test("two people change the lists at once: the conflict says what each changed a
     if (!o.alsoCalled.length) delete o.alsoCalled;
   });
   expect(back.ok(), await back.text()).toBeTruthy();
+  }
 });
 
 test("Admin › Teams names the services a team performs, each leading to it under Services; an unknown team leaves the list's address", async ({ page }) => {

@@ -402,7 +402,7 @@ func (s *Store) SaveDraft(ctx context.Context, c DraftChange) (WorkingDraft, err
 		}
 		// A draft that is the same as what readers see (the person typed the published text back) is no
 		// draft: it ends here, the one place drafts are saved, and the next change starts a new one.
-		if Published(cur.Body) && base == cur.Version && OnlyReviewDiffers(pretty, cur.Body) {
+		if Published(cur.Body) && base == cur.Version && SameForReaders(pretty, cur.Body) {
 			if have != nil {
 				if _, err := tx.Exec(ctx, `delete from working_drafts where kind = $1 and id = $2`, c.Kind, c.ID); err != nil {
 					return err
@@ -477,6 +477,21 @@ func OnlyReviewDiffers(a, b []byte) bool {
 	}
 	delete(x, "review")
 	delete(y, "review")
+	return reflect.DeepEqual(x, y)
+}
+
+// SameForReaders reports whether a draft says exactly what readers see in the published version:
+// it may differ only in the review fields and in the date a save stamps (`updatedAt`), which
+// every save of the app writes anew. Formatting and the order of the keys do not count.
+func SameForReaders(draft, published []byte) bool {
+	var x, y map[string]any
+	if json.Unmarshal(draft, &x) != nil || json.Unmarshal(published, &y) != nil {
+		return false
+	}
+	for _, k := range []string{"review", "updatedAt"} {
+		delete(x, k)
+		delete(y, k)
+	}
 	return reflect.DeepEqual(x, y)
 }
 

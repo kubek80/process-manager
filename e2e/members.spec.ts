@@ -56,11 +56,11 @@ test("a member creates a draft from the Patterns list, saves it, and an owner re
     // who publishes it, said before anything else; Publish… is not hers
     await expect(banner(m)).toContainText("Jordan Platform, an owner of Google Cloud, publishes this.");
     await expect(banner(m).getByRole("link", { name: "Jordan Platform" })).toHaveAttribute("href", "mailto:jordan@example.com");
-    await expect(bar(m).getByRole("button", { name: "Publish…" })).toHaveClass(/\bunavailable\b/);
-    await bar(m).getByRole("button", { name: "Publish…" }).click();
-    await expect(m.getByRole("dialog", { name: "What is to fix" }).locator(".checker-reason")).toHaveText("An owner publishes this: see above.");
-    await m.keyboard.press("Escape");
-    await expect(m.getByRole("dialog", { name: /^Publish/ })).toHaveCount(0);
+    // unavailable, its reason the line that names who publishes; pressing it opens nothing
+    await expect(bar(m).getByRole("button", { name: "Publish…" })).toHaveAttribute("aria-disabled", "true");
+    await expect(bar(m).getByRole("button", { name: "Publish…" })).toHaveAccessibleDescription(/^Jordan Platform, an owner of Google Cloud, publishes this\./);
+    await bar(m).getByRole("button", { name: "Publish…" }).click({ force: true });
+    await expect(m.getByRole("dialog")).toHaveCount(0);
     // More has no Retire, Unpublish or Delete for her
     await bar(m).getByRole("button", { name: "More" }).click();
     const menu = m.getByRole("menu", { name: "More" });
@@ -210,7 +210,8 @@ test("a draft on a platform and a practice with different owners: only somebody 
     await signIn(page, JORDAN);
     await openEditor(page, "process", id);
     await expect(banner(page)).toContainText("Nobody owns both Google Cloud and Cyber security yet: a pattern editor publishes this.");
-    await expect(bar(page).getByRole("button", { name: "Publish…" })).toHaveClass(/\bunavailable\b/);
+    await expect(bar(page).getByRole("button", { name: "Publish…" })).toHaveAttribute("aria-disabled", "true");
+    await expect(bar(page).getByRole("button", { name: "Publish…" })).toHaveAccessibleDescription(/^Nobody owns both Google Cloud and Cyber security yet: a pattern editor publishes this\./);
     const res = await putDoc(page, "process", id, { ...(await readProcess(page, id))!, status: "active" });
     expect(res.status()).toBe(403);
     expect((await res.json()).error).toBe("Only somebody who owns both the platform “Google Cloud” and the practice “Cyber security”, or a pattern editor, can publish this pattern. Save it as a draft for them.");

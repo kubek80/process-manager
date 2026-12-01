@@ -92,7 +92,9 @@ test("a standard's workbench: the skill and the review agent, a tip in a folded 
   // a tip about the files for the review opens "For reviewers" and goes to its field
   await tip(page, /^If one of these is about some files only/, /^SEC-LOG-01 /).click();
   await expect(fields(page).getByRole("button", { name: "For reviewers" })).toHaveAttribute("aria-expanded", "true");
-  await expect(fields(page).getByRole("button", { name: "Add a file or folder" })).toBeFocused();
+  // the list was empty: a new empty row opens with the keyboard in it
+  await expect(fields(page).getByRole("textbox", { name: "Files 1" })).toBeFocused();
+  await expect(fields(page).getByRole("textbox", { name: "Files 1" })).toHaveValue("");
   // the guidance of each file, one under the other, each named after it, saved to it at once
   const extra = page.locator(".workbench-extra");
   await expect(extra).toContainText("It belongs to the published file, not to the standard, so it is added as soon as you save it, without Publish.");
@@ -136,7 +138,7 @@ test.afterAll(async ({ request }) => {
   await request.delete(`/api/processes/${PAT}`, { headers: CSRF });
 });
 
-test("every kind of tip of a standard goes to its field: the text box, or the button that adds the first row", async ({ page }) => {
+test("every kind of tip of a standard goes to its field: the text box, or a new first row of an empty list", async ({ page }) => {
   await signIn(page, DANA);
   const src = (await readStandard(page, "secure-logging"))!;
   const doc = { ...src, id: STD, title: "Workbench tips standard", summary: "Logs kept safe.", scope: undefined, exceptionProcessId: undefined, resources: [],
@@ -154,10 +156,10 @@ test("every kind of tip of a standard goes to its field: the text box, or the bu
     [/^The summary is too short/, /^Summary$/, () => fields(page).locator("[data-field=summary]")],
     [/^No scope/, /^Scope$/, () => fields(page).locator(".field", { hasText: "Scope" }).locator("textarea").first()],
     [/^No reason why/, /^WBT-01 /, () => fields(page).locator(".field", { hasText: "Why" }).locator("textarea")],
-    [/^No steps to comply/, /^WBT-01 /, () => fields(page).getByRole("button", { name: "Add a step to comply" })],
-    [/^No good or bad example/, /^WBT-01 /, () => fields(page).getByRole("button", { name: "Add a good example" })],
-    [/^No signs of a violation/, /^WBT-01 /, () => fields(page).getByRole("button", { name: "Add a sign of a violation" })],
-    [/^If one of these is about some files only/, /^WBT-02 /, () => fields(page).getByRole("button", { name: "Add a file or folder" })],
+    [/^No steps to comply/, /^WBT-01 /, () => fields(page).getByRole("textbox", { name: "Steps to comply 1" })],
+    [/^No good or bad example/, /^WBT-01 /, () => fields(page).getByRole("textbox", { name: "Good examples 1" })],
+    [/^No signs of a violation/, /^WBT-01 /, () => fields(page).getByRole("textbox", { name: "Signs of a violation in a pull request 1" })],
+    [/^If one of these is about some files only/, /^WBT-02 /, () => fields(page).getByRole("textbox", { name: "Files 1" })],
   ];
   expect(await tips.locator(".workbench-tip").count()).toBe(landsOn.length);
   for (const [sentence, place, field] of landsOn) {
@@ -166,6 +168,11 @@ test("every kind of tip of a standard goes to its field: the text box, or the bu
   }
   // a tip is never marked as a problem, and the screen stays on the skill
   await expect(fields(page).locator(".needs-fix")).toHaveCount(0);
+  // the empty rows the tips opened are not kept once left: nothing to fix, nothing changed
+  await fields(page).locator("[data-field=statement]").focus();
+  // (the last tip opened the first row of WBT-02's empty Files; its other lists have rows of their own)
+  await expect(fields(page).getByRole("textbox", { name: "Files 1" })).toHaveCount(0);
+  await expect(fields(page).getByRole("button", { name: "Add a file or folder" })).toBeVisible();
   await expect(view(page).getByRole("button", { name: /^The skill/ })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -189,7 +196,7 @@ test("every kind of tip of a pattern goes to its field; a decision asks for noth
     [/^The summary is too short/, /^Summary$/, () => fields(page).locator("[data-field=summary]")],
     [/^No typical lead time/, /^Typical lead time$/, () => fields(page).locator(".field", { hasText: "Typical lead time" }).locator("input")],
     [/^These prerequisites say nothing/, /^Prerequisite 1 /, () => fields(page).getByLabel("Pattern that provides prerequisite 1")],
-    [/^No exact actions/, /^Step 1 /, () => fields(page).getByRole("button", { name: "Add action" })],
+    [/^No exact actions/, /^Step 1 /, () => fields(page).getByRole("textbox", { name: "Action 1" })],
     [/^Done in a tool/, /^Step 1 /, () => fields(page).getByRole("textbox", { name: "Link", exact: true })],
     [/^No result/, /^Step 1 /, () => fields(page).locator("[data-field=outcome]")],
   ];
@@ -259,8 +266,8 @@ test("while viewing as somebody else, Improve this skill stays where it is, unav
   await open(page, "/p/request-gcp-project/skills");
   await page.reload();
   const improve = page.getByRole("button", { name: "Improve this skill" });
-  await expect(improve).toBeDisabled();
-  await expect(improve).toHaveAttribute("title", /viewing the portal as/i);
+  await expect(improve).toHaveAttribute("aria-disabled", "true");
+  await expect(improve).toHaveAccessibleDescription(/viewing the portal as/i);
   await page.request.delete("/api/admin/view-as", { headers: CSRF });
 });
 

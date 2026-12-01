@@ -442,6 +442,8 @@ for (const who of [DANA, ALEX]) {
     await page.locator('.cat-detail [data-field="url"]').fill("github");
     await item(page, "ServiceNow").click();
     await page.locator('.cat-detail [data-field="name"]').fill("");
+    // the list of what is to fix follows once the field is left (while typing it waits)
+    await page.locator('.cat-detail [data-field="name"]').blur();
 
     const team = "the team “Cloud Platform team”";
     const wanted: [string, string, string, (f: Awaited<ReturnType<typeof focused>>) => boolean][] = [
@@ -480,6 +482,8 @@ for (const who of [DANA, ALEX]) {
     await expect.poll(async () => (await focused(page)).id).toBe("lists-team-email");
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("cloud-platform@company.com");
+    await expect(page.locator("#lists-team-email")).not.toHaveAttribute("aria-invalid", "true"); // its own mark at once
+    await page.locator("#lists-team-email").blur(); // the list, once the field is left
     await expect(panel.locator("h2#cat-issues-head")).toContainText("4 to fix");
     await expect(list.locator("li")).toHaveCount(4);
     await expect(page.locator("#lists-team-email")).not.toHaveAttribute("aria-invalid", "true");
@@ -554,6 +558,7 @@ test("the problems of the lists on a phone in dark: no sideways scroll, readable
   await item(page, "Cloud Platform team").click();
   await page.locator("#lists-team-slackUrl").fill("a channel without a link");
   await page.locator(".cat-detail").getByLabel("Name", { exact: true }).fill("");
+  await page.locator(".cat-detail").getByLabel("Name", { exact: true }).blur(); // the list follows once the field is left
   const panel = page.locator("section.cat-issues");
   await expect(panel.locator("h2")).toContainText("2 to fix");
   await expect(panel.locator("li")).toHaveText([

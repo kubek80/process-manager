@@ -97,6 +97,8 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
   /** what the Add button adds, in words: "Add a step to comply" */ adds?: string;
 }) {
   const refs = useRef<(HTMLInputElement | HTMLTextAreaElement | null)[]>([]);
+  // the row Add (or a tip) just opened; a row Undo brought back is not removed by leaving it
+  const opened = useRef<number | null>(null);
   const full = max !== undefined && items.length >= max;
   // as in every list of this kind: Enter adds the next item, Backspace in an empty one removes it
   // (code examples keep Enter for a new line)
@@ -114,7 +116,8 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
   // a row left empty is not kept (an Add, or a tip that opened one, then nothing typed): never "to fix"
   const leave = (i: number) => (e: React.FocusEvent<HTMLElement>) => {
     if (e.currentTarget.closest(".rows")?.contains(e.relatedTarget as Node | null)) return;
-    if (items[i] === "" ) onChange(items.filter((_, j) => j !== i));
+    const fresh = opened.current === i; opened.current = null;
+    if (fresh && items[i] === "") onChange(items.filter((_, j) => j !== i));
   };
   return (
     <div className="field">
@@ -130,7 +133,7 @@ export function Rows({ label, hint, items, onChange, placeholder, code, line, ma
             <button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${label} ${i + 1}`}><X size={15} /></button>
           </div>
         ))}
-        {!full && <button className="btn small ghost" data-field={field} data-adds="" onClick={() => onChange([...items, ""])}><Plus size={14} />{adds ?? "Add"}</button>}
+        {!full && <button className="btn small ghost" data-field={field} data-adds="" onClick={() => { opened.current = items.length; onChange([...items, ""]); }}><Plus size={14} />{adds ?? "Add"}</button>}
       </div>
     </div>
   );

@@ -89,10 +89,13 @@ test("Admin › Tools has Paths among where rules apply: a path with a picture a
 
   // an other name another path already has, or another path's name: said by name, nothing saved
   await also.fill("golden path");
+  await expect(also).toHaveAttribute("aria-invalid", "true"); // its own mark at once
+  await also.blur(); // the list, once the field is left
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
   await expect(issues).toContainText("The paths “Paved path” and “Lift and shift” are both also called “golden path”: keep it on one of them.");
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
   await also.fill("Brownfield");
+  await also.blur();
   await expect(issues).toContainText("The path “Lift and shift” is also called “Brownfield”, which is the name of the path “Brownfield”: take it off “Lift and shift”.");
   await expect(also).toHaveAttribute("aria-invalid", "true");
   // the server says the same

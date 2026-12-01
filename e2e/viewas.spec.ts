@@ -239,18 +239,26 @@ test("while viewing an admin, Theming and Access are greyed too, and nothing is 
     await viewFromAccess(page, "Riley Security");
     await open(page, "/admin/access");
     for (const button of [page.getByRole("button", { name: "Add person" }), page.getByRole("button", { name: "Edit Alex Editor" })]) {
-      await expect(button).toBeDisabled();
-      await expect(button).toHaveAttribute("title", REFUSAL("Riley Security"));
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(button).toHaveAccessibleDescription(REFUSAL("Riley Security"));
     }
     // an admin viewed is not an admin who views: no "View as" while viewing
     await expect(page.locator("li.user-row").first()).toBeVisible();
     await expect(page.locator("button.viewas-start")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "See the portal as somebody else" })).toHaveCount(0);
+    // Edit of a standard Riley may change: unavailable, described, a press opens nothing
+    await open(page, "/s/secure-logging/doc");
+    const edit = page.getByRole("button", { name: "Edit", exact: true });
+    await expect(edit).toHaveAttribute("aria-disabled", "true");
+    await expect(edit).toHaveAccessibleDescription(REFUSAL("Riley Security"));
+    await edit.click({ force: true });
+    await expect(page.locator(".edit-bar")).toHaveCount(0);
     await open(page, "/admin/theming");
     await page.locator(".theme-section").getByLabel(/^Name of the portal/).fill("Typed while viewing");
     const save = page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save for everyone" });
-    await expect(save).toBeDisabled();
-    await expect(save).toHaveAttribute("title", REFUSAL("Riley Security"));
+    await expect(save).toHaveAttribute("aria-disabled", "true");
+    await expect(save).toHaveAccessibleDescription(REFUSAL("Riley Security"));
+    await save.click({ force: true }); // a press does nothing
     expect((await (await request.get("/api/admin/theme")).json()).look).toEqual({});
   } finally {
     await page.request.delete("/api/admin/view-as", { headers: CSRF });
@@ -271,12 +279,14 @@ test("the editing screen does not open while viewing, by no address and no link"
     await expect(closed, hash).toContainText(REFUSAL("Morgan Member"));
     await page.locator(".toast").getByRole("button", { name: /Close|Dismiss/ }).first().click().catch(() => { /* gone by itself */ });
   }
-  // the Edit link of the reader's page is there, as Morgan sees it, and says why when pressed
+  // Edit on the reader's page is there, as Morgan sees it: unavailable, described by the sentence,
+  // and a press does nothing (no link to follow)
   await open(page, `/p/${GCP}`);
-  const edit = page.getByRole("link", { name: "Edit", exact: true });
-  await expect(edit).toBeVisible();
-  await edit.click();
-  await expect(closed).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+  const edit = page.getByRole("button", { name: "Edit", exact: true });
+  await expect(edit).toHaveAttribute("aria-disabled", "true");
+  await expect(edit).toHaveAccessibleDescription(REFUSAL("Morgan Member"));
+  await edit.click({ force: true });
   await expect(page).toHaveURL(new RegExp(`#/p/${GCP}$`));
   await expect(page.locator(".edit-bar")).toHaveCount(0);
 });
@@ -428,8 +438,8 @@ test("a page left open for one person refuses a change once another signed in be
 
 // Rule: every control that would change something is unavailable in one way while viewing: it
 // takes the keyboard, is aria-disabled, its description is the viewing-as sentence, and a press does
-// nothing. Edit and Continue editing too. (Access and Theming are an admin's: an admin cannot view
-// the portal as themselves, so there is nobody to view them as; the unit guard covers their code.)
+// nothing. Edit and Continue editing too. Access and Theming, which only an admin sees, are checked
+// the same way while viewing another admin (the test "while viewing an admin" above).
 test("while viewing, every control that would change something is focusable, aria-disabled and described by the sentence", async ({ page }) => {
   test.setTimeout(120_000);
   await viewFromAccess(page, "Alex Editor");
@@ -450,11 +460,12 @@ test("while viewing, every control that would change something is focusable, ari
     await open(page, `/p/${GCP}`);
     await check("a pattern", [page.getByRole("button", { name: "Edit" }), page.getByRole("button", { name: /^Mark as reviewed$/ }), page.getByRole("button", { name: /^Give feedback$/ }), page.getByRole("button", { name: /^Upvote / }), page.getByRole("button", { name: /^Bookmark / })]);
     // a press does nothing: the editing screen does not open, no message
-    await page.getByRole("button", { name: "Edit" }).first().click();
+    await page.getByRole("button", { name: "Edit" }).first().click({ force: true }); // past the "unavailable" wait: the press itself must do nothing
     await expect(page).toHaveURL(new RegExp(`#/p/${GCP}`));
     await expect(page.locator(".edit-bar")).toHaveCount(0);
     await open(page, "/s/secure-logging/doc");
-    await check("a standard", [page.getByRole("button", { name: "Edit" }), page.getByRole("button", { name: /^Give feedback$/ })]);
+    // (Alex edits patterns, not standards: Edit of a standard is checked while viewing Riley, above)
+    await check("a standard", [page.getByRole("button", { name: /^Give feedback$/ })]);
     await open(page, `/p/${GCP}/skills`);
     await check("the Skills tab", [page.getByRole("button", { name: "Improve this skill" })]);
     await open(page, "/admin/services/dns-record-change");
@@ -468,7 +479,9 @@ test("while viewing, every control that would change something is focusable, ari
     await page.keyboard.type("x");
     await expect(summary).toHaveValue(before);
     await open(page, "/admin/tools/architectures/api-first");
-    await check("Admin › Tools", [page.getByRole("button", { name: "New architecture" }), page.getByRole("button", { name: "Move up" })]);
+    await check("Admin › Tools", [page.getByRole("button", { name: "New architecture" })]);
+    await open(page, "/admin/tools/tiers/tier-2");
+    await check("Admin › Tools, an ordered list", [page.getByRole("button", { name: "Move up" })]);
     await open(page, "/team/cloud-platform-team");
     await check("a team's page", [page.locator("section.group-docs").getByRole("button", { name: "New pattern" })]);
     await open(page, "/requests");

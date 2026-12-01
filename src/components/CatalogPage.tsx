@@ -253,10 +253,15 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   // "… removed" says what the save will do: a refused save takes it back, so it never stands beside the refusal
   const removedNotes = useRef<number[]>([]);
   // "… removed" with Undo undoes its own removal or is gone: the next change of the draft ends it
+  // (compared by content with the lists as the removal left them: a new object with the same
+  // content, such as the save's own answer, is no change)
   const removedFresh = useRef(false);
+  const removedLeft = useRef("");
   useEffect(() => {
     if (!removedNotes.current.length) return;
-    if (removedFresh.current) { removedFresh.current = false; return; }
+    const now = JSON.stringify(draft);
+    if (removedFresh.current) { removedFresh.current = false; removedLeft.current = now; return; }
+    if (now === removedLeft.current) return;
     removedNotes.current.forEach((n) => notify.dismiss(n)); removedNotes.current = [];
   }, [draft]);
   const removeWhy = useId();

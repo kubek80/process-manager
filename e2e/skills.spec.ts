@@ -9,7 +9,7 @@ test("everyone can read and download the skill of a pattern", async ({ page }) =
   await open(page, "/p/request-gcp-project/skills");
   // one lead: what it is for, what to do and where it goes, beside the view's one main button
   const get = page.locator(".skill-get");
-  await expect(get.locator(".skill-purpose")).toHaveText("Lets an AI coding assistant walk a person through this pattern: it does their steps and says who does the others. Download it and save it as .claude/skills/process-request-gcp-project/SKILL.md in your repository: your AI coding assistant finds it there by itself. It is made again each time the pattern is published.");
+  await expect(get.locator(".skill-purpose")).toHaveText("Lets an AI coding assistant walk a person through this pattern: it does their steps and says who does the others. Download it and save it as .claude/skills/process-request-gcp-project/SKILL.md in your repository: your AI coding assistant finds it there by itself. It is made again each time the pattern is published or its extra guidance changes.");
   await expect(get.getByRole("link", { name: "Download" })).toHaveClass(/\bprimary\b/);
   await expect(page.locator(".btn.primary")).toHaveCount(1);
   await expect(get.locator("code")).toHaveText(".claude/skills/process-request-gcp-project/SKILL.md");

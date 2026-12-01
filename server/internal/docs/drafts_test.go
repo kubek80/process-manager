@@ -3,6 +3,7 @@ package docs_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"os"
@@ -393,7 +394,14 @@ func TestADraftEqualToThePublishedVersionEnds(t *testing.T) {
 		t.Fatalf("start: %+v %v", d, err)
 	}
 	ended := 0
-	back, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: []byte(logging), By: "a", Revision: 1,
+	// typed back: the date a save stamps is no difference readers see
+	var typedBack map[string]any
+	if err := json.Unmarshal([]byte(logging), &typedBack); err != nil {
+		t.Fatal(err)
+	}
+	typedBack["updatedAt"] = "2099-01-01"
+	again0, _ := json.Marshal(typedBack)
+	back, err := s.SaveDraft(ctx, docs.DraftChange{Kind: docs.Standard, ID: "secure-logging", Body: again0, By: "a", Revision: 1,
 		Ended: func(context.Context, pgx.Tx, docs.WorkingDraft) error { ended++; return nil }})
 	if err != nil || !back.Ended || back.Revision != 0 || back.Base != 1 || ended != 1 {
 		t.Fatalf("typed back: %+v %v (ended %d)", back, err, ended)
