@@ -654,6 +654,9 @@ export interface Workbench {
 /** The view of the third column last chosen per document, while its editing screen is open (never in the address). */
 const OPEN_VIEW = new Map<string, "readers" | "skill">();
 
+/** How long the editing bar's state must stay the same before it is said (a passing state is not). */
+export const STATE_SETTLES_MS = 900;
+
 export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo, onBack, discard, save, publish, more, unsaved, saveLine, banners, outline, middle, fields, fieldsLabel, selection, panel, setPanel, json, notice, onNotice, fieldIssues, fixBefore, stepper, workbench }: {
   kind: "process" | "standard"; title: string; state: EditState;
   issues: Issue[]; place: (i: Issue) => string; onPickIssue: (i: Issue) => void;
@@ -699,7 +702,14 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
   // the bar's state is said when its words change, never again for the same words (src/lib/announce.ts)
   const stateWords = `${state.pill}. ${state.sentence}.`;
   const saidState = useRef(stateWords);
-  useEffect(() => { if (saidState.current !== stateWords) { saidState.current = stateWords; announce(stateWords); } }, [stateWords]);
+  // only the state the bar settles on: a state passed through on the way (the moment between a publish
+  // and the reload of what readers see, "Unpublished changes") is never said; nothing while saving or publishing
+  const settling = !!(save?.busy || publish.busy);
+  useEffect(() => {
+    if (settling || saidState.current === stateWords) return;
+    const t = setTimeout(() => { if (saidState.current !== stateWords) { saidState.current = stateWords; announce(stateWords); } }, STATE_SETTLES_MS);
+    return () => clearTimeout(t);
+  }, [stateWords, settling]);
   // on a phone the bar has two rows: Undo, Redo and Discard move into More
   const phone = useNarrow();
   // the outline as a narrow rail, to give the map the width: only when the person chose it (remembered per person)
