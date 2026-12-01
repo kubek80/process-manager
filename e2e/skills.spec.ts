@@ -191,6 +191,26 @@ test("Admin › Skills: the skill in the address stays open while the search fil
   await expect(page.locator(".skill-not-listed")).toHaveCount(0);
 });
 
+test("Admin › Skills: the order box stays inside the list with its label on one line, and the order chosen is in the address", async ({ page }) => {
+  await signIn(page, DANA);
+  for (const width of [1600, 1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "/admin/skills");
+    const order = page.locator(".skill-order");
+    await expect(order).toBeVisible();
+    const list = (await page.locator(".skills-split .cat-list").boundingBox())!;
+    const label = (await order.boundingBox())!, select = (await order.locator("select").boundingBox())!;
+    // inside the list's box, with room on both sides
+    expect(label.x).toBeGreaterThanOrEqual(list.x + 8);
+    expect(select.x + select.width).toBeLessThanOrEqual(list.x + list.width - 8);
+    // the word "Order" is not broken over two lines: the label is as high as its select
+    expect(label.height).toBeLessThanOrEqual(select.height + 1);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByLabel("Order").selectOption("updated");
+  await expect(page).toHaveURL(/#\/admin\/skills\/[a-z0-9-]+\?sort=updated$/);
+});
+
 test("two admins write a skill's extra guidance at once: the second save is refused with theirs, and nothing of either is lost", async ({ page, browser }) => {
   const SKILL = "process-publish-internal-library";
   const other = await browser.newContext();

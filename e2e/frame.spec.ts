@@ -181,7 +181,8 @@ test("when the portal cannot be reached: a plain sentence that says what to do a
   await page.route("**/api/admin/audit*", (route) => route.abort("internetdisconnected"));
   await open(page, "/admin/activity");
   await expect(page.locator(".load-error", { hasText: "The activity could not be loaded." })).toBeVisible();
-  await expect(page.getByText("Could not reach the portal. Check your connection and try again.")).toBeVisible();
+  // inside the page's own box: the announcer says the same words to a screen reader
+  await expect(page.locator(".load-error").getByText("Could not reach the portal. Check your connection and try again.")).toBeVisible();
   for (const t of await said(page)) expect(t.toLowerCase()).not.toContain("server");
   await page.unroute("**/api/admin/audit*");
 

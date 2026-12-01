@@ -25,15 +25,21 @@ From both, the portal generates **skills for AI coding assistants** and, for sta
 
 ![The same results as rows](docs/search-rows.png)
 
+![A search whose words also find a service and an architecture, named above the results](docs/search-services.png)
+
 ![Patterns: the list of patterns](docs/patterns.png)
 
 ![Map view](docs/map.png)
 
 ![The editing screen](docs/editing.png)
 
+![The skill workbench on the editing screen of a standard: tips to make the skill better, and the skill as it would be made](docs/workbench-standard.png)
+
+![The skill workbench of a pattern](docs/workbench-pattern.png)
+
 ![Publishing a change](docs/publish.png)
 
-![A pattern that is for one path, with all paths of the list as lanes](docs/path.png)
+![A pattern made for two paths, marked among all the paths of the list](docs/path.png)
 
 ## Run it locally
 
@@ -110,7 +116,7 @@ React + Vite frontend; Go server; Postgres. Everything people change lives in th
 
 ![My responsibilities](docs/responsibilities.png)
 
-![Waiting for an owner to publish](docs/waiting.png)
+![Waiting for an owner to publish: what members saved, on the owner's My responsibilities](docs/waiting.png)
 
 ![Requests for what is missing](docs/requests.png)
 
@@ -151,6 +157,8 @@ The first admins are named in the server setting `PM_ADMINS`.
 ![Admin › Tools: the paths, with their pictures and other names](docs/paths-list.png)
 
 ![Patterns narrowed down by an architecture](docs/architectures.png)
+
+![The page of an architecture: its other names, and the standards and patterns tagged with it](docs/architecture.png)
 
 ![Teams: teams grouped under their domain, tribe and pillar](docs/tribes.png)
 
@@ -206,6 +214,10 @@ The end-to-end tests use their own database, emptied at the start of every run. 
 - `npm run prompt` regenerates `docs/llm-prompt.md` and `docs/llm-prompt-standards.md`, the prompts for chat assistants as shareable files.
 
 ## For agents
+
+![The Skills tab of a standard: its review agent, formatted](docs/standard-skill.png)
+
+![The Skills tab of a pattern: its skill, formatted](docs/pattern-skill.png)
 
 ![Skills registry](docs/skills.png)
 
