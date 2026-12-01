@@ -1,6 +1,7 @@
 import { compareNames } from "./order";
 import type { Catalog, PatternEntry } from "../types";
 import { otherNameClashes, pathsOf, pathTitle, pathWords } from "./paths";
+import { findsWords } from "./services";
 
 /**
  * The architecture patterns (microservices, event-driven…): a list an organisation fills itself,
@@ -30,3 +31,10 @@ export const patternFactName = (n: number): string => (n === 1 ? "Architecture" 
 
 /** Other names that two patterns claim, or that are another pattern's name (see `otherNameClashes`). */
 export const patternNameClashes = (patterns: PatternEntry[] | undefined) => otherNameClashes(patterns, { one: PATTERN_WORDS.one, many: PATTERN_WORDS.many }, true);
+
+/**
+ * The architectures whose name or one of its other names the words start ("EDA" finds Event-driven,
+ * "event" too), by name: the search names them as it names services, each leading to its page.
+ */
+export const findArchitectures = (c: Pick<Catalog, "patterns">, q: string | undefined): PatternEntry[] =>
+  (q ?? "").trim() ? (c.patterns ?? []).filter((p) => findsWords(q!, [p.name, ...(p.alsoCalled ?? [])].join(" "))).sort((a, b) => compareNames(a.name, b.name)) : [];

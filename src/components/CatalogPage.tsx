@@ -158,18 +158,42 @@ const rank = (order: string[], id: string) => { const i = order.indexOf(id); ret
  * keyboard. What would move under their typing waits until they leave it.
  */
 function useTyping(within: string): boolean {
-  const [typing, setTyping] = useState(false);
+  // the field typed in, while it keeps the keyboard: leaving it (to another field too) ends the typing;
+  // a field only visited, never typed in, holds nothing back. The same for a new and an existing entry.
+  // Worked out at render from the field that had the last input (noted in the input's capture, before
+  // React handles it, without a render of its own: a render in between would undo a controlled field).
+  const typedIn = useRef<Element | null>(null);
+  const [, bump] = useState(0);
   useEffect(() => {
-    const on = () => {
-      const el = document.activeElement;
-      setTyping(!!el && !!el.closest(within) && (el.matches("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable=true]")));
+    const input = (e: Event) => {
+      const el = e.target as Element | null;
+      if (el?.closest?.(within) && el.matches("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable=true]")) typedIn.current = el;
     };
-    const off = () => setTimeout(on, 0);
-    document.addEventListener("focusin", on);
-    document.addEventListener("focusout", off);
-    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); };
+    const left = () => setTimeout(() => {
+      if (typedIn.current && document.activeElement !== typedIn.current && !typedIn.current.contains(document.activeElement)) { typedIn.current = null; bump((n) => n + 1); }
+    }, 0);
+    document.addEventListener("input", input, true);
+    document.addEventListener("focusout", left, true);
+    return () => { document.removeEventListener("input", input, true); document.removeEventListener("focusout", left, true); };
   }, [within]);
-  return typing;
+  return !!typedIn.current && typeof document !== "undefined" && document.activeElement === typedIn.current;
+}
+
+/**
+ * Whether a press (pointer down until its click has landed) is under way: what would move under the
+ * pointer (the list of what is to fix shrinking as a field is left) waits until it is over.
+ */
+function usePressing(): boolean {
+  const [pressing, setPressing] = useState(false);
+  useEffect(() => {
+    const down = () => setPressing(true);
+    const up = () => setTimeout(() => setPressing(false), 0);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", up, true);
+    return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("pointerup", up, true); document.removeEventListener("pointercancel", up, true); };
+  }, []);
+  return pressing;
 }
 
 /** The lists whose names must tell their entries apart (`otherNameClashes(…, unique)`). */
@@ -325,15 +349,19 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   };
   // an address with a search: the box follows it; an address of another entry of the same list without
   // one: the search stays with the list (searchStays) and is put back into the address, in place
+  // the address wins: with a search the box shows it, without one the box is empty (nothing remembered is written back)
   useEffect(() => {
     if (editor) return;
-    if (routeQ) { if (routeQ !== searchSays.current) { setQHere(routeQ); searchSays.current = routeQ; } return; }
-    if (searchSays.current.trim() && (!routeList || routeList === keyRef.current)) readerAt(keyRef.current, routeId ?? null, searchSays.current);
+    const want = routeQ ?? "";
+    if (want !== searchSays.current) { setQHere(want); searchSays.current = want; }
   }, [routeQ, routeId, routeList]); // eslint-disable-line react-hooks/exhaustive-deps
   const typingAny = useTyping(".cat-detail");
+  // the list of what is to fix never moves the form: it waits while a field is typed in, and while a
+  // press is under way (leaving the field must not shrink it under the pointer)
+  const pressing = usePressing();
   const issues = validateCatalog(clean);
   const issuesShown = useRef(issues);
-  if (!typingAny) issuesShown.current = issues;
+  if (!typingAny && !pressing) issuesShown.current = issues;
   /** A problem of the lists in words, naming its list and entry (`issueText`). */
   const issueWords = (i: Issue) => issueText(i, "lists", clean);
   // the bar with Save and Discard sticks to the bottom while there are changes: messages go above it
@@ -364,7 +392,7 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
   // while a field of the entry is typed in, the list keeps its order (the entry does not jump as its
   // name changes) and the list of problems above stays as it was: nothing moves under the person's
   // typing; both follow when the field is left. The field's own mark still comes and goes at once.
-  const typing = useTyping(".cat-detail");
+  const typing = typingAny || pressing;
   const order = useRef<string[]>([]);
   if (!typing) order.current = sorted.map((r) => r.id);
   const shown = typing ? [...sorted].sort((a, b) => rank(order.current, a.id) - rank(order.current, b.id)) : sorted;
@@ -497,6 +525,9 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
     const elsewhere = draftUses[`${key}/${r.id}`];
     const n = inner ? innerOf(r.id).length : used.length + (elsewhere ? elsewhere.by.length + elsewhere.hidden : 0);
     const rank = rows.findIndex((x) => x.id === r.id);
+    // a team that performs services is in use, also when no pattern or standard names it
+    const performsN = key === "teams" ? (draft.services ?? []).filter((x) => x.team === r.id).length : 0;
+    const performsWords = performsN ? `Performs ${performsN} ${performsN === 1 ? "service" : "services"}` : "";
     return (
       // a second entry with the same id (lists imported with a mistake) is still its own row
       <li key={shown.findIndex((x) => x.id === r.id) === at ? r.id : `${r.id}/${at}`}>
@@ -515,11 +546,12 @@ export function CatalogPage({ processes, standards, editable: editor, place: rou
               {group && !isNew(r.id) && <RankMark rank={groupRank(perms, group, r.id)} />}
             </span>
             <em id={`${rowId}-${at}-what`}>{key === "services" ? r.summary || "No summary yet" : summaryLine(r)}</em>
+            {performsWords && <em className="cat-performs" aria-hidden="true">{performsWords}</em>}
           </span>
-          <span className={`cat-uses ${n ? "" : "none"}`} aria-hidden="true">{n}</span>
+          {(n > 0 || !performsN) && <span className={`cat-uses ${n ? "" : "none"}`} aria-hidden="true">{n}</span>}
           <span className="sr-only" id={`${rowId}-${at}-n`}>{inner ? (n ? `${n} ${n === 1 ? inner.noun : inner.many} in it` : `No ${inner.many} in it`)
             : key === "services" ? (n ? `Requested by ${n === 1 ? "1 pattern" : `${n} patterns`}, drafts included` : "Not requested by any pattern")
-            : n ? `Used ${n === 1 ? "once" : `${n} times`}, drafts included` : "Not used"}</span>
+            : [n ? `Used ${n === 1 ? "once" : `${n} times`}, drafts included` : performsN ? "" : "Not used", performsWords].filter(Boolean).join(", ")}</span>
         </button>
       </li>
     );

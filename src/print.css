@@ -163,6 +163,22 @@
   .versions-dialog { box-shadow: none !important; max-height: none !important; width: auto !important; max-width: none !important; border: 0 !important; }
   .versions-dialog .modal-body { overflow: visible !important; max-height: none !important; }
 
+  /* a printed skill: each step's number stays on the line of its text, never alone at a page's end */
+  .markdown li { break-inside: avoid; }
+  .markdown li > p:first-child { margin-top: 0; }
+  .markdown ol > li::marker { font-variant-numeric: tabular-nums; }
+  /* Statistics: the table whole, its column names on every page's head, the note under it */
+  .stat-toolbar { display: none !important; }
+  .stat-table-wrap { overflow: visible !important; }
+  .stat-table { font-size: 8pt; width: 100%; table-layout: auto; }
+  .stat-table thead { display: table-header-group; }
+  .stat-table th, .stat-table td { position: static !important; padding: 3px 4px; }
+  .stat-table th .stat-sort { all: unset; font-weight: 600; }
+  .stat-table tr { break-inside: avoid; }
+  /* the editing screen is not paper: one line says where to print from */
+  .edit-screen { display: none !important; }
+  .edit-print-note { display: block !important; font-size: 12pt; margin: 20px 0; }
+
   /* ---------- the last line ---------- */
   .print-foot { margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--line-strong); font-size: 8.5pt; color: var(--text-3); overflow-wrap: anywhere; break-inside: avoid; }
 }

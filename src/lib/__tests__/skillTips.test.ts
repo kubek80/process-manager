@@ -120,3 +120,13 @@ describe("a withdrawn skill", () => {
     ]);
   });
 });
+
+describe("the Guide's list of tips", () => {
+  it("knows where every tip leads, so the Guide (which lists them from here) shows every one", async () => {
+    const { TIP_GROUPS, TIP_WHERE } = await import("../skillTips");
+    expect(Object.keys(TIP_WHERE).sort()).toEqual(Object.keys(TIP_GROUPS).sort());
+    const guide = (await import("node:fs")).readFileSync(new URL("../../components/GuidePage.tsx", import.meta.url), "utf8");
+    expect(guide).toContain("TIP_WHERE");
+    expect(guide).toContain("TIP_GROUPS");
+  });
+});

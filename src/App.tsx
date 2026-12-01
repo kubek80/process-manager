@@ -743,7 +743,7 @@ function Shell({ me, onSignedOut, arrived }: { me: Me; onSignedOut: () => void; 
       {processes && route.page === "guide" && <GuidePage />}
       {route.page === "nowhere" && <NowherePage />}
       {processes && route.page === "admin" && (canOpenAdmin(perms)
-        ? <AdminPage section={route.section} place={route.place} list={route.list} id={route.id} q={route.section === "skills" ? route.q : undefined} skillKind={route.skillKind} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
+        ? <AdminPage section={route.section} place={route.place} list={route.list} id={route.id} q={route.section === "skills" ? route.q : undefined} skillKind={route.skillKind} skillSort={route.skillSort} processes={all} standards={standards} feedback={feedback} meta={{ process: processMeta, standard: standardMeta }} />
         : <div className="page not-found"><h1>Admin</h1><p className="muted">You do not have access to the Admin panel. An admin can give it to you.</p></div>)}
       {processes && route.page === "process" && (process
         ? <ProcessPage key={process.id} process={process} meta={processMeta[process.id]} all={all} standards={standards} tab={route.tab} item={route.item} skill={{ file: route.file, version: route.version }}

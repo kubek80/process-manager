@@ -851,6 +851,9 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
     return () => el.removeEventListener("scroll", back);
   }, []);
   return (
+    <>
+    {/* printed, the editing screen is one line: paper is made from the reader's page */}
+    <p className="print-only-block edit-print-note">This is the editing screen of the {noun}, a draft not yet published. Open the reader's page to print.</p>
     <div ref={frame} className={`edit-screen panel-${panel ?? "none"} ${json ? "json" : ""} ${railShown ? "outline-rail" : ""}`}>
       <header className={`edit-bar state-${state.key}`}>
         <button className="eb-btn eb-back" aria-label="Back to reading" onClick={onBack} title={`Back to reading this ${noun}`}><ArrowLeft size={16} /><span className="eb-label eb-long">Back to reading</span><span className="eb-label eb-short" aria-hidden="true">Back</span></button>
@@ -925,6 +928,7 @@ export function EditFrame({ kind, title, state, issues, place, onPickIssue, undo
         {panel && <div className="panel-scrim" onClick={() => setPanel(null)} aria-hidden="true" />}
       </div>
     </div>
+    </>
   );
 }
 

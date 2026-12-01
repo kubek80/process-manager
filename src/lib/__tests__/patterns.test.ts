@@ -165,3 +165,14 @@ describe("the fact in the head of a page", () => {
     expect([patternFactName(1), patternFactName(2), patternFactName(3)]).toEqual(["Architecture", "Architectures", "Architectures"]);
   });
 });
+
+describe("the search names the architectures its words find", () => {
+  it("by the start of a word of the name or of an other name, never inside a word", async () => {
+    const { findArchitectures } = await import("../patterns");
+    const c = { patterns: [{ id: "event-driven", name: "Event-driven", alsoCalled: ["event-based", "EDA"] }, { id: "api-first", name: "API-first" }] } as never;
+    expect(findArchitectures(c, "EDA").map((a) => a.id)).toEqual(["event-driven"]);
+    expect(findArchitectures(c, "event").map((a) => a.id)).toEqual(["event-driven"]);
+    expect(findArchitectures(c, "redaction")).toEqual([]);
+    expect(findArchitectures(c, "")).toEqual([]);
+  });
+});

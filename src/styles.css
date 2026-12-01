@@ -1033,7 +1033,8 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 .skill-get code { color: var(--text); }
 .skill-withdrawn-count, .skill-not-listed { margin: 0; padding: 8px 12px; }
 .skill-version { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text-2); }
-.skill-version select { width: auto; height: 34px; }
+.skill-version { min-width: 0; max-width: 100%; }
+.skill-version select { width: auto; max-width: 100%; min-width: 0; height: 34px; }
 .skill-content { margin: 0; padding: 16px 18px; max-height: 520px; overflow: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font: var(--fs-sm)/var(--lh-sm) ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* a skill as formatted text (Markdown, src/components/Markdown.tsx) and the Formatted | Source switch */
 .skill-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
@@ -1274,8 +1275,9 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
    version with what it was made from as one row; every row from the same left edge. The picker and
    Formatted | Source together need about 420 pixels, more than a phone has without cutting words. */
 @media (max-width: 760px) {
-  .skill-panel .skill-text-bar { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: "pick pick" "view copy" "ver src"; align-items: center; gap: 8px 10px; }
-  .skill-panel .skill-text-bar:not(:has(.skill-picker)) { grid-template-areas: "view copy" "ver src"; }
+  /* the version on a row of its own, capped to it; what made it under it, as words that wrap */
+  .skill-panel .skill-text-bar { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: "pick pick" "view copy" "ver ver" "src src"; align-items: center; gap: 8px 10px; }
+  .skill-panel .skill-text-bar:not(:has(.skill-picker)) { grid-template-areas: "view copy" "ver ver" "src src"; }
   .skill-panel .skill-text-bar > .skill-picker { grid-area: pick; }
   .skill-panel .skill-text-bar > .skill-view { grid-area: view; }
   .skill-panel .skill-text-bar > .btn { grid-area: copy; justify-self: start; }
@@ -1351,6 +1353,13 @@ button.saved { border: 0; background: none; padding: 0 4px; height: 34px; cursor
   :is(select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .search, .search-box) { min-height: 44px; }
   summary { display: flex; align-items: center; min-height: 44px; }
   :is(.icon-btn, .eb-icon) { min-width: 44px; }
+  /* the editing map's "Insert a step between", "Add a step after" and the zoom percentage; the
+     requirement names in what readers will see */
+  .zoom-val { min-width: 44px; min-height: 44px; }
+  /* on the map they are drawn at its zoom (--z): 44 pixels on the screen at any zoom */
+  :is(.edge-add, .block-add) { min-width: calc(44px / var(--z, 1)); min-height: calc(44px / var(--z, 1)); }
+  .block-add { margin-top: calc(-22px / var(--z, 1)); right: calc(-22px / var(--z, 1)); }
+  .req-select { min-height: 44px; display: inline-flex; align-items: center; }
   /* "Report a problem" shows on hover with a mouse; a finger has no hover: it is always there, a full target */
   .report { opacity: 1; min-height: 44px; min-width: 44px; justify-content: center; }
   /* the dense rows stay rows: they wrap, never overflow */
@@ -1415,3 +1424,5 @@ html { scroll-padding-top: calc(var(--stuck-top, 56px) + 8px); scroll-padding-bo
 /* "Improve this skill" on the Skills tab (unavailable while viewing as somebody else) */
 .improve-skill { margin-left: 4px; white-space: nowrap; }
 button.improve-skill { background: none; border: 0; padding: 0; font: inherit; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; cursor: not-allowed; }
+/* Admin › Skills: the order, beside the search and the kind */
+.skill-order { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--text-2); }

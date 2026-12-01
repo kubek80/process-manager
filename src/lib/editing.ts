@@ -588,6 +588,8 @@ export function valueByName(key: string, v: unknown, catalog?: Catalog, actors: 
     const list = LISTS[key] ? (catalog?.[LISTS[key]] as { id: string; name: string }[] | undefined) : undefined;
     return list?.find((x) => x.id === id)?.name ?? id;
   };
+  // a requirement's level is written as on the page: Must, Should, May
+  if (key === "level" && typeof v === "string") return ({ must: "Must", should: "Should", may: "May" } as Record<string, string>)[v] ?? v;
   if (key !== "actor" && key !== "type" && !LISTS[key]) return v;
   if (Array.isArray(v)) {
     if (!v.length) return undefined;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ALEX, CSRF, DANA, RILEY, SAM, open, signIn } from "./helpers";
+import { ALEX, CSRF, DANA, RILEY, SAM, open, readProcess, signIn } from "./helpers";
 
 // The rules of the keyboard and of assistive technology, each with one mechanism in the app:
 // focus is never lost (src/lib/focus.ts and the actions that hand it on), one announcer
@@ -222,4 +222,56 @@ test("a control that cannot be used stays reachable, with its reason as its desc
   await expect(chosen).toHaveAccessibleName("DNS record change");
   await expect(chosen).toHaveAccessibleDescription(/Requested by 1 pattern/);
   await expect(page.getByRole("navigation", { name: "Admin" })).toBeVisible();
+});
+
+test("Publish is announced as what it settled on, never the bar's passing state", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await request.post("/auth/dev/login", { data: { email: ALEX }, headers: CSRF });
+  const src = (await readProcess(request, "request-github-repository"))!;
+  const ids = ["assistive-publish-a", "assistive-publish-b"];
+  for (const [i, id] of ids.entries()) {
+    const res = await request.put(`/api/processes/${id}?base=0`, { data: { ...src, id, title: `Assistive publish ${i}`, status: i === 0 ? "active" : "draft" }, headers: CSRF });
+    expect(res.ok(), await res.text()).toBeTruthy();
+  }
+  try {
+    await signIn(page, ALEX);
+    const record = () => page.evaluate(() => {
+      const w = window as unknown as { said: string[] };
+      w.said = [];
+      for (const id of ["announce-polite", "announce-assertive"]) {
+        const el = document.getElementById(id)!;
+        new MutationObserver(() => { if (el.textContent?.trim()) w.said.push(el.textContent.trim()); }).observe(el, { childList: true, characterData: true, subtree: true });
+      }
+    });
+    const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+    const publishNow = async () => {
+      await page.locator(".edit-bar").getByRole("button", { name: "Publish…" }).click();
+      await page.getByRole("dialog", { name: /^Publish/ }).getByRole("button", { name: "Publish", exact: true }).click();
+      await expect(page.locator(".edit-bar .eb-state")).toHaveAttribute("aria-label", /^Published\./);
+      await page.waitForTimeout(2500);
+    };
+    // a working draft of a published pattern
+    await page.goto(`/#/p/${ids[0]}/edit`);
+    await page.locator(".edit-preview .block").first().click();
+    await page.locator(".edit-fields").getByLabel(/^What happens/).fill("Choose a name and a template, carefully");
+    await page.locator(".edit-bar").getByRole("button", { name: "Save draft" }).click();
+    await expect(page.locator(".edit-bar .eb-saved")).toHaveText(/^Draft saved/);
+    await page.waitForTimeout(1500);
+    await record();
+    await publishNow();
+    let words = await said();
+    expect(words.join(" | ")).not.toMatch(/Unpublished changes|Readers still see/);
+    expect(words).toContain("Published. Readers now see version 2.");
+    // a first publication
+    await page.goto(`/#/p/${ids[1]}/edit`);
+    await expect(page.locator(".edit-bar")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await record();
+    await publishNow();
+    words = await said();
+    expect(words.join(" | ")).not.toMatch(/Unpublished changes|Readers still see|Draft\./);
+    expect(words.some((w) => /^Published\. Everybody can now find this pattern\./.test(w))).toBe(true);
+  } finally {
+    for (const id of ids) await request.delete(`/api/processes/${id}`, { headers: CSRF });
+  }
 });

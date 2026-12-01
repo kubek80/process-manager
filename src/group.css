@@ -30,12 +30,16 @@ p.muted.group-lead { font-size: var(--fs-lg); line-height: var(--lh-lg); }
 @media (min-width: 1000px) {
   .group-body { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: auto 1fr; grid-template-areas: "docs reach" "docs people"; gap: 24px 40px; align-items: start; }
   .group-docs { grid-area: docs; }
+  .group-main { grid-area: docs; }
   .group-reach { grid-area: reach; }
   .group-people { grid-area: people; }
 }
 .group-reach, .group-people { display: grid; gap: 12px; min-width: 0; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .group-people { gap: 0; }
-.group-people > .cat-members:first-child { padding-top: 0; border-top: 0; }
+.group-main { display: grid; gap: 24px; min-width: 0; align-content: start; }
+.group-main > .group-docs { grid-area: auto; }
+.group-people > .cat-members:first-child, .group-people > .group-people-h + .cat-members { padding-top: 0; border-top: 0; }
+.group-people-h { margin: 0 0 10px; }
 .group-people > .cat-members + .cat-members { margin-top: 18px; }
 .group-people .cat-members :is(h2, h3) { display: flex; align-items: baseline; gap: 8px; }
 .group-people .cat-members :is(h2, h3) span { font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }

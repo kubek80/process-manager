@@ -236,8 +236,8 @@ export function validateProcess(data: unknown, ctx: CheckContext = {}): Issue[] 
  * sentences as the server's (`docs.Check`). Null when it is fine.
  */
 export function serviceStepIssue(s: { type?: string; service?: string }, cat?: Pick<Catalog, "services"> | null): string | null {
-  if (s.type === "service" && !s.service && cat && !(cat.services ?? []).length) return "A service step needs the service it requests, and there are no services yet: make it another kind of step.";
-  if (s.type === "service" && !s.service) return "A service step needs the service it requests: choose it under “Service”.";
+  if (s.type === "service" && !s.service && cat && !(cat.services ?? []).length) return "A service request needs the service it asks for, and there are no services yet: make it another kind of step.";
+  if (s.type === "service" && !s.service) return "A service request needs the service it asks for: choose it under “Service”.";
   if (s.service && s.type !== "service") return "Only a step of the kind Service requests a service: make it a Service step, or remove the service.";
   if (s.service && cat && !(cat.services ?? []).some((x) => x.id === s.service)) return `The service “${s.service}” is not in the list of services: choose one of the list.`;
   return null;

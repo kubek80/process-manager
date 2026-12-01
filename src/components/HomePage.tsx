@@ -1,3 +1,4 @@
+import { compareNames } from "../lib/order";
 import { useMemo, useState } from "react";
 import { ArrowRight, Compass, ConciergeBell, Eye, History, ShieldCheck, Workflow } from "lucide-react";
 import type { Catalog, FeedbackByTarget, Process, Standard } from "../types";
@@ -18,6 +19,8 @@ import { openCount } from "./Feedback";
 import { AskForIt, engagementKnown } from "./Lists";
 import "../search.css";
 
+/** Home's one sentence on what the portal gives beyond reading: the Guide's own words. */
+export const HOME_SKILLS = "From every pattern and standard the portal generates instructions an AI coding assistant can follow, and for standards a reviewer for pull requests: each has a Skills tab.";
 /** How many bookmarks Home shows before "Show all". */
 const FEW = 6;
 /** How many entries the short lists of Home show. */
@@ -73,7 +76,14 @@ export function HomePage({ processes, standards, feedback, meta }: {
   // what is new and what is used: published only, never a draft (whoever may see one or not)
   const recent = useMemo(() => recentlyUpdated(out.results, meta, SHELF), [out, meta]);
   const viewed = known ? mostViewed(out.results, (r) => eng.countsOf(r.kind, r.doc.id).views, SHELF) : [];
-  const ways = WAYS.map((w) => ({ ...w, options: out.options[w.key].filter((o) => o.count > 0) })).filter((w) => w.options.length > 0);
+  // By team also lists the teams that perform services, with how many (a team may own nothing and still be asked)
+  const performs = (id: string) => (catalog.services ?? []).filter((x) => x.team === id).length;
+  const ways = WAYS.map((w) => {
+    const options: { value: string; label: string; count: number; services?: number }[] = out.options[w.key].filter((o) => o.count > 0).map((o) => ({ ...o, ...(w.key === "owner" && performs(o.value) ? { services: performs(o.value) } : {}) }));
+    if (w.key === "owner") for (const t of catalog.teams) if (performs(t.id) && !options.some((o) => o.value === t.id)) options.push({ value: t.id, label: t.name, count: 0, services: performs(t.id) });
+    if (w.key === "owner") options.sort((a, b) => compareNames(a.label, b.label));
+    return { ...w, options };
+  }).filter((w) => w.options.length > 0);
   const now = new Date();
   const maxViews = viewed[0]?.views ?? 0;
 
@@ -87,6 +97,8 @@ export function HomePage({ processes, standards, feedback, meta }: {
             <p className="lead">{nServices > 0
               ? "The rules your work must meet, what other teams do for you when you ask, and how to get something done yourself, step by step."
               : "The rules your work must meet, and how to get something done yourself, step by step."}</p>
+            {/* what the portal gives beyond reading, in the Guide's words ("What it is") */}
+            <p className="home-skills muted">{HOME_SKILLS}</p>
             <SearchBox big autoFocus value={text} onChange={setText} onSubmit={startSearch} />
           </section>
 
@@ -183,8 +195,8 @@ export function HomePage({ processes, standards, feedback, meta }: {
                 <ul className="home-links" id={`home-links-${key}`}>
                   {(allWays[key] ? options : options.slice(0, BROWSE_FEW)).map((o) => (
                     <li key={o.value}>
-                      <a className="chip" href={wayHref(catalog, key, o.value)} aria-label={`${o.label}, ${o.count} ${o.count === 1 ? "result" : "results"}`}>
-                        {o.label}<span className="chip-count" aria-hidden="true">({o.count})</span>
+                      <a className="chip" href={wayHref(catalog, key, o.value)} aria-label={`${o.label}, ${[o.count ? `${o.count} ${o.count === 1 ? "result" : "results"}` : "", o.services ? `performs ${o.services} ${o.services === 1 ? "service" : "services"}` : ""].filter(Boolean).join(", ")}`}>
+                        {o.label}<span className="chip-count" aria-hidden="true">({[o.count ? String(o.count) : "", o.services ? `${o.services} ${o.services === 1 ? "service" : "services"}` : ""].filter(Boolean).join(" · ")})</span>
                       </a>
                     </li>
                   ))}

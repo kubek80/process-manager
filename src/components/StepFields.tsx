@@ -193,7 +193,7 @@ function NameNew({ label, onAdd, onCancel }: { label: string; onAdd: (name: stri
   const ok = name.trim().length >= 2;
   return (
     <form className="name-new" onSubmit={(e) => { e.preventDefault(); if (ok) onAdd(name.trim()); }}>
-      <input autoFocus value={name} maxLength={70} aria-label={label} placeholder={label} onChange={(e) => setName(e.target.value)}
+      <input autoFocus value={name} maxLength={70} aria-label={label} placeholder="Name of the new step" onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); } }} />
       <button type="submit" className="btn small primary" disabled={!ok}><Plus size={14} />Add</button>
       <button type="button" className="btn small ghost" onClick={onCancel}>Cancel</button>

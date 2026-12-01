@@ -316,6 +316,25 @@ test("the find boxes of a long chooser: under the field's label, by other name a
   }
 });
 
+test("on a phone the step's panel covers the checklist and so holds the service box with its request button, 44 px with touch", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  try {
+    await signIn(page, SAM);
+    await open(page, "/p/onboard-site-to-akamai/list");
+    await page.locator(".step", { has: page.locator(".svc-box") }).first().locator(".step-title").first().click();
+    const drawer = page.locator(".drawer");
+    await expect(drawer).toBeVisible();
+    const button = drawer.locator(".svc-box .svc-request");
+    await expect(button).toBeVisible();
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport();
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("a service in a pattern: chosen on the editing screen, a box on the map and in the step, listed under Used in", async ({ page, request }) => {
   test.setTimeout(90_000);
   await login(request);

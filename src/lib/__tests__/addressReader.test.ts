@@ -44,6 +44,8 @@ describe("the one reader of addresses", () => {
     expect(parseRoute("#/tools/architectures/serverless?q=cdn")).toEqual({ page: "catalog", place: "tools", list: "patterns", id: "serverless", q: "cdn" });
     expect(parseRoute("#/tools/architectures?q=event")).toEqual({ page: "catalog", place: "tools", list: "patterns", q: "event" });
     expect(parseRoute("#/services?page=2&size=12")).toEqual({ page: "services", at: 2, size: 12 });
+    expect(parseRoute("#/admin/skills?sort=updated")).toEqual({ page: "admin", section: "skills", skillSort: "updated" });
+    expect(href(parseRoute("#/admin/skills/process-x?kind=skill&sort=updated"))).toBe("#/admin/skills/process-x?kind=skill&sort=updated");
     for (const h of ["#/admin/skills/process-x?q=azure&kind=review-agent", "#/tools/architectures?q=event", "#/services?page=2&size=12", "#/standards?q=logging&page=2&size=12&sort=newest"]) {
       expect(correctedAddress(h), h).toBeNull();
       expect(href(parseRoute(h)), h).toBe(h);

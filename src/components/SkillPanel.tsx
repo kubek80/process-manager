@@ -76,7 +76,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve, v
   useEffect(() => {
     if (!detail || wanted === version) return;
     if (wanted && !detail.versions.some((v) => v.version === wanted)) {
-      notify.info(`There is no version ${wanted} of this ${SKILL_KIND[detail.skill.kind].label.toLowerCase()}: the latest is shown.`);
+      notify.note(`There is no version ${wanted} of this ${SKILL_KIND[detail.skill.kind].label.toLowerCase()}: the latest is shown.`);
       onVersion?.(0);
       return;
     }
@@ -158,7 +158,8 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve, v
           <label className="skill-version"><span className="skill-version-long" aria-hidden="true">{K.label} version</span><span className="skill-version-short" aria-hidden="true">Version</span>
             <select aria-label={`${K.label} version`} value={version} onChange={(e) => show(Number(e.target.value))}>
               <option value={0}>{skill.version} (latest)</option>
-              {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)} · {madeBy(v, versions, noun, true)}</option>)}
+              {/* short options (the version and its day): what made it stands beside the select, as words that wrap */}
+              {versions.slice(1).map((v) => <option key={v.version} value={v.version}>{v.version} · {formatDate(v.createdAt)}</option>)}
             </select>
           </label>
           {/* which version of the pattern or standard this text was made from */}
@@ -186,7 +187,7 @@ export function SkillPanel({ id, onChanged, onTab, withdrawn, picker, improve, v
           ) : (
             <>
               {skill.extra ? <div className="skill-extra-text"><MarkdownText text={skill.extra} base={guidanceBase(skill.extra, 3)} /></div> : <p className="muted">None yet. Advice for the AI assistant that has no field in the {noun}.</p>}
-              {canEdit && <button className="btn small" onClick={() => { setOpened(skill.extra); setExtra(skill.extra); setEditing(true); }}><Pencil size={14} />{skill.extra ? "Change" : "Add guidance"}</button>}
+              {canEdit && <button className="btn small" onClick={() => { setOpened(skill.extra); setExtra(skill.extra); setEditing(true); }}><Pencil size={14} />{skill.extra ? "Change the guidance" : "Add guidance"}</button>}
             </>
           )}
         </section>

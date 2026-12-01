@@ -21,7 +21,7 @@ import { StepDrawer } from "./StepDrawer";
 import type { AiSpec } from "./AiDialog";
 import { Modal, scrollBehavior, whileViewing } from "./ui";
 import { DocHead, PrintFoot, RIGOUR } from "./Governance";
-import { ACTIONS_ON_TABS, PHONE, arrivalTab, printedView, useMedia, usePrinting } from "../lib/media";
+import { ACTIONS_ON_TABS, DRAWER_BESIDE, PHONE, arrivalTab, printedView, useMedia, usePrinting } from "../lib/media";
 import { Fact, LevelMark } from "./marks";
 import { DraftLine, HistoryDialog, NotShown } from "./Editing";
 import { platformName, practiceName, useCatalog } from "../lib/catalog";
@@ -65,6 +65,8 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
   const { done, toggle, reset } = useProgress(process.id);
   const doc = process;
   const printing = usePrinting();
+  // the panel beside the checklist leaves out the service box the checklist shows; covering it, the panel has it
+  const drawerBeside = useMedia(DRAWER_BESIDE);
   const printed = printing ? printedView("process", tab) : null;
   // from a laptop up, what a reader can do sits on the tab row (and stays there while scrolling); narrower, in the head
   const actionsOnTabs = useMedia(ACTIONS_ON_TABS);
@@ -152,7 +154,8 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
       <div className="tabs-row">
         <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["flow", "Map", Workflow], ["list", "Checklist", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, </span><span className="tab-count">{openCount(feedback)}</span><span className="sr-only"> open</span></>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}
+              aria-label={id === "feedback" && openCount(feedback) > 0 ? `${label}, ${openCount(feedback)} open` : undefined}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count" aria-hidden="true">{openCount(feedback)}</span>}</button>
           ))}
         </div>
         {view === "flow" && hint.show && !step && (
@@ -181,7 +184,7 @@ export function ProcessPage({ process, meta, all, standards, tab, item, onReview
 
       {step && !printing && (view === "flow" || view === "list") && (
         <StepDrawer process={doc} all={all} step={step} feedback={feedback} reporting={reporting} setReporting={setReporting}
-          onClose={() => setSelected(null)} onSelect={select} beside={view === "list"} />
+          onClose={() => setSelected(null)} onSelect={select} beside={view === "list" && drawerBeside} />
       )}
 
       {flagged && (

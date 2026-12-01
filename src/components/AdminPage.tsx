@@ -44,16 +44,16 @@ const SECTIONS: { id: AdminSection; label: string; icon: typeof List; admin?: bo
   { id: "code", label: "Code map", icon: CodeXml, admin: true, hint: "How the portal is built, for whoever reviews its code" },
 ];
 
-function SkillsSection({ id, q: qAt, kindAt, processes, standards }: { id?: string; q?: string; kindAt?: Skill["kind"]; processes: Process[]; standards: Standard[] }) {
+function SkillsSection({ id, q: qAt, kindAt, sortAt, processes, standards }: { id?: string; q?: string; kindAt?: Skill["kind"]; sortAt?: "updated"; processes: Process[]; standards: Standard[] }) {
   const [skills, setSkills] = useState<Skill[] | null>(null);
   // the search and the kind are in the address, replaced in place as the lists do (a link shows the same)
   const [q, setText] = useState(qAt ?? "");
   useEffect(() => { if ((qAt ?? "") !== q.trim() && (qAt ?? "") !== q) setText(qAt ?? ""); }, [qAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const kind: "all" | Skill["kind"] = kindAt ?? "all";
   const open = id ?? null;
-  const at = (to: { id?: string | null; q?: string; kind?: "all" | Skill["kind"] }) => {
-    const nq = to.q ?? q, nk = to.kind ?? kind, nid = to.id === undefined ? open : to.id;
-    go({ page: "admin", section: "skills", ...(nid ? { id: nid } : {}), ...(nq.trim() ? { q: nq } : {}), ...(nk !== "all" ? { skillKind: nk } : {}) }, { replace: true });
+  const at = (to: { id?: string | null; q?: string; kind?: "all" | Skill["kind"]; sort?: "name" | "updated" }) => {
+    const nq = to.q ?? q, nk = to.kind ?? kind, nid = to.id === undefined ? open : to.id, ns = to.sort ?? (sortAt ?? "name");
+    go({ page: "admin", section: "skills", ...(nid ? { id: nid } : {}), ...(nq.trim() ? { q: nq } : {}), ...(nk !== "all" ? { skillKind: nk } : {}), ...(ns === "updated" ? { skillSort: "updated" as const } : {}) }, { replace: true });
   };
   const setQ = (v: string) => { setText(v); at({ q: v }); };
   const setKind = (k: "all" | Skill["kind"]) => at({ kind: k });
@@ -65,7 +65,7 @@ function SkillsSection({ id, q: qAt, kindAt, processes, standards }: { id?: stri
   // ordered by what the row says: the title without "Pattern: " or "Standard: ", which the row's own
   // "from the pattern" already says (a review agent keeps its "Review: ", which tells it from the skill)
   const matching = (skills ?? []).filter((s) => `${s.title} ${s.id}`.toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, b) => compareNames(rowTitle(a.title), rowTitle(b.title)) || a.id.localeCompare(b.id));
+    .sort((a, b) => (sortAt === "updated" ? b.updatedAt.localeCompare(a.updatedAt) : 0) || compareNames(rowTitle(a.title), rowTitle(b.title)) || a.id.localeCompare(b.id));
   const shown = matching.filter((s) => kind === "all" || s.kind === kind);
   // the skill in the address stays open while the search filters the list (the list says so);
   // with none in the address, the first shown is opened and put there, so that a link shows it
@@ -96,6 +96,13 @@ function SkillsSection({ id, q: qAt, kindAt, processes, standards }: { id?: stri
           <div className="cat-list-bar">
             <div className="search"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search skills" aria-label="Search skills" /></div>
           </div>
+          {/* what changed lately: the order is in the address too */}
+          <label className="skill-order small">Order{" "}
+            <select value={sortAt ?? "name"} onChange={(e) => at({ sort: e.target.value as "name" | "updated" })}>
+              <option value="name">By name</option>
+              <option value="updated">Last change first</option>
+            </select>
+          </label>
           <div className="seg skill-kinds" role="group" aria-label="Kind">
             {(["all", "skill", "review-agent"] as const).map((k) => (
               <button key={k} className={`seg-item ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -285,12 +292,12 @@ function SystemSection() {
   );
 }
 
-export function AdminPage({ section, place, list, id, q: skillsQ, skillKind, processes, standards, feedback, meta }: {
+export function AdminPage({ section, place, list, id, q: skillsQ, skillKind, skillSort, processes, standards, feedback, meta }: {
   section: AdminSection;
   /** The lists' two entries, Teams and Tools, at a list and an entry (`#/admin/teams/pillars/compute`). */
   place?: ListPlace; list?: CatalogList; id?: string;
   /** Admin › Skills: the search and the kind, from the address. */
-  q?: string; skillKind?: Skill["kind"];
+  q?: string; skillKind?: Skill["kind"]; skillSort?: "updated";
   processes: Process[]; standards: Standard[]; feedback: FeedbackByTarget;
   /** When each was first published (`meta[id].publishedAt`): where the first review is counted from. */
   meta?: Partial<Record<TargetKind, MetaById>>;
@@ -330,7 +337,7 @@ export function AdminPage({ section, place, list, id, q: skillsQ, skillKind, pro
           : <><h1>{current.label}</h1><p className="lead">{current.hint}</p></>}</header>}
         {current.id === "access" && <UsersSection />}
         {current.id === "lists" && <CatalogPage processes={processes} standards={standards} editable place={place} list={list} id={id} />}
-        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} q={skillsQ} kindAt={skillKind} processes={processes} standards={standards} />}
+        {current.id === "skills" && <SkillsSection id={section === "skills" ? id : undefined} q={skillsQ} kindAt={skillKind} sortAt={skillSort} processes={processes} standards={standards} />}
         {current.id === "health" && <HealthSection processes={processes} standards={standards} feedback={feedback} meta={meta} />}
         {current.id === "activity" && <ActivitySection processes={processes} standards={standards} feedback={feedback} />}
         {current.id === "statistics" && <StatisticsSection />}

@@ -243,3 +243,27 @@ func TestExtraGuidanceStaysInItsSection(t *testing.T) {
 		t.Errorf("extra guidance:\n%q\nwant\n%q", got, want)
 	}
 }
+
+// A row an author just opened and left empty (Add, a tip) writes no empty bullet into a skill or its
+// preview: "How to comply" with one blank item is the same file as without it.
+func TestAnEmptyRowWritesNoBullet(t *testing.T) {
+	c := hostileContext("Plain words")
+	with := func(items []string) string {
+		var doc map[string]any
+		_ = json.Unmarshal(hostileStandard("Plain words", "R"), &doc)
+		req := doc["requirements"].([]any)[0].(map[string]any)
+		req["guidance"] = items
+		body, _ := json.Marshal(doc)
+		s, err := skills.ForStandard(body, c, nil)
+		if err != nil || len(s) != 2 {
+			t.Fatalf("standard: %d, %v", len(s), err)
+		}
+		return s[0].Body
+	}
+	if a, b := with([]string{"Do it.", ""}), with([]string{"Do it."}); a != b {
+		t.Fatalf("an empty row changed the file:\n%s\n---\n%s", a, b)
+	}
+	if a, b := with([]string{"  "}), with(nil); a != b {
+		t.Fatalf("only an empty row changed the file:\n%s\n---\n%s", a, b)
+	}
+}

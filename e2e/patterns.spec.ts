@@ -166,6 +166,7 @@ test("Admin › Tools has Architectures: other names, a used one that cannot be 
   await expect(detail.getByRole("heading", { name: "Cell-based" })).toBeVisible();
   const also = detail.locator('[data-field="alsoCalled"]');
   await also.fill("microservices");
+  await expect(also).toHaveAttribute("aria-invalid", "true"); // its own mark at once
   await also.blur(); // the list of what is to fix follows once the field is left
   const issues = page.locator("section.cat-issues").getByRole("list", { name: "What is to fix in the lists" });
   await expect(issues).toContainText("The architecture “Cell-based” is also called “microservices”, which is the name of the architecture “Microservices”: take it off “Cell-based”.");
@@ -235,4 +236,25 @@ test("with no architectures listed, readers see nothing about them; whoever mana
   await expect(page).toHaveURL(/#\/admin\/tools\/architectures$/);
   await expect(tab(page, "Architectures")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".cat-list")).toContainText("No architectures yet.");
+});
+
+test("the list of what is to fix never moves the form: the first press after fixing a problem lands", async ({ page }) => {
+  await signIn(page, ALEX);
+  await open(page, "/admin/tools/architectures/serverless");
+  const detail = page.locator(".cat-detail");
+  const also = detail.locator('[data-field="alsoCalled"]');
+  const was = await also.inputValue();
+  await also.fill(was ? `${was}, microservices` : "microservices");
+  await also.blur();
+  await expect(page.locator("section.cat-issues")).toBeVisible();
+  // fixed while the field keeps the keyboard, then one real press on a button below the list
+  await also.fill(was);
+  const button = page.getByRole("button", { name: "New architecture" });
+  const box = (await button.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator(".cat-new")).toBeVisible();
+  // and once the press is over, the list follows
+  await expect(page.locator("section.cat-issues")).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { compareNames } from "../lib/order";
 import { announce } from "../lib/announce";
 import { focusSoon } from "../lib/focus";
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -318,7 +319,7 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   useEffect(() => { if (d.conflict && !d.conflict.exists && !d.conflict.draft) markGone(); }, [d.conflict]);
   // a failure says which action failed: a save made on the way to publishing is the publish's
   const publishing = useRef(false);
-  useEffect(() => { if (d.error) { editNotice.error(publishing.current ? "The changes could not be published." : `The ${noun} could not be saved.`, d.error); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d.error) { editNotice.error(publishing.current ? (unpublished ? `The ${noun} could not be published.` : "The changes could not be published.") : `The ${noun} could not be saved.`, d.error); d.clearError(); } }, [d.error]); // eslint-disable-line react-hooks/exhaustive-deps
   // a conflict that opens replaces the failure before it: the dialog is what is true now
   useEffect(() => { if (d.conflict) editNotice.clearFailure(); }, [d.conflict]);
 
@@ -526,7 +527,8 @@ function SessionInner<T extends Doc>({ o, draftKind, initial, meanwhile, setMean
   const publish = async (note: string, over?: number): Promise<boolean> => {
     if (unpublished) {
       // a draft that was never published: an ordinary save, with the status "active"
-      const ok = await d.save(note, (doc) => ({ ...doc, status: "active" }));
+      publishing.current = true;
+      const ok = await d.save(note, (doc) => ({ ...doc, status: "active" })).finally(() => { setTimeout(() => { publishing.current = false; }, 0); });
       if (ok) { editNotice.clear(); notify.info(`Published. Everybody can now find this ${noun}.`); focusSoon(() => document.querySelector<HTMLElement>(".edit-bar .eb-back"), { tries: 80 }); }
       return ok;
     }
@@ -768,7 +770,7 @@ function RetireDialog({ noun, title, others, onRetire, onClose }: {
           <span className="field-label">Use instead{" "}<em aria-hidden="true">What readers should follow now. Optional.</em></span>
           <select value={by} onChange={(e) => setBy(e.target.value)} data-autofocus="">
             <option value="">Nothing replaces it</option>
-            {others.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+            {[...others].sort((a, b) => compareNames(a.title, b.title)).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
         </label>
       </div>

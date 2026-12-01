@@ -1,13 +1,13 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { Bot, Check, ChevronDown, ChevronRight, Eye, Flag, Plus, Workflow, X } from "lucide-react";
 import type { Feedback, Issue, Level, Process, Requirement, Severity, Standard, VerificationMethod } from "../types";
-import { go } from "../lib/store";
+import { go, href } from "../lib/store";
 import { standardTarget } from "./Feedback";
 import { DimTags, DimsEditor } from "./Governance";
 import { DeleteButton, EditSection, FieldsHead, ItemFeedback, ItemIssues, selectExample, Visiting } from "./EditFrame";
 import { visitedKey } from "../lib/editing";
 import { EXAMPLE } from "../lib/edit";
-import { Field } from "./ui";
+import { CopyButton, Field } from "./ui";
 import { LevelBars, LevelMark } from "./marks";
 
 export const LEVEL: Record<Level, { label: string; hint: string }> = {
@@ -22,9 +22,11 @@ export const defaultSeverity = (l: Level): Severity => (l === "must" ? "blocker"
  * One requirement as readers see it. On the reader's page it has a button to report a problem;
  * on the editing screen (`onSelect`) the whole card selects it for its fields.
  */
-export function RequirementCard({ r, standard, processes, applies, flags, selected, onReport, onSelect }: {
+export function RequirementCard({ r, standard, processes, applies, flags, selected, onReport, onSelect, linkable }: {
   r: Requirement; standard: Standard; processes: Process[]; applies: boolean; flags: number; selected: boolean;
   onReport?: () => void; onSelect?: () => void;
+  /** On the reader's page: a visible "Copy link" to this requirement, through the one copy mechanism. */
+  linkable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const helper = r.processId ? processes.find((p) => p.id === r.processId) : undefined;
@@ -46,7 +48,7 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
         <span className="req-id">{r.id}</span>
         <span className="spacer" />
         {onReport
-          ? <button className={`report ${flags ? "has" : ""}`} onClick={onReport} title={flags ? `${flags} open feedback · Report a problem with this requirement` : "Report a problem with this requirement"}
+          ? <button className={`report ${flags ? "has" : ""}`} onClick={(e) => { e.stopPropagation(); onReport(); }} title={flags ? `${flags} open feedback · Report a problem with this requirement` : "Report a problem with this requirement"}
               aria-label={`${flags ? `${flags} open feedback. ` : ""}Report a problem with requirement ${r.id}`}><Flag size={14} />{flags || ""}</button>
           : flags > 0 && <span className="report has" title={`${flags} open feedback`}><Flag size={14} />{flags}</span>}
       </header>
@@ -68,8 +70,10 @@ export function RequirementCard({ r, standard, processes, applies, flags, select
           {r.verification.method === "automated" ? <Bot size={13} /> : <Eye size={13} />}{METHOD[r.verification.method]}{r.verification.description && <em>{r.verification.description}</em>}
         </span>
         {narrowed && <span className="req-only">Only for <DimTags doc={r} compact /></span>}
+        {linkable && <span className="req-link"><CopyButton label="Copy link" name={`Copy the link to requirement ${r.id}`} copied={`The link to ${r.id} is copied.`}
+          text={() => `${location.origin}${location.pathname}${href({ page: "standard", id: standard.id, tab: "doc", item: r.id })}`} /></span>}
         {r.processId && (
-          <button className="prereq-link" disabled={!helper || !!onSelect} onClick={() => helper && go({ page: "process", id: helper.id, tab: "flow" })}>
+          <button className="prereq-link" disabled={!helper || (!!onSelect && !linkable)} onClick={(e) => { e.stopPropagation(); if (helper) go({ page: "process", id: helper.id, tab: "flow" }); }}>
             <Workflow size={13} />{helper ? <>How: {helper.title}</> : <>Pattern “{r.processId}” not described yet</>}
           </button>
         )}

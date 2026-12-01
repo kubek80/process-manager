@@ -50,12 +50,8 @@
 .svc-retired { color: var(--text-3); font-style: normal; font-weight: var(--fw-regular); }
 
 /* ---------- a team's services (the team's page): the rank of "What this team looks after" ---------- */
-@media (min-width: 1000px) {
-  .group-body:has(.group-services) { grid-template-rows: auto auto 1fr; grid-template-areas: "docs reach" "docs services" "docs people"; }
-  .group-body .group-services { grid-area: services; }
-  /* a team that looks after nothing else leads with its services, in the wide column */
-  .group-body:has(.group-services.leads) { grid-template-rows: auto auto 1fr; grid-template-areas: "services reach" "services people" "docs people"; }
-}
+/* one place on every team's page: the wide column (.group-main), first when the team looks after nothing else */
+.group-main > .group-services { grid-area: auto; }
 .group-services { display: grid; gap: 12px; min-width: 0; align-content: start; }
 @media print { .group-services { border: 0; padding: 0; margin-bottom: 14px; } }
 .group-services .group-count { margin: 2px 0 0; }
@@ -71,7 +67,8 @@
 .svc-box-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .svc-box-head > svg { color: var(--kind-service); flex: none; }
 .svc-box-head > div { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; }
-.svc-box-name { color: var(--text); overflow-wrap: anywhere; }
+/* the service's name is the link to its page ("what to prepare"): it looks like the link it is */
+.svc-box-name { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .svc-box-name:hover { color: var(--accent); }
 .svc-box-ask { color: var(--text-2); overflow-wrap: anywhere; }
 .svc-box .svc-request { flex: 0 1 auto; max-width: 100%; }

@@ -21,6 +21,10 @@ describe("the last line of a printed page", () => {
     const line = printedLine({ title: "Request a GCP project", version: 3, changed: "2026-11-13", printedAt: "2026-11-20", address: "https://pm.example.com/#/p/request-gcp-project" });
     expect(line).toBe("Request a GCP project · Version 3 · content changed 2026-11-13 · printed 2026-11-20 from https://pm.example.com/#/p/request-gcp-project");
   });
+  it("for a standard also when it was first published and last reviewed", () => {
+    expect(printedLine({ title: "Secure logging", version: 3, published: "2026-10-01", changed: "2026-11-13", reviewed: "2026-11-15", printedAt: "2026-11-20" }))
+      .toBe("Secure logging · Version 3 · first published 2026-10-01 · content changed 2026-11-13 · last reviewed 2026-11-15 · printed 2026-11-20");
+  });
   it("leaves out what is not known", () => {
     expect(printedLine({ title: "", printedAt: "2026-11-20" })).toBe("(no name yet) · printed 2026-11-20");
   });

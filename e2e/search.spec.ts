@@ -350,7 +350,8 @@ test("services are no results, but a search names those its words find, linked, 
   await expect(aside).toHaveText("2 services match “firewall”: Firewall rule change and CDN configuration change. A service is work another team does for you when you ask.");
   await expect(aside.getByRole("link", { name: "Firewall rule change" })).toHaveAttribute("href", "#/service/firewall-rule-change");
   // not a result: no standard or pattern, and no "Nothing found… try another word" beside the services
-  await expect(page.locator("p.list-count")).toHaveText("No standard or pattern for “firewall”");
+  // the head counts what was found, never "nothing" beside it
+  await expect(page.locator("p.list-count")).toHaveText("2 services for “firewall”");
   await expect(page.getByRole("heading", { name: "Nothing found" })).toHaveCount(0);
   // where neither matches, the empty card, as wide as what it says (search by meaning finding nothing
   // close either: otherwise, once its index is ready, it shows the closest instead, finding.spec.ts)

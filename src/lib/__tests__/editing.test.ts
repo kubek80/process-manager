@@ -226,7 +226,7 @@ describe("what the Publish dialog lists", () => {
   it("of a standard names the requirement", () => {
     const a = baseStandard(), b = baseStandard();
     b.requirements[0] = { ...b.requirements[0], level: "should" };
-    expect(publishLines("standard", a, b)).toEqual(["Requirement “DEMO-01 First rule” changed: level “must” → “should”"]);
+    expect(publishLines("standard", a, b)).toEqual(["Requirement “DEMO-01 First rule” changed: level “Must” → “Should”"]);
   });
 });
 

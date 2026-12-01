@@ -27,7 +27,7 @@ describe("the top bar", () => {
     const w = { bar: 390, base: 250, name: 70, here: 60 };
     expect(menuBarLayout(w)).toEqual({ name: true, here: true }); // 380 of 390
     expect(menuBarLayout({ ...w, name: 120 })).toEqual({ name: true, here: false }); // the word goes first
-    expect(menuBarLayout({ ...w, name: 200 })).toEqual({ name: false, here: true }); // a name that does not fit is left out
+    expect(menuBarLayout({ ...w, name: 200 })).toEqual({ name: false, here: false }); // a name that does not fit is left out, and the word went before it
     expect(menuBarLayout({ ...w, bar: 300, name: 200 })).toEqual({ name: false, here: false });
   });
 });

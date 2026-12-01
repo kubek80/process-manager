@@ -49,7 +49,13 @@ export function ServicesPage({ q, team, at, size: sizeAt }: ServicesView) {
   const results = useRef<HTMLParagraphElement>(null);
   // a team that performs no service (an old link, a typo) is dropped, and the address with it
   const known = knownServicesView(catalog, { q, team });
-  useEffect(() => { if (known) { set(known); notify.info(DROPPED_FILTER_TEXT); } }, [known?.q, known?.team, !!known]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!known) return;
+    set(known);
+    // a team that exists but performs no service is named; one not in the lists is a filter that no longer exists
+    const named = catalog.teams.find((t) => t.id === team)?.name;
+    notify.note(named ? `${named} performs no service, so the filter was left out.` : DROPPED_FILTER_TEXT);
+  }, [known?.q, known?.team, !!known]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = catalog.services ?? [];
   const teams = serviceTeams(catalog);
   const found = findServices(catalog, text, known ? undefined : team);
@@ -176,7 +182,7 @@ export function ServicePage({ id, processes }: { id: string; processes: Process[
                     <a href={href({ page: "process", id: u.process.id, tab: "flow" })}><strong>{u.process.title}</strong>{u.retired && <em className="svc-retired"> (retired)</em>}</a>
                     <ul>
                       {u.steps.map((st) => (
-                        <li key={st.id}><a href={href({ page: "process", id: u.process.id, tab: "flow", item: st.id })}>{itemWords({ what: `Step ${st.number}`, label: st.title })}<ArrowUpRight size={13} aria-hidden="true" /></a></li>
+                        <li key={st.id}><a href={href({ page: "process", id: u.process.id, tab: "flow", item: st.id })}>{itemWords({ what: `Step ${st.number}`, label: st.title })}</a></li>
                       ))}
                     </ul>
                   </li>

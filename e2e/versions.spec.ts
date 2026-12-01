@@ -236,7 +236,9 @@ test("a link can point at one step or one requirement", async ({ page }) => {
 
   await page.locator(".block-main, .step").first().waitFor();
   await open(page, "/s/secure-logging/doc/SEC-LOG-03");
-  await expect(page.locator(".drawer")).toContainText("SEC-LOG-03");
+  // the whole requirement, marked and in view (the panel is for reporting)
+  await expect(page.locator("#req-SEC-LOG-03.selected")).toBeInViewport();
+  await expect(page.locator(".drawer")).toHaveCount(0);
 });
 
 test("when the session ends in the middle of an edit, the edit survives signing in again", async ({ page, context }) => {

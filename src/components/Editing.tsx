@@ -9,9 +9,10 @@ import type { Draft } from "../lib/draft";
 import { compare, describeChange, summarize, type Change } from "../lib/diff";
 import { ApiError, loadCatalog, loadHistory, loadVersion } from "../lib/store";
 import { useCatalog } from "../lib/catalog";
-import { author, steppedMessage, deletedSentence, goneDraftSentence, newerChangesLine, savedByText, savedWhen, unpublishedLine, versionByText } from "../lib/editing";
+import { author, steppedMessage, deletedSentence, goneDraftSentence, newerChangesLine, publishLines, savedByText, savedWhen, unpublishedLine, versionByText } from "../lib/editing";
 import { formatDateTime } from "../lib/dates";
 import { useMedia } from "../lib/media";
+import { PagePrintFoot } from "./Governance";
 import { announce } from "../lib/announce";
 import { cap } from "../lib/diff";
 import { useMe } from "../lib/session";
@@ -454,6 +455,8 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
   const [error, setError] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const [changes, setChanges] = useState<Record<number, Change[] | string>>({});
+  // the same words as the Publish dialog, with the old and the new value where it has them
+  const [lines, setLines] = useState<Record<number, string[]>>({});
   const { catalog } = useCatalog();
   const load = () => { setError(""); loadHistory(kind, id).then(setVersions, (e) => setError(e.message)); };
   useEffect(load, [kind, id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -470,6 +473,9 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
     try {
       const [a, b] = await Promise.all([loadVersion<unknown>(kind, id, before.version), loadVersion<unknown>(kind, id, v.version)]);
       setChanges((all) => ({ ...all, [v.version]: compare(kind, a, b, catalog) }));
+      {
+        try { const l = publishLines(kind, a as never, b as never, catalog); setLines((all) => ({ ...all, [v.version]: l })); } catch { /* the plain list stays */ }
+      }
     } catch (e) {
       const why = e instanceof ApiError && e.status === 404
         ? "One of the two versions was a draft you cannot open, so there is nothing to compare."
@@ -486,7 +492,9 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
     const c = changes[v.version];
     if (!c) return <p className="muted">Looking…</p>;
     if (typeof c === "string") return <p className="muted">{c}</p>;
-    return <><p className="muted small">Compared with version {previousOf(v)?.version}: {summarize(c)}.</p><ChangeList changes={c} /></>;
+    const l = lines[v.version];
+    return <><p className="muted small">Compared with version {previousOf(v)?.version}: {summarize(c)}.</p>
+      {l && c.length ? <ul className="change-list publish-list">{l.map((x, i) => <li key={i}>{x}</li>)}</ul> : <ChangeList changes={c} />}</>;
   };
   return (
     <Modal wide className="versions-dialog" title={`Versions of “${title}”`}
@@ -517,6 +525,8 @@ export function HistoryDialog<T>({ kind, id, title, onRestore, onClose, draftKep
           </li>
         ))}
       </ul>
+      {/* on paper, the versions end with the printed-from line too */}
+      <PagePrintFoot title={`Versions of “${title}”`} />
     </Modal>
   );
 }

@@ -200,7 +200,7 @@ export interface NoticeAction { label: string; run: () => void }
  * replaces the older ones, so a failure is gone once the next try succeeds or fails again. Without
  * one, a failure's own title is its key.
  */
-interface Notice { id: number; kind: "error" | "info"; title: string; detail?: string; action?: NoticeAction; key?: string }
+interface Notice { id: number; kind: "error" | "info" | "note"; title: string; detail?: string; action?: NoticeAction; key?: string }
 interface Question extends ConfirmOptions { preferredLabel?: string; answer: (choice: Choice) => void }
 
 let ui: { question: Question | null; notices: Notice[] } = { question: null, notices: [] };
@@ -248,7 +248,7 @@ function push(n: Omit<Notice, "id">): number {
   // words), every time: a person who tries again and fails again hears it again
   announce(sentences(n.title, n.detail, n.action && `${n.action.label} is in the message`), n.kind === "error" ? "assertive" : "polite");
   // what went wrong stays until it is closed; the rest goes away by itself
-  if (n.kind === "info") setTimeout(() => dismiss(id), n.action ? 8000 : 4500);
+  if (n.kind !== "error") setTimeout(() => dismiss(id), n.action ? 8000 : 4500);
   return id;
 }
 
@@ -256,6 +256,8 @@ function push(n: Omit<Notice, "id">): number {
 export const notify = {
   error: (title: string, detail?: unknown, action?: NoticeAction, key?: string) => push({ kind: "error", title, detail: messageOf(detail), action, key }),
   info: (text: string, action?: NoticeAction, detail?: string, key?: string) => push({ kind: "info", title: text, action, detail, key }),
+  /** Information, not a success: what was asked for is not there, a filter was left out (the information tone, no tick). */
+  note: (text: string, detail?: string) => push({ kind: "note", title: text, detail }),
   dismiss,
 };
 
@@ -303,7 +305,7 @@ export function Notices() {
       <div className="toasts" aria-label="Messages">
         {state.notices.map((n) => (
           <div key={n.id} className={`toast ${n.kind}`}>
-            <span className={`alert-icon toast-icon alert-${n.kind === "error" ? "problem" : "success"}`} aria-hidden="true"><AlertIcon tone={n.kind === "error" ? "problem" : "success"} /></span>
+            <span className={`alert-icon toast-icon alert-${n.kind === "error" ? "problem" : n.kind === "note" ? "info" : "success"}`} aria-hidden="true"><AlertIcon tone={n.kind === "error" ? "problem" : n.kind === "note" ? "info" : "success"} /></span>
             <p><strong>{n.title}</strong>{n.detail && <span>{n.detail}</span>}</p>
             {n.action && <button className="btn small" onClick={() => { n.action!.run(); dismiss(n.id); }}>{n.action.label}</button>}
             <button className="icon-btn" onClick={() => dismiss(n.id)} aria-label="Close this message"><X size={15} /></button>

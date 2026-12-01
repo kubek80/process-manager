@@ -40,6 +40,22 @@ export const TIP_GROUPS = {
 } as const;
 export type TipGroup = keyof typeof TIP_GROUPS;
 
+/** Where each tip leads, in the screen's words: what it is about and the field it goes to. The Guide lists them from here. */
+export const TIP_WHERE: Record<TipGroup, { of: "pattern" | "standard" | "both"; field: string }> = {
+  summary: { of: "both", field: "Summary, under About" },
+  ins: { of: "pattern", field: "Exactly what to do, on the step" },
+  out: { of: "pattern", field: "Result, on the step" },
+  url: { of: "pattern", field: "Link, on the step" },
+  pre: { of: "pattern", field: "the prerequisite’s pattern or its link, under Before you start" },
+  lead: { of: "pattern", field: "Typical lead time, under About" },
+  how: { of: "standard", field: "Steps to comply, on the requirement" },
+  why: { of: "standard", field: "Why, on the requirement" },
+  ex: { of: "standard", field: "Good examples and Bad examples, on the requirement" },
+  scope: { of: "standard", field: "Scope, under About" },
+  look: { of: "standard", field: "Signs of a violation in a pull request, under For reviewers" },
+  files: { of: "standard", field: "Files, under For reviewers" },
+};
+
 const tip = (group: TipGroup, key: string, path: string, where: string): SkillTip => ({ key, path, where, group, text: TIP_GROUPS[group].text });
 
 /** A summary shorter than this many words tells an assistant too little about when to use the skill. */

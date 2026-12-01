@@ -239,7 +239,8 @@ export function DocCard(props: DocCardProps) {
                     {/* the requirement's code, quietly after its name: people quote it and search by it */}
                     {h.where === "requirement" && h.item && <>{" "}<span className="card-hit-code"><Marked text={h.item} words={words} /></span></>}
                   </a>
-                  {h.snippet && <span className="card-hit-snippet"> <Marked text={h.snippet} words={words} /></span>}
+                  {/* the id once: a hit on the requirement's code is not said again as its snippet */}
+                  {h.snippet && !(h.where === "requirement" && h.snippet.trim() === h.item) && <span className="card-hit-snippet"> <Marked text={h.snippet} words={words} /></span>}
                 </li>
               ))}
             </ul>

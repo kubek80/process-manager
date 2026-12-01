@@ -112,7 +112,7 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
   );
   const peopleSection = (
     <section className="group-people" aria-labelledby="group-people">
-      <h2 id="group-people" className="sr-only">People</h2>
+      <h2 id="group-people" className="group-h group-people-h">People</h2>
       <GroupMembers kind={kind} id={id} name={entry.name} saved manage heading="h3" members={members} membersError={membersError} onChanged={reloadMembers} reachAbove={reachable} />
       {hasMembers(kind) && (
         <GroupMembers kind={kind} id={id} name={entry.name} rank="member" saved manage={canManageMembers(perms, kind, id)} heading="h3"
@@ -144,8 +144,9 @@ export function GroupPage({ kind, id, processes, standards, feedback, meta, onNe
       {/* read and tabbed in the order it is seen: the wide left column first (what it looks after, or
           its services when they lead), then the right one; on a narrow screen the same order */}
       <div className="group-body">
-        {servicesLead ? <>{servicesSection}{docsSection}{reachSection}{peopleSection}</> : <>{docsSection}{reachSection}{servicesSection}</>}
-        {!servicesLead && peopleSection}
+        {/* the services have one place on every team's page: the wide column, first when the team looks after nothing */}
+        <div className="group-main">{servicesLead ? <>{servicesSection}{docsSection}</> : <>{docsSection}{servicesSection}</>}</div>
+        {reachSection}{peopleSection}
       </div>
 
       {editing && <DetailsDialog kind={kind} id={id} name={entry.name} saved={entry} onClose={() => setEditing(false)}

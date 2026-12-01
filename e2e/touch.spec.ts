@@ -33,7 +33,8 @@ async function tooSmall(page: Page): Promise<string[]> {
       // a small link-like button inside running text stays the size of the text
       if (el.matches(".link-btn") && el.closest("p, li, dd")) continue;
       // inside the map, the blocks are the drawing (one Tab stop, the arrow keys); inside text editors, the text
-      if (el.closest(".flow-canvas, .rich-edit-area, .cm-editor")) continue;
+      // (the editing map's own buttons, "Insert a step between" and "Add a step after", are pressed: they count)
+      if (el.closest(".flow-canvas, .rich-edit-area, .cm-editor") && !el.matches(".edge-add, .block-add")) continue;
       const name = `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : ""} “${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}”`;
       if (r.height < 43.5) out.push(`${name}: ${Math.round(r.height)} high`);
       else if (el.matches(".icon-btn") && r.width < 43.5) out.push(`${name}: ${Math.round(r.width)} wide`);
@@ -52,6 +53,8 @@ const SCREENS: { name: string; who: string; hash: string; then?: (page: Page) =>
   { name: "an architecture", who: ALEX, hash: "/architecture/api-first" },
   { name: "the account pop-up", who: SAM, hash: "/", then: async (page) => { await page.locator(".user-btn").tap(); await expect(page.locator(".user-pop")).toBeVisible(); } },
   { name: "Admin › Skills", who: DANA, hash: "/admin/skills" },
+  { name: "a pattern's editing screen (the map)", who: ALEX, hash: "/p/request-gcp-project/edit" },
+  { name: "a standard's editing screen (what readers will see)", who: RILEY, hash: "/s/secure-logging/edit" },
   {
     name: "the editing screen with the workbench", who: RILEY, hash: "/s/secure-logging/edit",
     then: async (page) => { await page.getByRole("button", { name: /^The skill/ }).first().tap(); await expect(page.locator(".workbench")).toBeVisible(); },

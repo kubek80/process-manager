@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Blend, CircleHelp, ConciergeBell, SearchX, Sparkles, Type } from "lucide-react";
+import { Blend, CircleHelp, ConciergeBell, SearchX, Shapes, Sparkles, Type } from "lucide-react";
 import type { FeedbackByTarget, Process, Standard } from "../types";
 import { useCatalog } from "../lib/catalog";
 import { useEngagement } from "../lib/engagement";
@@ -17,6 +17,7 @@ import { needsReview } from "../lib/lifecycle";
 import { searchedWords } from "./Lists";
 import { AskForIt, bookmarksUnknown, ChosenFilters, engagementKnown, FilterPanel, OrderControls, Pager, profileChosen, ResultsBar, ResultsFoot, SearchBox, toResults, TypeTabs, useLinkFilters, type Chosen, type FlagControl } from "./Lists";
 import { findServices } from "../lib/services";
+import { findArchitectures } from "../lib/patterns";
 import "../search.css";
 
 export { Marked };
@@ -273,8 +274,13 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
   const clearsInEmpty = n === 0 && !plan.busy && !closestShown && otherKind === 0 && chosen.length > 0 && withoutFilters > 0;
   // nothing among standards and patterns, but services match: the services lead, and the page does
   // not also say "Nothing found… try another word" beside them
+  // (the architectures its words name lead the same way: services and architectures are named, never results)
+  const namedServices = shownQ.trim() ? findServices(catalog, shownQ).length : 0;
+  const namedArchitectures = findArchitectures(catalog, shownQ).length;
   const onlyServices = n === 0 && !plan.busy && plan.show !== "none" && closestOutcome !== "waiting" && closestOutcome !== "found"
-    && chosen.length === 0 && otherKind === 0 && !!shownQ.trim() && findServices(catalog, shownQ).length > 0;
+    && chosen.length === 0 && otherKind === 0 && !!shownQ.trim() && namedServices + namedArchitectures > 0;
+  // the head counts what was found, never "nothing" beside it
+  const namedLine = [namedServices ? `${namedServices} ${namedServices === 1 ? "service" : "services"}` : "", namedArchitectures ? `${namedArchitectures} ${namedArchitectures === 1 ? "architecture" : "architectures"}` : ""].filter(Boolean).join(" and ");
 
   return (
     <div className="page search-page">
@@ -290,7 +296,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
         <div className="list-head">
           {(!noTools || !!tab) && <TypeTabs value={tab} counts={tabCounts} atLeast={truncated} onChange={(t) => setFilters(withTypeTab(filters, t))} />}
           <ResultsBar page={page} noun={{ one: "result", many: "results" }} panelId="search-filters" open={open} onOpen={setOpen}
-            chosen={chosen.length} size={size} onSize={changeSize} extra={summary} line={onlyServices ? <>No standard or pattern for “{shownQ.trim()}”</> : closestLine}
+            chosen={chosen.length} size={size} onSize={changeSize} extra={summary} line={onlyServices ? <>{namedLine} for “{shownQ.trim()}”</> : closestLine}
             sort={sort} onSort={changeSort} searched={!!shownQ.trim()} view={view} onView={setView} bare={noTools} unordered={closestShown}
             pager={<Pager page={page} onPage={goTo} label="Pages of results" compact />} />
           {truncated && <p className="search-truncated">{truncatedText(plan.meaning.length)}</p>}
@@ -330,6 +336,7 @@ export function SearchPage({ route, processes, standards, feedback, meta }: {
           )}
           {/* services are not results (they are not documents), but the ones the words find are named */}
           {shownQ.trim() && <MatchingServices q={shownQ} />}
+          {shownQ.trim() && <MatchingArchitectures q={shownQ} />}
           {n === 0 && (closestOutcome === "waiting" || closestOutcome === "found") ? (
             <div className="search-closest" role="status" aria-live="polite">
               {closest === null ? (
@@ -433,6 +440,22 @@ const SERVICES_NAMED = 3;
  * result of the search (it is not a document), but whoever searches for "firewall" should learn
  * that the Network team changes firewall rules on request. Nothing when none matches.
  */
+/** The architectures the words name ("EDA": Event-driven), each leading to its page: named, never results. */
+export function MatchingArchitectures({ q }: { q: string }) {
+  const { catalog } = useCatalog();
+  const found = findArchitectures(catalog, q);
+  if (!found.length) return null;
+  return (
+    <p className="search-services search-architectures">
+      <Shapes size={15} aria-hidden="true" />
+      <span>
+        {found.length === 1 ? "1 architecture matches" : `${found.length} architectures match`} “{q.trim()}”:{" "}
+        {found.map((a, i) => <span key={a.id}>{i > 0 ? (i === found.length - 1 ? " and " : ", ") : ""}<a href={href({ page: "architecture", id: a.id })}>{a.name}</a></span>)}. Its page shows what is tagged with it.
+      </span>
+    </p>
+  );
+}
+
 export function MatchingServices({ q }: { q: string }) {
   const { catalog } = useCatalog();
   const found = findServices(catalog, q);

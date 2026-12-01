@@ -203,6 +203,7 @@ export const reading: CodeCategory = {
       path: "src/components/ProcessPage.tsx",
       role: "The reader's page of a pattern: head, map, checklist, feedback and skills tabs, the open step in a side panel, Before you start.",
       requirements: [
+        { text: "The step's panel holds the service box whenever it covers the checklist (a phone, a tablet); it is left out only when both are seen side by side (`DRAWER_BESIDE`). Test: `e2e/services.spec.ts`.", at: "const drawerBeside = useMedia(DRAWER_BESIDE);" },
         { text: "Edit appears by `canDraft`, so members of its platform or practice get it too (they save drafts, an owner publishes); the server refuses everyone else. While an admin views as somebody else, `ChangeLink` makes it a control that does nothing, described by the viewing sentence (`whileViewing`).", at: "{drafts && <ChangeLink className=\"btn primary\" href={editHref}><Pencil size={16} />Edit</ChangeLink>}" },
         { text: "A draft has no use line, so the app never records a view of a draft (the server alone would count one from whoever may see it).", at: "{status !== \"draft\" && <DocEngagement kind=\"process\"" },
         { text: "Printed, what is on screen (`printedView` in `media.ts`): the map and the checklist print the checklist with every step, the Skills tab the skill shown, Feedback the feedback.", at: "{printed === \"steps\" && <ListView process={doc}" },

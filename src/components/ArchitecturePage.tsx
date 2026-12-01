@@ -50,6 +50,12 @@ export function ArchitecturePage({ id, processes, standards, feedback, meta }: {
         <GroupDocs filters={{ pattern: [id] }} heading="Standards and patterns about systems built this way"
           empty={writes ? "Nothing is tagged with this architecture yet. A pattern or standard is tagged on its editing screen, under About." : "Nothing is tagged with this architecture yet."}
           processes={processes} standards={standards} feedback={feedback} meta={meta} />
+        {/* nothing tagged yet: a way on, never a dead end */}
+        {![...processes, ...standards].some((d) => Array.isArray(d.patterns) && d.patterns.includes(id)) && (
+          <p className="muted architecture-way-on">
+            Look for <a href={href({ page: "search", q: entry.name })}>its name in the search</a>, which may find standards and patterns that do not carry the tag, or <a href={href({ page: "requests" })}>ask for a pattern</a> about systems built this way.
+          </p>
+        )}
       </div>
     </div>
   );

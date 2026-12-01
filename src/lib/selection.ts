@@ -45,7 +45,7 @@ export function useSelectedItem(item: string | undefined, address: (id: string |
   const dangling = chosen === undefined && !!item && !exists(item);
   useEffect(() => {
     if (!dangling) return;
-    if (missing) notify.info(missing);
+    if (missing) notify.note(missing);
     go(address(null), { replace: true });
   }, [dangling]); // eslint-disable-line react-hooks/exhaustive-deps
 

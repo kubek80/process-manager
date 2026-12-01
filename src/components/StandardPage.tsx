@@ -100,6 +100,8 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
   const manages = canManage(perms, "standard", standard);
   const doc = standard;
   const [reporting, setReporting] = useState(false);
+  // the side panel is for reporting: opened by Report a problem, never by a requirement's address alone
+  const [panel, setPanel] = useState(false);
   const [history, setHistory] = useState(false);
   // arriving at the feedback tab (from a card's "Give feedback" or the button) puts the cursor in the form
   const [focusFeedback, setFocusFeedback] = useState(tab === "feedback");
@@ -127,6 +129,11 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
   const editHref = href({ page: "edit-standard", id: standard.id });
 
   const select = (id: string) => { setSelected(id); setReporting(false); };
+  // the requirement in the address: its whole card, brought into view and marked
+  useEffect(() => {
+    if (!selected || reporting || view !== "doc") return;
+    requestAnimationFrame(() => document.getElementById(`req-${selected}`)?.scrollIntoView({ block: "start" }));
+  }, [selected, view]); // eslint-disable-line react-hooks/exhaustive-deps
   // bring the open requirement into view, also when the page was opened by a link to it
   useEffect(() => {
     if (!item || view !== "doc") return;
@@ -178,7 +185,8 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
       <div className="tabs-row">
         <div className="tabs" {...tabs.list} aria-label={`${doc.title}: views`}>
           {([["doc", "Requirements", ListChecks], ["feedback", "Feedback", Flag], ["skills", "Skills", Bot]] as const).map(([id, label, Icon]) => (
-            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <><span className="sr-only">, </span><span className="tab-count">{openCount(feedback)}</span><span className="sr-only"> open</span></>}</button>
+            <button key={id} {...tabs.tab(id)} className={`tab ${view === id ? "on" : ""}`}
+              aria-label={id === "feedback" && openCount(feedback) > 0 ? `${label}, ${openCount(feedback)} open` : undefined}><Icon size={16} aria-hidden="true" />{label}{id === "feedback" && openCount(feedback) > 0 && <span className="tab-count" aria-hidden="true">{openCount(feedback)}</span>}</button>
           ))}
         </div>
         {actionsOnTabs && status !== "draft" && <DocActions kind="standard" id={standard.id} title={doc.title} summary={doc.summary} onFeedback={view === "feedback" ? undefined : giveFeedback} />}
@@ -204,7 +212,8 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
             {shown.map((r) => (
               <RequirementCard key={r.id} r={r} standard={doc} processes={processes} applies={printing || appliesTo(r, profile)} flags={openCount(feedback, r.id)}
                 selected={selected === r.id && !printing}
-                onReport={() => { setSelected(r.id); setReporting(true); }} />
+                onReport={() => { setSelected(r.id); setReporting(true); setPanel(true); }}
+                onSelect={printing ? undefined : () => { setReporting(false); setPanel(false); setSelected(r.id); }} linkable={!printing} />
             ))}
           </ol>
         </div>
@@ -215,9 +224,10 @@ export function StandardPage({ standard, meta, all, processes, tab, item, feedba
         onAt={(v) => go({ page: "standard", id: standard.id, tab: "skills", ...v }, { replace: true })} />}
       </div>
 
-      {current && view === "doc" && !printing && (
+      {/* a requirement's address marks its whole card in the page (scrolled to); the panel is for reporting */}
+      {current && view === "doc" && !printing && panel && (
         <RequirementDrawer r={current} standard={doc} feedback={feedback} reporting={reporting} setReporting={setReporting}
-          onClose={() => setSelected(null)} />
+          onClose={() => { setPanel(false); setSelected(null); }} />
       )}
       {history && <HistoryDialog<Standard> kind="standard" id={standard.id} title={standard.title} onClose={() => setHistory(false)} />}
     </div>

@@ -79,7 +79,7 @@ describe("a service step", () => {
   const step = (patch: Record<string, unknown>) => ({ ...akamai.steps.find((s) => s.id === "switch-dns")!, ...patch });
   it("requests a service of the list, and only a service step does", () => {
     expect(serviceStepIssue(step({}), catalog)).toBeNull();
-    expect(serviceStepIssue(step({ service: undefined }), catalog)).toBe("A service step needs the service it requests: choose it under “Service”.");
+    expect(serviceStepIssue(step({ service: undefined }), catalog)).toBe("A service request needs the service it asks for: choose it under “Service”.");
     expect(serviceStepIssue(step({ type: "task" }), catalog)).toBe("Only a step of the kind Service requests a service: make it a Service step, or remove the service.");
     expect(serviceStepIssue(step({ service: "gone" }), catalog)).toBe("The service “gone” is not in the list of services: choose one of the list.");
   });

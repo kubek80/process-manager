@@ -147,3 +147,6 @@
 /* the services the words of a search find, in the services' own tint: an aside, never a result */
 .search-services { display: flex; align-items: flex-start; gap: 8px; width: fit-content; max-width: 100%; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--kind-service-bg); border: 1px solid var(--kind-service-line); color: var(--text); font-size: var(--fs-md); line-height: var(--lh-md); }
 .search-services > svg { flex: none; margin-top: 3px; color: var(--kind-service); }
+/* the architectures the words name: the quiet surface, not the services' colour */
+.search-architectures { background: var(--surface-2); border-color: var(--line); }
+.search-architectures > svg { color: var(--text-2); }

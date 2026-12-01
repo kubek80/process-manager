@@ -67,6 +67,6 @@ describe("very many and nothing", () => {
     expect([searchedWords(true), searchedWords(false)]).toEqual(["standards, services and patterns", "standards and patterns"]);
   });
   it("a service step says there are no services yet, as the server does", () => {
-    expect(serviceStepIssue({ type: "service" }, { services: [] })).toBe("A service step needs the service it requests, and there are no services yet: make it another kind of step.");
+    expect(serviceStepIssue({ type: "service" }, { services: [] })).toBe("A service request needs the service it asks for, and there are no services yet: make it another kind of step.");
   });
 });

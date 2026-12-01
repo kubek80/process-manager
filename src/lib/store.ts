@@ -344,13 +344,13 @@ export interface ServicesView { q?: string; team?: string; at?: number; /** the 
 /** Which file of a document's Skills tab is shown, and which version (left out: the skill, the latest). */
 export interface SkillView { file?: "review"; version?: number }
 /** Admin › Skills: the search and the kind chosen, as the lists keep theirs. */
-export interface SkillsView { q?: string; skillKind?: "skill" | "review-agent" }
+export interface SkillsView { q?: string; skillKind?: "skill" | "review-agent"; /** last change first; left out: by name */ skillSort?: "updated" }
 /** `item` is the step or the requirement that is open, so that a link can point at one. */
 export type Route =
   | { page: "home" } | ({ page: "search" } & SearchState)
   | ({ page: "library" } & ListState) | ({ page: "standards" } & ListState) | ({ page: "catalog" } & CatalogView) | { page: "guide" } | { page: "mine" }
   | ({ page: "requests" } & RequestsView)
-  | ({ page: "admin"; section: AdminSection } & CodeView & CatalogView & Pick<SkillsView, "skillKind">)
+  | ({ page: "admin"; section: AdminSection } & CodeView & CatalogView & Pick<SkillsView, "skillKind" | "skillSort">)
   | ({ page: "process"; id: string; tab: Tab; item?: string } & SkillView)
   | ({ page: "standard"; id: string; tab: StandardTab; item?: string } & SkillView)
   /** The editing screen; `item` is the step or requirement that is selected. */
@@ -653,7 +653,7 @@ const parseExact = (h: string): Route => {
     const q = decode(/(?:^|&)q=([^&]*)/.exec(query)?.[1] ?? "");
     const k = /(?:^|&)kind=([^&]*)/.exec(query)?.[1];
     return { page: "admin", section: "skills", ...(adminSkill[1] ? { id: adminSkill[1] } : {}), ...(q.trim() ? { q } : {}),
-      ...(k === "skill" || k === "review-agent" ? { skillKind: k } : {}) };
+      ...(k === "skill" || k === "review-agent" ? { skillKind: k } : {}), ...(/(?:^|&)sort=updated(?:&|$)/.test(query) ? { skillSort: "updated" as const } : {}) };
   }
   const admin = h.match(/^#\/admin(?:\/(access|lists|skills|health|activity|statistics|theming|system|code))?/);
   if (admin) return { page: "admin", section: (admin[1] as AdminSection) ?? "access" };
@@ -864,8 +864,8 @@ export function useRoute(ask?: LeaveQuestion): Route {
 /** `/review/v2` after `skills`: the review agent, an older version; nothing for the skill, the latest. */
 const skillTail = (v: SkillView) => `${v.file === "review" ? "/review" : ""}${v.version ? `/v${v.version}` : ""}`;
 /** Admin › Skills' search and kind in its address. */
-const skillsQuery = (v: { q?: string; skillKind?: string }) => {
-  const parts = [v.q?.trim() ? `q=${encodeURIComponent(v.q)}` : "", v.skillKind ? `kind=${v.skillKind}` : ""].filter(Boolean);
+const skillsQuery = (v: { q?: string; skillKind?: string; skillSort?: string }) => {
+  const parts = [v.q?.trim() ? `q=${encodeURIComponent(v.q)}` : "", v.skillKind ? `kind=${v.skillKind}` : "", v.skillSort === "updated" ? "sort=updated" : ""].filter(Boolean);
   return parts.length ? `?${parts.join("&")}` : "";
 };
 export const href = (r: Route): string => {

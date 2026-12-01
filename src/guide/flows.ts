@@ -99,15 +99,28 @@ export const signInFlow = flow("guide-sign-in", "Signing in", "How you get into 
 export const standardFlow = flow("guide-standard", "From a standard to a reviewed pull request", "How a rule written once reaches the code.",
   [["app", "Pattern Catalog"], ["dev", "Developer and AI assistant"]],
   [
-    s("write", "Write or change the standard", "me", "document", ["generate"], "requirements"),
-    s("generate", "Generate skill and review agent", "app", "automation", ["install"], "a new version on each publish"),
-    s("install", "Put both files in the repository", "dev", "code", ["code"], "download or export"),
-    s("code", "Write code with the skill", "dev", "task", ["check"], "the assistant follows it"),
-    s("check", "Review agent checks the change", "dev", "review", ["found"], "cites requirement ids"),
+    // the time slot of a block holds a duration or nothing, as on every real map
+    s("write", "Write or change the standard", "me", "document", ["generate"]),
+    s("generate", "Generate skill and review agent", "app", "automation", ["install"]),
+    s("install", "Put both files in the repository", "dev", "code", ["code"]),
+    s("code", "Write code with the skill", "dev", "task", ["check"]),
+    s("check", "Review agent checks the change", "dev", "review", ["found"]),
     s("found", "Violations?", "dev", "decision", [["fix", "Yes"], ["merge", "No"]]),
     s("fix", "Fix, or ask for an exception", "dev", "code", ["check"]),
     s("merge", "Merge", "dev", "verify", []),
-  ], "Standard editor");
+  ], "Owner of the standard");
+
+/** The way from a pattern to its skill in a repository, beside the standard's. */
+export const patternSkillFlow = flow("guide-pattern-skill", "From a pattern to its skill in a repository", "How a pattern written once guides an AI coding assistant.",
+  [["app", "Pattern Catalog"], ["dev", "Engineer and AI assistant"]],
+  [
+    s("write", "Write or change the pattern", "me", "document", ["publish"]),
+    s("publish", "Publish it", "me", "task", ["generate"]),
+    s("generate", "Generate the skill", "app", "automation", ["save"]),
+    s("save", "Download it into the repository", "dev", "code", ["ask"]),
+    s("ask", "Ask the assistant for the work", "dev", "task", ["follow"]),
+    s("follow", "Assistant does your steps", "dev", "automation", []),
+  ], "Owner of the pattern");
 
 export const versionFlow = flow("guide-versions", "Two people edit the same draft", "What happens when somebody else saved the draft while you were editing it.",
   [["colleague", "A colleague"], ["app", "Pattern Catalog"]],

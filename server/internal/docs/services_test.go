@@ -47,7 +47,7 @@ func TestServiceStepsOfAProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	for step, want := range map[string]string{
-		`{"id":"a","actor":"me","type":"service","next":[]}`:                     "steps[0].service: A service step needs the service it requests: choose it under “Service”.",
+		`{"id":"a","actor":"me","type":"service","next":[]}`:                     "steps[0].service: A service request needs the service it asks for: choose it under “Service”.",
 		`{"id":"a","actor":"me","type":"task","service":"dns-change","next":[]}`: "steps[0].service: Only a step of the kind Service requests a service: make it a Service step, or remove the service.",
 		`{"id":"a","actor":"me","type":"service","service":"gone","next":[]}`:    "steps[0].service: The service “gone” is not in the list of services: choose one of the list.",
 	} {
@@ -68,7 +68,7 @@ func TestServiceStepsOfAProcess(t *testing.T) {
 // With no services in the lists, a service step says so: there is nothing to choose under "Service".
 func TestServiceStepWithNoServices(t *testing.T) {
 	err := docs.Check(docs.Process, []byte(`{"id":"p","actors":[{"id":"me","name":"You"}],"steps":[{"id":"a","actor":"me","type":"service","next":[]}]}`), docs.Lists{})
-	want := "steps[0].service: A service step needs the service it requests, and there are no services yet: make it another kind of step."
+	want := "steps[0].service: A service request needs the service it asks for, and there are no services yet: make it another kind of step."
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("got %v, want %s", err, want)
 	}

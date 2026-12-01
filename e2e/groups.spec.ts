@@ -60,7 +60,7 @@ test("Home › Browse: counts in brackets, chips that open a group's page, a cat
   await browse.getByRole("region", { name: "By practice" }).getByRole("link", { name: /^Engineering, \d+ results?$/ }).click();
   await expect(page).toHaveURL(/#\/practice\/engineering$/);
   await page.goBack();
-  await browse.getByRole("region", { name: "By team" }).getByRole("link", { name: /^Cloud Platform team, \d+ results?$/ }).click();
+  await browse.getByRole("region", { name: "By team" }).getByRole("link", { name: /^Cloud Platform team, \d+ results?, performs 1 service$/ }).click(); // a team that performs services says so
   await expect(page).toHaveURL(/#\/team\/cloud-platform-team$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cloud Platform team");
   // the top bar marks Teams on a group's page, and the tab is the group's name

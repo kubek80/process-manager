@@ -655,3 +655,6 @@ body:has(.edit-screen) .toast p span { white-space: pre-line; }
 /* the part of the skill about what is selected on the screen: marked quietly for a moment */
 .workbench-skill .skill-here { border-radius: 6px; box-shadow: 0 0 0 3px var(--accent-soft); transition: box-shadow .4s; }
 @media (prefers-reduced-motion: reduce) { .workbench-skill .skill-here { transition: none; } }
+/* a prerequisite's boxes, each under its name */
+.prereq-field { flex-wrap: wrap; }
+.prereq-label { flex-basis: 100%; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text-2); }

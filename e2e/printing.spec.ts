@@ -87,3 +87,30 @@ test("a printed list says its filters in words and leaves its controls off; ever
   expect(clamped).toBe(0);
   await expect(page.locator(".print-foot")).toContainText(/API-first · printed/);
 });
+
+test("the versions print ends with the printed-from line; the editing screen prints one line; Statistics prints its table whole", async ({ page }) => {
+  await signIn(page, DANA);
+  await open(page, "/s/secure-logging/doc");
+  await page.locator(".doc-head button.version-tag").click();
+  await expect(page.getByRole("dialog", { name: /^Versions of/ })).toBeVisible();
+  await printed(page);
+  await expect(page.locator(".versions-dialog .print-foot")).toContainText(/^Versions of “Secure logging” · printed /);
+  await page.emulateMedia({ media: "screen" });
+  await page.keyboard.press("Escape");
+  // a standard's last line says when it was first published and last reviewed
+  await printed(page);
+  await expect(page.locator(".print-foot")).toContainText(/first published .* last reviewed /);
+  await page.emulateMedia({ media: "screen" });
+  await open(page, "/s/secure-logging/edit");
+  await expect(page.locator(".edit-bar")).toBeVisible();
+  await printed(page);
+  await expect(page.locator(".edit-print-note")).toHaveText("This is the editing screen of the standard, a draft not yet published. Open the reader's page to print.");
+  await expect(page.locator(".edit-screen")).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await open(page, "/admin/statistics");
+  await expect(page.locator(".stat-table").first()).toBeVisible();
+  await printed(page);
+  const wide = await page.locator(".stat-table").first().evaluate((t) => t.getBoundingClientRect().right - (t.closest(".page") ?? document.body).getBoundingClientRect().right);
+  expect(wide).toBeLessThanOrEqual(1);
+  await expect(page.locator(".stat-table").first().locator("thead th").first()).not.toHaveText("");
+});

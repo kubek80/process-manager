@@ -346,7 +346,7 @@ export function DocHead({ kind, doc, meta, review, facts, actions, notice, onBac
 /** The last line of a printed process or standard (only drawn while printing). */
 export function PrintFoot({ doc, meta }: { doc: Governed & { title: string }; meta?: DocMeta }) {
   const address = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}${window.location.hash.replace(/^(#\/[ps]\/[a-z0-9-]+).*$/, "$1")}` : undefined;
-  return <footer className="print-foot">{printedLine({ title: doc.title, version: meta?.version, changed: doc.updatedAt, printedAt: new Date(), address })}</footer>;
+  return <footer className="print-foot">{printedLine({ title: doc.title, version: meta?.version, published: meta?.publishedAt, changed: doc.updatedAt, reviewed: (doc as { review?: { lastReviewedAt?: string } }).review?.lastReviewedAt, printedAt: new Date(), address })}</footer>;
 }
 
 /**

@@ -131,3 +131,30 @@ for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 768 }]) 
     expect(problems).toEqual([]);
   });
 }
+
+test("a phone's Skills tab with three versions: the version is capped to its row, what made it wraps, Copy stays in view", async ({ page }) => {
+  await signIn(page, DANA);
+  const skill = "process-publish-internal-library";
+  const before = (await (await page.request.get(`/api/skills/${skill}`)).json()).skill.extra ?? "";
+  try {
+    // two more versions, made by extra guidance
+    for (const text of ["Version demo one.", "Version demo two, with more words."]) {
+      const res = await page.request.put(`/api/skills/${skill}/extra`, { data: { extra: text }, headers: CSRF });
+      expect(res.ok(), await res.text()).toBeTruthy();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "/p/publish-internal-library/skills");
+    const select = page.locator(".skill-version select");
+    await expect(select.locator("option")).toHaveCount(3);
+    await select.selectOption({ index: 2 });
+    await expect(page.locator(".skill-source")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expect(page.locator(".skill-panel").getByRole("button", { name: /^Copy the skill/ })).toBeInViewport();
+    // nothing in the toolbar narrower than a word
+    const widths = await page.locator(".skill-text-bar > *").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => e.getBoundingClientRect().width));
+    for (const w of widths) expect(w).toBeGreaterThan(40);
+    expect((await select.boundingBox())!.width).toBeLessThanOrEqual(390 - 32);
+  } finally {
+    await page.request.put(`/api/skills/${skill}/extra`, { data: { extra: before }, headers: CSRF });
+  }
+});

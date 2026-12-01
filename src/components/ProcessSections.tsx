@@ -124,7 +124,7 @@ export function ProcessBefore({ process, all, set }: { process: Process; all: Pr
             <div className="prereq-edit" key={i}>
               <div className="row">
                 <span className="row-n">{i + 1}</span>
-                <textarea rows={1} className="grow" ref={(el) => { refs.current[i] = el; }} value={q.title} maxLength={120} placeholder="e.g. Approved cost centre" aria-label={`Prerequisite ${i + 1}`} autoFocus={q.title === ""}
+                <textarea rows={1} className="grow" ref={(el) => { refs.current[i] = el; }} value={q.title} maxLength={120} placeholder="e.g. Approved cost centre" aria-label={`Prerequisite ${i + 1}`} data-field="prerequisite-title" autoFocus={q.title === ""}
                   onChange={(e) => upd({ title: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") { e.preventDefault(); set({ prerequisites: [...pre.slice(0, i + 1), { title: "" }, ...pre.slice(i + 1)] }); }
@@ -135,20 +135,24 @@ export function ProcessBefore({ process, all, set }: { process: Process; all: Pr
                   }} />
                 <button className="icon-btn" onClick={() => set({ prerequisites: pre.filter((_, j) => j !== i) })} aria-label={`Remove prerequisite ${i + 1}`}><X size={15} /></button>
               </div>
-              <div className="row indent">
-                <textarea rows={1} className="grow" value={q.description ?? ""} maxLength={400} placeholder="Why it is needed, how to check" aria-label={`About prerequisite ${i + 1}`} onChange={(e) => upd({ description: e.target.value })} />
-              </div>
-              <div className="row indent">
-                <select value={q.processId ?? ""} aria-label={`Pattern that provides prerequisite ${i + 1}`} onChange={(e) => upd({ processId: e.target.value || undefined })}>
+              {/* each box has its name as a visible label (its name is its label) and its own data-field, so a tip finds it */}
+              <label className="row indent prereq-field">
+                <span className="prereq-label">About prerequisite {i + 1}</span>
+                <textarea rows={1} className="grow" data-field="prerequisite-description" aria-label={`About prerequisite ${i + 1}`} value={q.description ?? ""} maxLength={400} placeholder="Why it is needed, how to check" onChange={(e) => upd({ description: e.target.value })} />
+              </label>
+              <label className="row indent prereq-field">
+                <span className="prereq-label">Pattern that provides prerequisite {i + 1}</span>
+                <select data-field="prerequisite-process" aria-label={`Pattern that provides prerequisite ${i + 1}`} value={q.processId ?? ""} onChange={(e) => upd({ processId: e.target.value || undefined })}>
                   <option value="">No pattern for this</option>
                   {all.filter((p) => p.id !== process.id).map((p) => <option key={p.id} value={p.id}>Get it via: {p.title}</option>)}
                 </select>
-              </div>
+              </label>
               {/* where to get it or read more, when no pattern provides it: readers get "More information", an assistant the link */}
-              <div className="row indent">
-                <input type="url" className="grow" value={q.url ?? ""} placeholder="Link where to get it, https://…" aria-label={`Link for prerequisite ${i + 1}`}
+              <label className="row indent prereq-field">
+                <span className="prereq-label">Link for prerequisite {i + 1}</span>
+                <input type="url" className="grow" data-field="prerequisite-url" aria-label={`Link for prerequisite ${i + 1}`} value={q.url ?? ""} placeholder="https://… where to get it"
                   onChange={(e) => upd({ url: e.target.value.trim() || undefined })} />
-              </div>
+              </label>
             </div>
           );
         })}

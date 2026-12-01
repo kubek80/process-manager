@@ -216,9 +216,12 @@ test("the search of a list stays with that list, for readers and in Admin", asyn
   // a reader's search is in the address with the entry, so a link shows the same
   await expect(page).toHaveURL(/#\/teams\/teams\/dns-team\?q=team$/);
   await expect(search).toHaveValue("team");
-  await to(`#/teams/teams/${other.id}`); // another entry of the same list, by its address
+  await to(`#/teams/teams/${other.id}?q=team`); // another entry of the same list, by its address with the search
   await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText(other.name);
   await expect(search).toHaveValue("team");
+  await to(`#/teams/teams/${other.id}`); // the same list without q: the address wins, no search
+  await expect(search).toHaveValue("");
+  await expect(page).toHaveURL(new RegExp(`#/teams/teams/${other.id}$`));
   await to("#/teams/pillars"); // another tab, by its address
   await expect(tabs(page).filter({ hasText: /^Pillars/ })).toHaveAttribute("aria-selected", "true");
   await expect(search).toHaveValue("");

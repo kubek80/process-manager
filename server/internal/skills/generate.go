@@ -342,10 +342,25 @@ func writeResources(b *strings.Builder, indent string, list []resource) {
 }
 
 // ForProcess generates the "follow this process" skill. Drafts and retired processes get none.
+// nonBlank leaves out the items of a list that are empty or only spaces: a row an author just opened
+// (Add, a tip) writes no empty bullet into a skill or its preview.
+func nonBlank(items []string) []string {
+	out := items[:0:0]
+	for _, x := range items {
+		if strings.TrimSpace(x) != "" {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
 func ForProcess(body []byte, c Context, extra map[string]string) ([]Generated, error) {
 	var p process
 	if err := json.Unmarshal(body, &p); err != nil {
 		return nil, err
+	}
+	for i := range p.Steps {
+		p.Steps[i].Instructions = nonBlank(p.Steps[i].Instructions)
 	}
 	if !active(p.Status) || len(p.Steps) == 0 {
 		return nil, nil
@@ -551,6 +566,13 @@ func ForStandard(body []byte, c Context, extra map[string]string) ([]Generated, 
 	var s standard
 	if err := json.Unmarshal(body, &s); err != nil {
 		return nil, err
+	}
+	for i := range s.Requirements {
+		r := &s.Requirements[i]
+		r.Guidance, r.Examples.Good, r.Examples.Bad = nonBlank(r.Guidance), nonBlank(r.Examples.Good), nonBlank(r.Examples.Bad)
+		if r.Review != nil {
+			r.Review.LookFor, r.Review.Paths = nonBlank(r.Review.LookFor), nonBlank(r.Review.Paths)
+		}
 	}
 	if !active(s.Status) || len(s.Requirements) == 0 {
 		return nil, nil

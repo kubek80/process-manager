@@ -20,6 +20,8 @@ export function useMedia(query: string): boolean {
 export const ACTIONS_ON_TABS = "(min-width: 1000px)";
 /** A phone: a process opens on its checklist. */
 export const PHONE = "(max-width: 599px)";
+/** From here the step's or requirement's panel sits beside the page (styles.css, `.with-drawer`); below it covers the page. */
+export const DRAWER_BESIDE = "(min-width: 1100px)";
 
 /**
  * Which tab a process page shows when it is opened: on a phone the map shows little more than a
@@ -70,11 +72,13 @@ export function printedView<T extends string>(kind: "process" | "standard", tab:
   return kind === "process" ? "steps" : "doc";
 }
 
-export function printedLine(o: { title: string; version?: number; changed?: string; printedAt: Date | string; address?: string }): string {
+export function printedLine(o: { title: string; version?: number; changed?: string; published?: string; reviewed?: string; printedAt: Date | string; address?: string }): string {
   return [
     o.title || "(no name yet)",
     o.version ? `Version ${o.version}` : "",
+    o.published ? `first published ${formatDate(o.published)}` : "",
     o.changed ? `content changed ${formatDate(o.changed)}` : "",
+    o.reviewed ? `last reviewed ${formatDate(o.reviewed)}` : "",
     `printed ${formatDateTime(typeof o.printedAt === "string" ? o.printedAt : o.printedAt.toISOString())}${o.address ? ` from ${o.address}` : ""}`,
   ].filter(Boolean).join(" · ");
 }
@@ -146,7 +150,8 @@ export function menuBarLayout(w: { bar: number; base: number; name: number; here
   const room = w.bar - SPARE;
   if (w.base + w.name + w.here <= room) return { name: true, here: true };
   if (w.base + w.name <= room) return { name: true, here: false };
-  return { name: false, here: w.base + w.here <= room };
+  // the order is kept: where the person is gives way before the portal's name, never after it
+  return { name: false, here: false };
 }
 
 /**

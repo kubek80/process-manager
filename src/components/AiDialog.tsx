@@ -8,7 +8,10 @@ import { download } from "../lib/store";
 import { issuePlace, issueText, publishLines } from "../lib/editing";
 import { useCatalog } from "../lib/catalog";
 import { draftAudience } from "../lib/rights";
-import { CopyButton, Modal } from "./ui";
+import { CopyButton, Modal, unavailable } from "./ui";
+
+/** Why Create or Apply cannot be pressed yet: said beside it. */
+const AI_WAITING = "Paste the assistant\u2019s answer above first: it is checked before anything is created.";
 import { kindNoun } from "../lib/kinds";
 
 /** What the dialog needs to know about the kind of document it creates or changes. */
@@ -54,10 +57,11 @@ export function AiDialog<T extends { id: string; title: string }>({ spec, onImpo
       footer={<>
         <span className="muted small">{ok ? (current ? "The result replaces your draft (Undo brings it back). You still have to press Save draft."
           : replaces ? `A ${word} “${result!.id}” exists already: this one is created next to it, as a draft. Until it is published, only ${draftAudience(noun)} see it.`
-            : `The ${word} is created as a draft. Until it is published, only ${draftAudience(noun)} see it.`) : ""}</span>
+            : `The ${word} is created as a draft. Until it is published, only ${draftAudience(noun)} see it.`)
+          : <span id="ai-create-why">{AI_WAITING}</span>}</span>
         <span className="spacer" />
         <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn primary" disabled={!ok} onClick={() => onImport(current ? { ...result!, id: current.id } : result!)}>
+        <button className="btn primary" {...unavailable(!ok && AI_WAITING, "ai-create-why").props} onClick={() => { if (ok) onImport(current ? { ...result!, id: current.id } : result!); }}>
           {current ? "Apply to draft" : `Create ${word}`}
         </button>
       </>}>
